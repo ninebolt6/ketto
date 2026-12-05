@@ -243,6 +243,19 @@ class InventoryRecoveryServiceTest {
     }
 
     @Test
+    fun `shutdown returns restored online players to the lobby`() {
+        val app = TestApp()
+        val lobby = WorldPosition.new("world", 9.0, 64.0, 9.0)
+        app.arenaRepository.lobbyPosition = lobby
+        val (p1, p2) = app.startMatch()
+
+        app.lifecycle.shutdown()
+
+        assertEquals(lobby, p1.teleports.last())
+        assertEquals(lobby, p2.teleports.last())
+    }
+
+    @Test
     fun `failed restore during finish strips match items and returns to the lobby`() {
         val app = TestApp(requiredWins = 1)
         val lobby = WorldPosition.new("world", 9.0, 64.0, 9.0)
