@@ -12,7 +12,10 @@ cd "$repo_root" || exit 1
 
 DIR='build/e2e/MatchE2ETest/players complete a match and recover their pre-match state at the lobby'
 mkdir -p -- "$repo_root/build/e2e"
-RESULT=$(mktemp "$repo_root/build/e2e/happy-path-recording-gradle.XXXXXX.log")
+if ! RESULT=$(mktemp "$repo_root/build/e2e/happy-path-recording-gradle.XXXXXX"); then
+    echo 'Failed to create the Gradle log file' >&2
+    exit 1
+fi
 rm -rf -- "$DIR"
 if [[ -t 1 ]]; then
     clear
