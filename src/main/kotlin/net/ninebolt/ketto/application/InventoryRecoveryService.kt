@@ -77,8 +77,8 @@ class InventoryRecoveryService(
             val handle = playerPort.findHandle(ref.playerId) ?: return@forEach
             if (handle.dead) {
                 restorePayload(handle, ref)
-            } else {
-                restoreNow(handle, ref)
+            } else if (restoreNow(handle, ref)) {
+                teleportLobby(handle)
             }
         }
     }

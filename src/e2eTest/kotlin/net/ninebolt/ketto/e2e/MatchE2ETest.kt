@@ -98,4 +98,17 @@ class MatchE2ETest {
         server.standAt(duel.bob, duel.lobby, facing = duel.sign)
         duel.joinAndStart()
     }
+
+    @Test
+    fun `graceful stop returns players to the lobby on reconnect`(server: PaperServer) {
+        val duel = DuelScenario(server)
+        duel.joinAndStart()
+
+        server.stop()
+        server.start()
+        duel.reconnectPlayers()
+
+        duel.awaitRestored(duel.alice, "minecraft:bread", count = 3)
+        duel.awaitRestored(duel.bob, "minecraft:apple", count = 5)
+    }
 }
