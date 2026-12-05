@@ -28,6 +28,38 @@ on the first run. Use the project's Nix shell JDK.
 Run a targeted scenario while developing, then both Paper lines before reporting
 compatibility. A successful startup alone does not verify the changed behavior.
 
+## Record the happy path
+
+When recorded proof of the core match flow is needed, use the existing scenario;
+do not add a one-off test-only plugin or visual Minecraft client. The bots are
+headless, so the recording evidence is the live protocol/event log plus the
+final server-side assertions.
+
+Run this in a visible terminal while screen recording:
+
+```sh
+.agents/skills/e2e-verify/record-happy-path.sh
+```
+
+The script requires `python3`. It deletes the previous generated output for the
+happy-path scenario, reruns
+`./gradlew e2eTest --tests 'net.ninebolt.ketto.e2e.MatchE2ETest.players complete*'`,
+renders the important Alice/Bob protocol events through `follow-happy-path.py`,
+then prints the Gradle result, resolved Paper build, and RCON excerpts proving
+kit application, death, restoration, stats, and the rejoinable sign. It leaves
+the terminal open for scrollback review; pass `--no-hold` when validating the
+script itself outside a recording.
+
+Start recording before launching the terminal. Annotate setup, test start,
+both bots joining through the sign, countdown/game start/teleportation, combat
+and Bob's death, restoration/stats/rejoin, and the final PASS. The warm-path
+run can finish in under a minute, so if live annotation is too tight, keep
+recording while scrolling back through the terminal evidence after completion.
+
+Preserve the recording with `paper-build.txt`, `rcon.log`, `bots/*.log`, the
+JUnit XML, and the complete Gradle output printed as `Gradle log:` under
+`build/e2e/` when handing off evidence.
+
 ## Write a scenario
 
 - Read the changed production path, README, messages, and existing scenarios.
