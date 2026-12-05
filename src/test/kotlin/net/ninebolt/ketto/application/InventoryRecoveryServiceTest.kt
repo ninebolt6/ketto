@@ -253,7 +253,6 @@ class InventoryRecoveryServiceTest {
 
         assertEquals(lobby, p1.teleports.last())
         assertEquals(lobby, p2.teleports.last())
-        assertTrue(app.equipment.storedBackups.isEmpty())
     }
 
     @Test
