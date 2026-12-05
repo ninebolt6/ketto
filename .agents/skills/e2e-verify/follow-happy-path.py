@@ -10,7 +10,6 @@ paths = {
     "Bob": os.path.join(base, "bots", "Bob.log"),
 }
 handles = {}
-offsets = {name: 0 for name in paths}
 joins = {name: 0 for name in paths}
 last_health = {}
 
@@ -34,8 +33,6 @@ def translate(name, line):
         return f"[{name}] entered game: {msg.split('Entered game: ')[-1]}"
     if "Facing:" in msg:
         return f"[{name}] facing the join sign"
-    if "Chat: command.unknown.argument" in msg:
-        return f"[{name}] non-op arena creation rejected: command.unknown.argument"
     if "Use block:" in msg:
         return f"[{name}] useBlock packet sent: {msg.split('Use block: ', 1)[-1]}"
     if "Chat: [ketto] Joined arena:" in msg:
@@ -93,11 +90,9 @@ while True:
                 continue
             handles[name] = open(path, "r", encoding="utf-8", errors="replace")
         handle = handles[name]
-        handle.seek(offsets[name])
         for line in handle.readlines():
             text = translate(name, line)
             if text:
                 event(text)
                 emitted = True
-        offsets[name] = handle.tell()
     time.sleep(0.05 if emitted else 0.15)

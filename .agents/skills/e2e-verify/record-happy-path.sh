@@ -40,9 +40,7 @@ real protocol events and server responses.
 EOF
 python3 -u "$script_dir/follow-happy-path.py" "$DIR" &
 follower_pid=$!
-(
-    ./gradlew e2eTest --tests 'net.ninebolt.ketto.e2e.MatchE2ETest.players complete*' >"$RESULT" 2>&1
-) &
+./gradlew e2eTest --tests 'net.ninebolt.ketto.e2e.MatchE2ETest.players complete*' >"$RESULT" 2>&1 &
 runpid=$!
 wait "$runpid"
 exit_code=$?
