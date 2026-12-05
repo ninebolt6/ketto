@@ -50,7 +50,7 @@ class MatchProgressionService(
         pendingRefs.forEach { (participant, ref) ->
             runNowOrAfterRespawn(participant.id, ref) { h ->
                 if (wasActive) {
-                    release(h, ref, toLobby = false)
+                    release(h, ref, toLobby = true)
                 } else {
                     ref?.let { recovery.restoreNow(h, it) }
                 }
