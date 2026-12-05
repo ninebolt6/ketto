@@ -11,9 +11,8 @@ repo_root=$(cd -- "$script_dir/../../.." && pwd)
 cd "$repo_root" || exit 1
 
 DIR='build/e2e/MatchE2ETest/players complete a match and recover their pre-match state at the lobby'
-RESULT=$(mktemp /tmp/ketto-e2e-recording-result.XXXXXX.log)
-rm -f "$RESULT"
-trap 'rm -f "$RESULT"' EXIT
+mkdir -p -- "$repo_root/build/e2e"
+RESULT=$(mktemp "$repo_root/build/e2e/happy-path-recording-gradle.XXXXXX.log")
 rm -rf -- "$DIR"
 if [[ -t 1 ]]; then
     clear
@@ -94,6 +93,7 @@ if [[ "$exit_code" == "0" ]]; then
 else
     echo 'RESULT: FAIL'
 fi
+echo "Gradle log: $RESULT"
 echo "Evidence directory: $repo_root/$DIR"
 if [[ "$hold_open" == "1" ]]; then
     echo 'This terminal remains open for recording review.'

@@ -57,7 +57,8 @@ run can finish in under a minute, so if live annotation is too tight, keep
 recording while scrolling back through the terminal evidence after completion.
 
 Preserve the recording with `paper-build.txt`, `rcon.log`, `bots/*.log`, the
-JUnit XML, and the Gradle output when handing off evidence.
+JUnit XML, and the complete Gradle output printed as `Gradle log:` under
+`build/e2e/` when handing off evidence.
 
 ## Write a scenario
 
