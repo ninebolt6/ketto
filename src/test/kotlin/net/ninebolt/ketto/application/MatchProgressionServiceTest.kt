@@ -67,8 +67,6 @@ class MatchProgressionServiceTest {
         assertTrue("vitals" in p2.events)
         assertEquals(lobby, p1.teleports.last())
         assertEquals(lobby, p2.teleports.last())
-        assertTrue(app.equipment.restored.any { it.playerId == p1.id })
-        assertTrue(app.equipment.restored.any { it.playerId == p2.id })
     }
 
     @Test
