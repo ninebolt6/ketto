@@ -83,7 +83,7 @@ def translate(name, line):
 
 event("--- Alice/Bob bot protocol events ---")
 while True:
-    emitted = False
+    pending = []
     for name, path in paths.items():
         if name not in handles:
             if not os.path.exists(path):
@@ -91,8 +91,10 @@ while True:
             handles[name] = open(path, "r", encoding="utf-8", errors="replace")
         handle = handles[name]
         for line in handle.readlines():
-            text = translate(name, line)
-            if text:
-                event(text)
-                emitted = True
-    time.sleep(0.05 if emitted else 0.15)
+            pending.append((line.split(" ", 1)[0], name, line))
+    pending.sort(key=lambda item: item[0])
+    for _, name, line in pending:
+        text = translate(name, line)
+        if text:
+            event(text)
+    time.sleep(0.05 if pending else 0.15)
