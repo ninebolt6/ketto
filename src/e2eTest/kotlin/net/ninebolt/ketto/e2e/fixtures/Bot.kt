@@ -219,6 +219,7 @@ class Bot internal constructor(private val server: PaperServer, val name: String
     fun useBlock(x: Int, y: Int, z: Int, face: Direction = Direction.UP) {
         send(ServerboundUseItemOnPacket(Vector3i.from(x, y, z), face, Hand.MAIN_HAND, 0.5f, 0.5f, 0.5f, false, false, sequence.incrementAndGet()))
         send(ServerboundSwingPacket(Hand.MAIN_HAND))
+        appendLog("Use block: $x $y $z $face")
     }
 
     fun dig(x: Int, y: Int, z: Int, face: Direction = Direction.UP) {
