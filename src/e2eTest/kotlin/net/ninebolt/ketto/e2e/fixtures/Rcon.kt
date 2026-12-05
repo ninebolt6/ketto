@@ -19,8 +19,8 @@ class Rcon(host: String, port: Int, password: String) : AutoCloseable {
             input = DataInputStream(socket.getInputStream())
             val id = nextId++
             send(id, 3, password)
-            var response = receive()
-            if (response.type == 0 && response.id == id) response = receive()
+            val first = receive()
+            val response = if (first.type == 0 && first.id == id) receive() else first
             check(response.id == id && response.type == 2) { "RCON authentication rejected" }
         } catch (failure: Throwable) {
             socket.close()

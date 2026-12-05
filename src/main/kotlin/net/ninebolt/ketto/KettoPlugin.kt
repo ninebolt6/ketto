@@ -57,7 +57,7 @@ open class KettoPlugin : JavaPlugin() {
             module.registerCommands()
             module.registerListeners()
         } catch (e: Throwable) {
-            runCatching { store.close() }
+            val _ = runCatching { store.close() }
             throw e
         }
     }
