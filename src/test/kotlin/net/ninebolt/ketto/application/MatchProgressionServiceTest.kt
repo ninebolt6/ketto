@@ -55,6 +55,37 @@ class MatchProgressionServiceTest {
     }
 
     @Test
+    fun `disabling an active match returns both players to the lobby and resets vitals`() {
+        val app = TestApp()
+        val lobby = WorldPosition.new("world", 9.0, 64.0, 9.0)
+        app.arenaRepository.lobbyPosition = lobby
+        val (p1, p2) = app.startMatch()
+
+        assertNull(app.administration.disable("arena1"))
+
+        assertTrue("vitals" in p1.events)
+        assertTrue("vitals" in p2.events)
+        assertEquals(lobby, p1.teleports.last())
+        assertEquals(lobby, p2.teleports.last())
+    }
+
+    @Test
+    fun `aborting an active match returns a dead participant to the lobby after respawn`() {
+        val app = TestApp()
+        val lobby = WorldPosition.new("world", 9.0, 64.0, 9.0)
+        app.arenaRepository.lobbyPosition = lobby
+        val (_, p2) = app.startMatch()
+        p2.dead = true
+
+        app.progression.abort(arenaId("arena1"))
+        app.scheduler.runOneShots()
+
+        assertTrue("respawn" in p2.events)
+        assertTrue("vitals" in p2.events)
+        assertEquals(lobby, p2.teleports.last())
+    }
+
+    @Test
     fun `round win with the winner offline skips the winner rearm and teleport`() {
         val app = TestApp()
         val (p1, p2) = app.startMatch()

@@ -50,7 +50,7 @@ class MatchProgressionService(
         pendingRefs.forEach { (participant, ref) ->
             runNowOrAfterRespawn(participant.id, ref) { h ->
                 if (wasActive) {
-                    release(h, ref, toLobby = false)
+                    release(h, ref)
                 } else {
                     ref?.let { recovery.restoreNow(h, it) }
                 }
@@ -124,7 +124,7 @@ class MatchProgressionService(
 
         stepSafely("release the winner of arena ${arenaId.name}") {
             runNowOrAfterRespawn(winner.id, winnerRef) { h ->
-                release(h, winnerRef, toLobby = true)
+                release(h, winnerRef)
                 if (cause != DefeatCause.FORFEIT) presentationPort.championFirework(winner.id)
             }
         }
@@ -132,12 +132,12 @@ class MatchProgressionService(
         stepSafely("release the loser of arena ${arenaId.name}") {
             if (cause == DefeatCause.DEATH) {
                 runAfterRespawn(loser.id, loserRef) { h ->
-                    release(h, loserRef, toLobby = true)
+                    release(h, loserRef)
                 }
             } else {
                 // Losers who died via quit arrive here dead, so do not defer on a dead check
                 playerPort.findHandle(loser.id)?.let { h ->
-                    release(h, loserRef, toLobby = true)
+                    release(h, loserRef)
                 }
             }
         }
@@ -277,8 +277,8 @@ class MatchProgressionService(
         kitPort.applyKit(arenaId, participant.id)
     }
 
-    private fun release(handle: PlayerHandle, ref: BackupRef?, toLobby: Boolean) {
-        if (toLobby) handle.resetVitals()
+    private fun release(handle: PlayerHandle, ref: BackupRef?) {
+        handle.resetVitals()
         val restored = ref != null && restoreQuietly(handle, ref)
         if (!restored) {
             stripQuietly(handle)
@@ -286,7 +286,7 @@ class MatchProgressionService(
             presentationPort.clearScoreboard(handle.id)
             logger.severe("Could not restore the inventory for ${handle.name} (${handle.id}); match items removed, any retained backup restores on next login")
         }
-        if (toLobby) recovery.teleportLobby(handle)
+        recovery.teleportLobby(handle)
     }
 
     private fun restoreQuietly(handle: PlayerHandle, ref: BackupRef): Boolean = try {
