@@ -38,7 +38,7 @@ class SqliteStore(folder: File, private val logger: Logger) : AutoCloseable {
             applyPragmas()
             migrations.migrate()
         } catch (e: Throwable) {
-            runCatching { connection.close() }
+            val _ = runCatching { connection.close() }
             throw e
         }
     }
