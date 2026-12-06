@@ -8,6 +8,7 @@ plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kotlin.power.assert)
     alias(libs.plugins.ktlint.gradle)
+    alias(libs.plugins.detekt)
     alias(libs.plugins.kover)
     alias(libs.plugins.run.paper)
 }
@@ -139,6 +140,25 @@ tasks.withType<JavaCompile>().configureEach {
 
 ktlint {
     version.set(libs.versions.ktlint.engine.get())
+}
+
+detekt {
+    source.setFrom(
+        "src/main/kotlin",
+        "src/test/kotlin",
+        "src/e2eTest/kotlin",
+        if (paperNext) "src/e2eTest/kotlin-paperNext" else "src/e2eTest/kotlin-paper",
+    )
+    config.setFrom("detekt.yml")
+}
+
+// detekt 1.x cannot run on JDK 25; CI runs it in the dedicated Java 21 job
+tasks.named("check") {
+    setDependsOn(
+        dependsOn.filterNot {
+            it is TaskProvider<*> && it.name == "detekt"
+        },
+    )
 }
 
 kover {

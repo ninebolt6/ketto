@@ -16,60 +16,21 @@ concurrency:
 jobs:
   dead-code:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
 
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+        with:
+          cache-provider: basic
+
       - name: Detect dead code
-        shell: bash
-        run: |
-          set -euo pipefail
-          version=0.21.0
-          case "$(uname -s)/$(uname -m)" in
-            Linux/x86_64)
-              asset=searchdeadcode-linux-x86_64
-              sha256=4a157ada666bf26562d2f40590a7736dbc90abd9593fc9a3b972e74d7a9fd013
-              ;;
-            Linux/aarch64|Linux/arm64)
-              asset=searchdeadcode-linux-aarch64
-              sha256=0cefaf78ed72f14c0071bc6c4a3d3b66320d7d52003bcc300c1fce7ca107e927
-              ;;
-            Darwin/arm64|Darwin/aarch64)
-              asset=searchdeadcode-macos-aarch64
-              sha256=f0f820479ce597a6bea0ee1b25b2c52b5b194ebf18de146e9d398c7de093d57d
-              ;;
-            Darwin/x86_64)
-              asset=searchdeadcode-macos-x86_64
-              sha256=a3318a63f248bae2d70f99478b1588a2fbf6f874509852945b5aaa85a29f9d6e
-              ;;
-            *)
-              echo "Unsupported SearchDeadCode platform: $(uname -s)/$(uname -m)" >&2
-              exit 1
-              ;;
-          esac
-          cache_root="${XDG_CACHE_HOME:-$HOME/.cache}/searchdeadcode-ci"
-          mkdir -p "$cache_root"
-          install_dir="$(mktemp -d "$cache_root/run.XXXXXX")"
-          trap 'rm -rf "$install_dir"' EXIT
-          binary="$install_dir/searchdeadcode"
-          curl -fsSL --retry 3 "https://github.com/KevinDoremy/SearchDeadCode/releases/download/v${version}/${asset}" -o "$binary"
-          if command -v sha256sum >/dev/null 2>&1; then
-            echo "$sha256  $binary" | sha256sum -c -
-          else
-            echo "$sha256  $binary" | shasum -a 256 -c -
-          fi
-          chmod +x "$binary"
-          if "$binary" --version >/dev/null 2>&1; then
-            "$binary" . --profile ci
-          elif [[ "$(uname -s)" == Linux ]] && command -v docker >/dev/null 2>&1; then
-            docker run --rm \
-              -v "$PWD:/repo" -w /repo \
-              -v "$install_dir:/binhost:ro" \
-              ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391 \
-              /binhost/searchdeadcode . --profile ci
-          else
-            "$binary" --version
-          fi
+        run: ./gradlew detekt
 
   build:
     runs-on: ubuntu-latest
