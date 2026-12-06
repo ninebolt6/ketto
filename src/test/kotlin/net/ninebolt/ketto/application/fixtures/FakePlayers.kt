@@ -29,16 +29,16 @@ class FakePlayers : PlayerPort {
             }
         }
 
-        override fun resetVitals() {
-            if (!dead) events += "vitals"
-        }
-
         override fun prepareForMatch() {
             if (!dead) events += "prepare"
         }
 
         override fun clearPotionEffects() {
             potionEffectsCleared++
+        }
+
+        override fun extinguishFire() {
+            if (!dead) events += "extinguish"
         }
 
         override fun teleport(position: WorldPosition) {

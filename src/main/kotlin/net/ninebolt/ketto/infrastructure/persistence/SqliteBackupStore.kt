@@ -66,4 +66,6 @@ data class PersistedBackup(
     val snapshot: PaperInventorySnapshot,
     val gameMode: GameMode? = null,
     val allowFlight: Boolean? = null,
+    val health: Double? = null,
+    val foodLevel: Int? = null,
 )

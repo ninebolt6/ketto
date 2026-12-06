@@ -1,5 +1,11 @@
 package net.ninebolt.ketto.infrastructure.paper
 
+import io.mockk.Runs
+import io.mockk.every
+import io.mockk.just
+import io.mockk.mockkConstructor
+import io.mockk.unmockkConstructor
+import io.mockk.verify
 import net.kyori.adventure.text.Component
 import net.ninebolt.ketto.domain.ArenaState
 import net.ninebolt.ketto.domain.BlockPosition
@@ -12,10 +18,12 @@ import net.ninebolt.ketto.infrastructure.paper.fixtures.twoPlayerIngame
 import net.ninebolt.ketto.infrastructure.paper.fixtures.uuid
 import org.bukkit.block.Sign
 import org.bukkit.block.sign.Side
+import org.bukkit.entity.Firework
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import org.mockbukkit.mockbukkit.entity.FireworkMock
 import java.io.File
 import java.util.logging.Handler
 import java.util.logging.LogRecord
@@ -81,6 +89,22 @@ class PaperPresentationTest {
 
         assertFalse(block.state is Sign)
         assertTrue(warnings.none { "not loaded" in it })
+    }
+
+    @Test
+    fun `champion firework detonates above the winner`() {
+        val (p1, _) = env.twoPlayerIngame()
+        mockkConstructor(FireworkMock::class)
+        every { anyConstructed<FireworkMock>().detonate() } just Runs
+        try {
+            env.presentation.championFirework(p1.uuid)
+            verify { anyConstructed<FireworkMock>().detonate() }
+        } finally {
+            unmockkConstructor(FireworkMock::class)
+        }
+
+        val firework = env.world().entities.filterIsInstance<Firework>().single()
+        assertEquals(p1.location.y + 8.0, firework.location.y, 0.001)
     }
 
     @Test

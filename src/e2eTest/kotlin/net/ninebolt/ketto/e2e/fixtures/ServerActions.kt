@@ -60,6 +60,23 @@ fun PaperServer.awaitNoItem(bot: Bot, item: String) {
     }
 }
 
+fun PaperServer.playerHealth(bot: Bot): Double {
+    val response = command("data get entity ${bot.name} Health")
+    return checkNotNull(Regex("(-?[\\d.]+)f").find(response)) { response }.value.toDouble()
+}
+
+fun PaperServer.awaitHealth(bot: Bot, expected: Double) {
+    await("${bot.name} health is $expected") {
+        abs(playerHealth(bot) - expected) < 0.05
+    }
+}
+
+fun PaperServer.awaitHealthBelow(bot: Bot, bound: Double) {
+    await("${bot.name} health below $bound") {
+        playerHealth(bot) < bound
+    }
+}
+
 fun PaperServer.awaitGameMode(bot: Bot, gameMode: String) {
     await("${bot.name} is $gameMode") {
         command("execute if entity @a[name=${bot.name},gamemode=$gameMode]").contains("Test passed")

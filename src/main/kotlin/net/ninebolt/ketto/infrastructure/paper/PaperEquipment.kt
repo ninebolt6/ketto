@@ -10,6 +10,7 @@ import net.ninebolt.ketto.domain.Participant
 import net.ninebolt.ketto.infrastructure.persistence.PersistedBackup
 import net.ninebolt.ketto.infrastructure.persistence.SqliteBackupStore
 import net.ninebolt.ketto.infrastructure.persistence.SqliteKitStore
+import org.bukkit.attribute.Attribute
 import org.bukkit.entity.Player
 import org.bukkit.event.inventory.InventoryType
 import org.bukkit.inventory.CraftingInventory
@@ -43,6 +44,8 @@ class PaperEquipment(
                 PaperInventorySnapshot.capture(player.inventory),
                 player.gameMode,
                 player.allowFlight,
+                player.health,
+                player.foodLevel,
             )
         }
         backupStore.saveBackups(captured)
@@ -58,6 +61,11 @@ class PaperEquipment(
         persisted.snapshot.apply(player.inventory)
         persisted.gameMode?.let { player.gameMode = it }
         persisted.allowFlight?.let { player.allowFlight = it }
+        if (!player.isDead) {
+            val maxHealth = player.getAttribute(Attribute.MAX_HEALTH)?.value ?: 20.0
+            persisted.health?.let { player.health = minOf(it, maxHealth) }
+        }
+        persisted.foodLevel?.let { player.foodLevel = it }
     }
 
     override fun discard(backup: BackupRef) {
