@@ -31,7 +31,7 @@ class ChallengeService(
 
     fun challenge(challengerId: Uuid, challengerName: String, targetName: String, arenaName: String?): ChallengeOutput {
         if (sessions.isJoined(challengerId)) return ChallengeOutput.ChallengerInMatch
-        val target = playerPort.findOnline(targetName) ?: return ChallengeOutput.TargetNotOnline
+        val target = playerPort.findOnline(challengerId, targetName) ?: return ChallengeOutput.TargetNotOnline
         if (target.id == challengerId) return ChallengeOutput.SelfChallenge
         if (sessions.isJoined(target.id)) return ChallengeOutput.TargetInMatch
         if (byTarget.containsKey(target.id)) return ChallengeOutput.TargetAlreadyChallenged

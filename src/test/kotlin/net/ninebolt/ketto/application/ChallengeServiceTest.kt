@@ -85,6 +85,17 @@ class ChallengeServiceTest {
     }
 
     @Test
+    fun `challenge treats a target hidden from the challenger as offline`() {
+        val app = TestApp()
+        app.newArena()
+        val alice = app.players.add("Alice")
+        val bob = app.players.add("Bob")
+        app.players.hide(alice, bob)
+
+        assertEquals(ChallengeOutput.TargetNotOnline, app.challenges.challenge(alice.id, alice.name, "Bob", "arena1"))
+    }
+
+    @Test
     fun `duplicate challenges are rejected`() {
         val app = TestApp()
         app.newArena("a1")
