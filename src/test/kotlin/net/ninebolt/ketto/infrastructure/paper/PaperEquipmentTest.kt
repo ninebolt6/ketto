@@ -9,6 +9,7 @@ import net.ninebolt.ketto.infrastructure.paper.fixtures.ArenaPlayerMock
 import net.ninebolt.ketto.infrastructure.paper.fixtures.TestEnv
 import net.ninebolt.ketto.infrastructure.paper.fixtures.uuid
 import net.ninebolt.ketto.infrastructure.persistence.PersistedBackup
+import net.ninebolt.ketto.infrastructure.persistence.fixtures.persistedBackup
 import org.bukkit.GameMode
 import org.bukkit.Material
 import org.bukkit.attribute.Attribute
@@ -49,7 +50,7 @@ class PaperEquipmentTest {
         p.inventory.clear()
         p.inventory.armorContents = arrayOfNulls(4)
         val ref = BackupRef.new(MatchId.new(), p.uuid, p.name)
-        env.backupStore.saveBackups(listOf(PersistedBackup(ref, snapshot)))
+        env.backupStore.saveBackups(listOf(persistedBackup(ref, snapshot)))
         return ref
     }
 
@@ -181,7 +182,7 @@ class PaperEquipmentTest {
 
         val position = env.equipment.restore(ref)
 
-        assertEquals("world", position!!.world)
+        assertEquals("world", position.world)
         assertEquals(1.5, position.x)
         assertEquals(2.5, position.z)
         assertEquals(90.0f, position.yaw)

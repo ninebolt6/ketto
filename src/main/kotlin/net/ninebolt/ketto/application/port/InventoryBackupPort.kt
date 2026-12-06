@@ -9,8 +9,8 @@ interface InventoryBackupPort {
     // on failure throws PersistenceException leaving both inventories untouched
     fun backupBeforeMatch(match: MatchId, participants: List<Participant>): List<BackupRef>
 
-    // on failure the backup record is kept; returns the captured pre-match position when stored
-    fun restore(backup: BackupRef): WorldPosition?
+    // on failure the backup record is kept; returns the captured pre-match position
+    fun restore(backup: BackupRef): WorldPosition
 
     fun discard(backup: BackupRef)
 

@@ -80,16 +80,16 @@ class PaperEquipment(
         return captured.map { it.ref }
     }
 
-    override fun restore(backup: BackupRef): WorldPosition? {
+    override fun restore(backup: BackupRef): WorldPosition {
         val persisted = backupStore.backupFor(backup)
             ?: throw PersistenceException("No stored backup ${backup.backupId} for ${backup.playerName}")
         val player = lookup.find(backup.playerId)
             ?: throw PersistenceException("Player ${backup.playerName} is not available for restore")
         discardTransientItems(player)
         persisted.snapshot.apply(player.inventory)
-        persisted.gameMode?.let { player.gameMode = it }
-        persisted.allowFlight?.let { player.allowFlight = it }
-        persisted.potionEffects?.forEach { effect ->
+        player.gameMode = persisted.gameMode
+        player.allowFlight = persisted.allowFlight
+        persisted.potionEffects.forEach { effect ->
             val remainingTicks = remainingTicks(effect, persisted.capturedAtMillis)
             if (remainingTicks != 0) {
                 val type = Registry.POTION_EFFECT_TYPE.get(NamespacedKey.minecraft(effect.type))
@@ -101,18 +101,23 @@ class PaperEquipment(
         }
         if (!player.isDead) {
             val maxHealth = player.getAttribute(Attribute.MAX_HEALTH)?.value ?: 20.0
-            persisted.health?.let { player.health = minOf(it, maxHealth) }
+            player.health = minOf(persisted.health, maxHealth)
         }
-        persisted.foodLevel?.let { player.foodLevel = it }
-        persisted.xpLevel?.let { player.level = it }
-        persisted.xpProgress?.let { player.exp = it }
-        return persisted.returnPosition?.let {
-            WorldPosition.new(it.world, it.x, it.y, it.z, it.yaw, it.pitch)
-        }
+        player.foodLevel = persisted.foodLevel
+        player.level = persisted.xpLevel
+        player.exp = persisted.xpProgress
+        return WorldPosition.new(
+            persisted.returnPosition.world,
+            persisted.returnPosition.x,
+            persisted.returnPosition.y,
+            persisted.returnPosition.z,
+            persisted.returnPosition.yaw,
+            persisted.returnPosition.pitch,
+        )
     }
 
-    private fun remainingTicks(effect: PersistedPotionEffect, capturedAtMillis: Long?): Int {
-        if (effect.durationTicks < 0 || capturedAtMillis == null) return effect.durationTicks
+    private fun remainingTicks(effect: PersistedPotionEffect, capturedAtMillis: Long): Int {
+        if (effect.durationTicks < 0) return effect.durationTicks
         val elapsedTicks = ((timeMillis() - capturedAtMillis) / 50).toInt()
         val remaining = effect.durationTicks - elapsedTicks
         return if (remaining > 0) remaining else 0

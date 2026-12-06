@@ -22,10 +22,8 @@ class InventoryRecoveryServiceTest {
     private fun backupRef(id: Uuid, name: String, match: MatchId = MatchId.new()) = BackupRef.new(match, id, name)
 
     @Test
-    fun `dead pending player respawns and restores before returning to the lobby`() {
+    fun `dead pending player respawns and restores before returning to the backed up position`() {
         val app = TestApp()
-        val lobby = WorldPosition.new("world", 9.0, 64.0, 9.0)
-        app.arenaRepository.lobbyPosition = lobby
         val p = app.players.add("Alice")
         p.dead = true
         app.equipment.seedBackup(backupRef(p.id, p.name))
@@ -33,12 +31,12 @@ class InventoryRecoveryServiceTest {
         app.participation.restorePending(p.id)
 
         assertEquals(listOf("respawn", "restore", "teleport"), p.events)
-        assertEquals(listOf(lobby), p.teleports)
+        assertEquals(listOf(app.equipment.returnPosition), p.teleports)
         assertNull(app.recovery.findPending(p.id))
     }
 
     @Test
-    fun `pending login recovery without a lobby restores inventory and warns`() {
+    fun `pending login recovery without a lobby still returns to the backed up position`() {
         val app = TestApp()
         val p = app.players.add("Alice")
         app.equipment.seedBackup(backupRef(p.id, p.name))
@@ -47,8 +45,7 @@ class InventoryRecoveryServiceTest {
 
         assertEquals(1, app.equipment.restored.size)
         assertNull(app.recovery.findPending(p.id))
-        assertTrue(p.teleports.isEmpty())
-        assertTrue(app.logger.warnings.any { it.contains("Lobby is not set") })
+        assertEquals(listOf(app.equipment.returnPosition), p.teleports)
     }
 
     @Test
@@ -87,7 +84,7 @@ class InventoryRecoveryServiceTest {
         p2.dead = true
         app.participation.defeat(p2.id, DefeatCause.DEATH)
         app.scheduler.runOneShots()
-        assertEquals(listOf("respawn", "extinguish", "restore"), p2.events.takeLast(3))
+        assertEquals(listOf("respawn", "extinguish", "restore", "teleport"), p2.events.takeLast(4))
         assertTrue(app.equipment.storedBackups.isEmpty())
     }
 
@@ -121,7 +118,7 @@ class InventoryRecoveryServiceTest {
         assertEquals(2, app.equipment.restored.size)
         assertTrue(app.equipment.storedBackups.isEmpty())
         assertNull(app.recovery.findPending(p2.id))
-        assertEquals(lobby, p2.teleports.last())
+        assertEquals(app.equipment.returnPosition, p2.teleports.last())
     }
 
     @Test
@@ -158,8 +155,6 @@ class InventoryRecoveryServiceTest {
     @Test
     fun `restore failure retains the pending backup and record`() {
         val app = TestApp()
-        val lobby = WorldPosition.new("world", 9.0, 64.0, 9.0)
-        app.arenaRepository.lobbyPosition = lobby
         val p = app.players.add("Alice")
         val ref = backupRef(p.id, "Alice")
         app.equipment.seedBackup(ref)
@@ -172,7 +167,7 @@ class InventoryRecoveryServiceTest {
         app.equipment.failOnRestore = false
         app.participation.restorePending(p.id)
         assertEquals(1, app.equipment.restored.size)
-        assertEquals(listOf(lobby), p.teleports)
+        assertEquals(listOf(app.equipment.returnPosition), p.teleports)
     }
 
     @Test
@@ -243,16 +238,14 @@ class InventoryRecoveryServiceTest {
     }
 
     @Test
-    fun `shutdown returns restored online players to the lobby`() {
+    fun `shutdown returns restored online players to their backed up positions`() {
         val app = TestApp()
-        val lobby = WorldPosition.new("world", 9.0, 64.0, 9.0)
-        app.arenaRepository.lobbyPosition = lobby
         val (p1, p2) = app.startMatch()
 
         app.lifecycle.shutdown()
 
-        assertEquals(lobby, p1.teleports.last())
-        assertEquals(lobby, p2.teleports.last())
+        assertEquals(app.equipment.returnPosition, p1.teleports.last())
+        assertEquals(app.equipment.returnPosition, p2.teleports.last())
     }
 
     @Test
@@ -300,14 +293,15 @@ class InventoryRecoveryServiceTest {
     }
 
     @Test
-    fun `missing lobby skips teleport with a warning`() {
+    fun `missing lobby skips the fallback teleport with a warning`() {
         val app = TestApp(requiredWins = 1)
         val (p1, p2) = app.startMatch()
+        app.equipment.failOnRestore = true
 
         app.participation.defeat(p2.id, DefeatCause.FALL)
         app.scheduler.runOneShots()
         assertTrue(app.logger.warnings.count { it.contains("Lobby is not set") } >= 1)
-        assertNull(app.recovery.findPending(p1.id))
+        assertNotNull(app.recovery.findPending(p1.id))
     }
 
     @Test
@@ -363,17 +357,15 @@ class InventoryRecoveryServiceTest {
     }
 
     @Test
-    fun `finished match teleports players to the configured lobby`() {
+    fun `finished match returns players to their backed up positions`() {
         val app = TestApp(requiredWins = 1)
-        val lobby = WorldPosition.new("world", 9.0, 64.0, 9.0)
-        app.arenaRepository.lobbyPosition = lobby
         val (p1, p2) = app.startMatch()
 
         app.participation.defeat(p2.id, DefeatCause.FALL)
         app.scheduler.runOneShots()
 
-        assertTrue(lobby in p1.teleports)
-        assertTrue(lobby in p2.teleports)
+        assertTrue(app.equipment.returnPosition in p1.teleports)
+        assertTrue(app.equipment.returnPosition in p2.teleports)
     }
 
     @Test

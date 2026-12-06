@@ -5,6 +5,7 @@ import net.ninebolt.ketto.application.port.PersistenceException
 import net.ninebolt.ketto.domain.MatchId
 import net.ninebolt.ketto.domain.fixtures.newParticipant
 import net.ninebolt.ketto.infrastructure.paper.PaperInventorySnapshot
+import net.ninebolt.ketto.infrastructure.persistence.fixtures.persistedBackup
 import net.ninebolt.ketto.infrastructure.persistence.fixtures.withStore
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -24,7 +25,7 @@ class SqliteBackupStoreTest {
         val backups = SqliteBackupStore(store)
         val p = newParticipant("Alice")
         val ref = BackupRef.new(MatchId.new(), p.id, p.name)
-        backups.saveBackups(listOf(PersistedBackup(ref, PaperInventorySnapshot(items = listOf(null)))))
+        backups.saveBackups(listOf(persistedBackup(ref, PaperInventorySnapshot(items = listOf(null)))))
 
         backups.deleteBackup(BackupRef.new(MatchId.new(), p.id, p.name))
         assertEquals(1, backups.pendingRefs().size)
@@ -42,8 +43,8 @@ class SqliteBackupStoreTest {
         val match = MatchId.new()
         backups.saveBackups(
             listOf(
-                PersistedBackup(BackupRef.new(match, first.id, first.name), PaperInventorySnapshot()),
-                PersistedBackup(BackupRef.new(match, second.id, second.name), PaperInventorySnapshot()),
+                persistedBackup(BackupRef.new(match, first.id, first.name), PaperInventorySnapshot()),
+                persistedBackup(BackupRef.new(match, second.id, second.name), PaperInventorySnapshot()),
             ),
         )
         assertEquals(2, backups.pendingRefs().size)
@@ -55,8 +56,8 @@ class SqliteBackupStoreTest {
         val p = newParticipant("Alice")
         val first = BackupRef.new(MatchId.new(), p.id, p.name)
         val second = BackupRef.new(MatchId.new(), p.id, p.name)
-        backups.saveBackups(listOf(PersistedBackup(first, PaperInventorySnapshot())))
-        backups.saveBackups(listOf(PersistedBackup(second, PaperInventorySnapshot())))
+        backups.saveBackups(listOf(persistedBackup(first, PaperInventorySnapshot())))
+        backups.saveBackups(listOf(persistedBackup(second, PaperInventorySnapshot())))
 
         assertEquals(second, backups.findPending(p.id))
         assertEquals(listOf(second), backups.pendingRefs())
@@ -80,6 +81,22 @@ class SqliteBackupStoreTest {
     }
 
     @Test
+    fun `a payload missing required keys fails the decode`() {
+        withStore(folder) { store ->
+            store.exec(
+                "INSERT INTO backups(backup_id, match_id, player_uuid, player_name, payload) VALUES (?, ?, ?, ?, ?)",
+                Uuid.random().toString(),
+                Uuid.random().toString(),
+                Uuid.random().toString(),
+                "Alice",
+                "game-mode: SURVIVAL\nhealth: 20.0\n",
+            )
+            val ref = SqliteBackupStore(store).pendingRefs().single()
+            assertFailsWith<PersistenceException> { SqliteBackupStore(store).backupFor(ref) }
+        }
+    }
+
+    @Test
     fun `pendingRefs skips a row with an unparseable backup id and keeps valid rows`() = withStore(folder) { store ->
         store.exec(
             "INSERT INTO backups(backup_id, match_id, player_uuid, player_name, payload) VALUES (?, ?, ?, ?, ?)",
@@ -92,7 +109,7 @@ class SqliteBackupStoreTest {
         val backups = SqliteBackupStore(store)
         val p = newParticipant("Bob")
         val ref = BackupRef.new(MatchId.new(), p.id, p.name)
-        backups.saveBackups(listOf(PersistedBackup(ref, PaperInventorySnapshot())))
+        backups.saveBackups(listOf(persistedBackup(ref, PaperInventorySnapshot())))
 
         assertEquals(listOf(ref), backups.pendingRefs())
     }

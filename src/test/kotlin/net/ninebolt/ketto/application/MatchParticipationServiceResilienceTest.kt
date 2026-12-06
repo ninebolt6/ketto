@@ -151,18 +151,18 @@ class MatchParticipationServiceResilienceTest {
     }
 
     @Test
-    fun `lobby read failure still records both results`() {
+    fun `restore and lobby read failures still record both results`() {
         val app = TestApp(requiredWins = 1)
         val (p1, p2) = app.startMatch()
         app.arenaRepository.lobbyPosition = WorldPosition.new("world", 9.0, 64.0, 9.0)
         app.arenaRepository.failOnLobbyRead = true
+        app.equipment.failOnRestore = true
 
         assertTrue(app.participation.defeat(p2.id, DefeatCause.FALL))
 
         assertEquals(1, app.statsRepository.stats[p1.id]?.wins)
         assertEquals(1, app.statsRepository.stats[p2.id]?.losses)
-        assertTrue(app.equipment.restored.isNotEmpty())
-        assertTrue(app.equipment.stripped.isEmpty())
+        assertTrue(app.equipment.stripped.isNotEmpty())
         assertTrue(app.logger.warnings.any { it.contains("Could not read the lobby") })
     }
 

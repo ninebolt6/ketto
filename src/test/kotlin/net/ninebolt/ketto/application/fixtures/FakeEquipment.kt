@@ -37,9 +37,9 @@ class FakeEquipment(var players: FakePlayers? = null) :
         }.onEach(::putBackup)
     }
 
-    var returnPosition: WorldPosition? = null
+    var returnPosition: WorldPosition = WorldPosition.new("world", 0.0, 64.0, 0.0)
 
-    override fun restore(backup: BackupRef): WorldPosition? {
+    override fun restore(backup: BackupRef): WorldPosition {
         if (failOnRestore) throw PersistenceException("restore failed")
         restored += backup
         players?.players?.get(backup.playerId)?.events?.add("restore")

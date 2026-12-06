@@ -12,7 +12,8 @@ import net.ninebolt.ketto.infrastructure.paper.fixtures.opPlayer
 import net.ninebolt.ketto.infrastructure.paper.fixtures.runCommand
 import net.ninebolt.ketto.infrastructure.paper.fixtures.uuid
 import net.ninebolt.ketto.infrastructure.paper.fixtures.view
-import net.ninebolt.ketto.infrastructure.persistence.PersistedBackup
+import net.ninebolt.ketto.infrastructure.persistence.PersistedPosition
+import net.ninebolt.ketto.infrastructure.persistence.fixtures.persistedBackup
 import org.bukkit.Material
 import org.bukkit.potion.PotionEffect
 import org.bukkit.potion.PotionEffectType
@@ -91,13 +92,14 @@ class PaperInventoryRecoveryTest {
         p.inventory.setItem(0, env.item(Material.STONE))
 
         val ref = BackupRef.new(MatchId.new(), participant.id, participant.name)
-        env.backupStore.saveBackups(listOf(PersistedBackup(ref, PaperInventorySnapshot())))
+        val backedUp = PersistedPosition("world", 3.0, 65.0, 3.0, 0f, 0f)
+        env.backupStore.saveBackups(listOf(persistedBackup(ref, PaperInventorySnapshot()).copy(returnPosition = backedUp)))
         env.lifecycle.load()
 
         p.reconnect()
         assertNull(p.inventory.contents[0])
         assertNull(env.backupByName("Alice"))
-        assertEquals(lobby, p.toWorldPosition())
+        assertEquals(WorldPosition.new("world", 3.0, 65.0, 3.0), p.toWorldPosition())
     }
 
     @Test
@@ -108,7 +110,7 @@ class PaperInventoryRecoveryTest {
         p.disconnect()
         p.inventory.setItem(0, env.item(Material.STONE))
         val ref = BackupRef.new(MatchId.new(), p.uuid, p.name)
-        env.backupStore.saveBackups(listOf(PersistedBackup(ref, PaperInventorySnapshot())))
+        env.backupStore.saveBackups(listOf(persistedBackup(ref, PaperInventorySnapshot())))
 
         p.reconnect()
 

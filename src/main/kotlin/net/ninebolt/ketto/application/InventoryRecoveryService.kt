@@ -101,4 +101,4 @@ class InventoryRecoveryService(
     }
 }
 
-class RestoreOutput(val returnPosition: WorldPosition?)
+class RestoreOutput(val returnPosition: WorldPosition)
