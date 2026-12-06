@@ -28,7 +28,6 @@ adventure-serializer-plain = { module = "net.kyori:adventure-text-serializer-pla
 # Test-only: Paper bundles its own driver at runtime (docs.papermc.io/paper/dev/using-databases)
 sqlite-jdbc = { module = "org.xerial:sqlite-jdbc", version.ref = "sqlite" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit" }
-junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher", version.ref = "junit" }
 mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
 archunit = { module = "com.tngtech.archunit:archunit", version.ref = "archunit" }
 kotlin-test-junit5 = { module = "org.jetbrains.kotlin:kotlin-test-junit5", version.ref = "kotlin" }
