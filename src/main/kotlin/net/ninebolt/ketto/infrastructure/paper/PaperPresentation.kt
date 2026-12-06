@@ -67,9 +67,9 @@ class PaperPresentation(
 
     override fun championFirework(playerId: Uuid) {
         val player = player(playerId) ?: return
-        val firework = player.world.spawnEntity(player.location, EntityType.FIREWORK_ROCKET) as? Firework ?: return
+        // Free flight can end against a low ceiling, exploding within lethal range of the winner
+        val firework = player.world.spawnEntity(player.location.add(0.0, 8.0, 0.0), EntityType.FIREWORK_ROCKET) as? Firework ?: return
         val meta = firework.fireworkMeta
-        meta.power = 1
         meta.addEffect(
             FireworkEffect.builder()
                 .withColor(Color.RED)
@@ -78,6 +78,7 @@ class PaperPresentation(
                 .build(),
         )
         firework.fireworkMeta = meta
+        firework.detonate()
     }
 
     override fun updateScoreboard(match: ArenaMatch) {
