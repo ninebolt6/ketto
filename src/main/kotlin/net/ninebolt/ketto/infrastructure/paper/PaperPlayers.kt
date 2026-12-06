@@ -6,7 +6,6 @@ import net.ninebolt.ketto.domain.WorldPosition
 import org.bukkit.GameMode
 import org.bukkit.Location
 import org.bukkit.Server
-import org.bukkit.attribute.Attribute
 import org.bukkit.entity.Player
 import org.bukkit.event.player.PlayerTeleportEvent
 import org.bukkit.plugin.IllegalPluginAccessException
@@ -93,18 +92,10 @@ private class PaperPlayerHandle(
         if (player.isDead) player.spigot().respawn()
     }
 
-    override fun resetVitals() {
-        if (player.isDead) return
-        player.fireTicks = 0
-        player.health = minOf(20.0, player.getAttribute(Attribute.MAX_HEALTH)?.value ?: 20.0)
-        player.foodLevel = 20
-    }
-
     override fun prepareForMatch() {
         player.gameMode = GameMode.SURVIVAL
         player.allowFlight = false
         clearPotionEffects()
-        resetVitals()
     }
 
     override fun clearPotionEffects() {

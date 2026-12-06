@@ -29,10 +29,6 @@ class FakePlayers : PlayerPort {
             }
         }
 
-        override fun resetVitals() {
-            if (!dead) events += "vitals"
-        }
-
         override fun prepareForMatch() {
             if (!dead) events += "prepare"
         }

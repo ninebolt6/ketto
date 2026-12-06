@@ -5,7 +5,6 @@ import io.mockk.mockk
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask
 import net.ninebolt.ketto.domain.WorldPosition
 import net.ninebolt.ketto.infrastructure.paper.fixtures.TestEnv
-import net.ninebolt.ketto.infrastructure.paper.fixtures.genericDamage
 import net.ninebolt.ketto.infrastructure.paper.fixtures.uuid
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -64,28 +63,17 @@ class PaperPlayersTest {
     }
 
     @Test
-    fun `reset vitals restores health food and extinguishes fire`() {
+    fun `prepare for match keeps health food and fire untouched`() {
         val p = env.player("Alice")
         p.health = 4.0
         p.foodLevel = 3
         p.fireTicks = 100
 
-        env.playerPort.findHandle(p.uuid)!!.resetVitals()
+        env.playerPort.findHandle(p.uuid)!!.prepareForMatch()
 
-        assertEquals(20.0, p.health)
-        assertEquals(20, p.foodLevel)
-        assertEquals(0, p.fireTicks)
-    }
-
-    @Test
-    fun `reset vitals leaves a dead player untouched`() {
-        val p = env.player("Alice")
-        p.simulateDamage(100.0, genericDamage())
-
-        env.playerPort.findHandle(p.uuid)!!.resetVitals()
-
-        assertEquals(0.0, p.health)
-        assertTrue(p.isDead)
+        assertEquals(4.0, p.health)
+        assertEquals(3, p.foodLevel)
+        assertEquals(100, p.fireTicks)
     }
 
     @Test

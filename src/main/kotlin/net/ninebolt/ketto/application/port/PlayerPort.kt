@@ -19,8 +19,6 @@ interface PlayerHandle {
     fun position(): WorldPosition
     fun respawn()
 
-    // no-op while dead
-    fun resetVitals()
     fun prepareForMatch()
     fun clearPotionEffects()
 

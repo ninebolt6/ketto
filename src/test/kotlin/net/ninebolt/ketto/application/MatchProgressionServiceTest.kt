@@ -55,7 +55,7 @@ class MatchProgressionServiceTest {
     }
 
     @Test
-    fun `disabling an active match returns both players to the lobby and resets vitals`() {
+    fun `disabling an active match returns both players to the lobby`() {
         val app = TestApp()
         val lobby = WorldPosition.new("world", 9.0, 64.0, 9.0)
         app.arenaRepository.lobbyPosition = lobby
@@ -63,8 +63,6 @@ class MatchProgressionServiceTest {
 
         assertNull(app.administration.disable("arena1"))
 
-        assertTrue("vitals" in p1.events)
-        assertTrue("vitals" in p2.events)
         assertEquals(lobby, p1.teleports.last())
         assertEquals(lobby, p2.teleports.last())
     }
@@ -81,7 +79,6 @@ class MatchProgressionServiceTest {
         app.scheduler.runOneShots()
 
         assertTrue("respawn" in p2.events)
-        assertTrue("vitals" in p2.events)
         assertEquals(lobby, p2.teleports.last())
     }
 
@@ -127,7 +124,7 @@ class MatchProgressionServiceTest {
         app.scheduler.runOneShots()
 
         assertTrue("respawn" !in p2.events)
-        assertEquals(listOf("vitals", "restore"), p2.events.takeLast(2))
+        assertEquals(listOf("restore"), p2.events.takeLast(1))
         assertTrue(app.equipment.storedBackups.isEmpty())
     }
 
@@ -144,7 +141,6 @@ class MatchProgressionServiceTest {
 
         app.scheduler.runOneShots()
         assertEquals(1, app.equipment.restored.count { it.playerId == p1.id })
-        assertTrue("vitals" !in p1.events)
         assertTrue(app.presentation.fireworks.isEmpty())
         assertEquals(ArenaState.Kind.ONEMORE, app.state())
     }
@@ -349,7 +345,6 @@ class MatchProgressionServiceTest {
 
         assertEquals(ArenaState.Kind.WAITING, app.state())
         assertTrue(app.equipment.restored.any { it.playerId == p2.id })
-        assertTrue("vitals" in p2.events)
         assertEquals(lobby, p2.teleports.last())
         assertTrue(app.presentation.fireworks.isEmpty())
     }
@@ -424,7 +419,6 @@ class MatchProgressionServiceTest {
 
         assertTrue("respawn" in p2.events)
         assertEquals(1, app.equipment.restored.count { it.playerId == p2.id })
-        assertTrue("vitals" !in p2.events)
         assertNull(app.recovery.findPending(p2.id))
     }
 

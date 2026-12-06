@@ -5,6 +5,8 @@ import net.ninebolt.ketto.e2e.fixtures.PaperServer
 import net.ninebolt.ketto.e2e.fixtures.PaperServerExtension
 import net.ninebolt.ketto.e2e.fixtures.awaitFlight
 import net.ninebolt.ketto.e2e.fixtures.awaitGameMode
+import net.ninebolt.ketto.e2e.fixtures.awaitHealth
+import net.ninebolt.ketto.e2e.fixtures.awaitHealthBelow
 import net.ninebolt.ketto.e2e.fixtures.awaitPosition
 import net.ninebolt.ketto.e2e.fixtures.awaitSign
 import net.ninebolt.ketto.e2e.fixtures.commandExpect
@@ -63,6 +65,21 @@ class MatchE2ETest {
         japaneseViewer.commandExpect("ketto stats Alice", "Win: 1")
         japaneseViewer.awaitMessage(description = "Japanese W/L ratio label") { it.contains("W/L(比率): 1.00") }
         duel.assertJoinableAgain()
+    }
+
+    @Test
+    fun `matches neither heal nor feed players at start or end`(server: PaperServer) {
+        val duel = DuelScenario(server)
+        server.command("damage Alice 19 minecraft:generic")
+        server.awaitHealth(duel.alice, 1.0)
+
+        duel.joinAndStart()
+        server.awaitHealthBelow(duel.alice, 20.0)
+
+        duel.aliceDefeatsBob()
+        duel.awaitRestored(duel.alice, "minecraft:bread", count = 3)
+        duel.awaitRestored(duel.bob, "minecraft:apple", count = 5)
+        server.awaitHealthBelow(duel.alice, 20.0)
     }
 
     @Test
