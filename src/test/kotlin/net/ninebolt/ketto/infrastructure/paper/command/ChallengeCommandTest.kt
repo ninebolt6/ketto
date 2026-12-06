@@ -5,12 +5,14 @@ import net.ninebolt.ketto.infrastructure.paper.fixtures.TestEnv
 import net.ninebolt.ketto.infrastructure.paper.fixtures.drainMessages
 import net.ninebolt.ketto.infrastructure.paper.fixtures.runCommand
 import net.ninebolt.ketto.infrastructure.paper.fixtures.tabComplete
+import net.ninebolt.ketto.infrastructure.paper.fixtures.uuid
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ChallengeCommandTest {
@@ -139,6 +141,21 @@ class ChallengeCommandTest {
         env.runCommand(bob, "accept")
         assertTrue(bob.drainMessages().any { it.contains("You have no pending challenge") })
         assertEquals(ArenaState.Kind.WAITING, env.state("arena1"))
+    }
+
+    @Test
+    fun `a disconnect before a challenged match starts releases both players`() {
+        env.newArena()
+        val alice = env.player("Alice")
+        val bob = env.player("Bob")
+        env.runCommand(alice, "challenge", "Bob", "arena1")
+        env.runCommand(bob, "accept")
+        assertEquals(ArenaState.Kind.COUNTDOWN, env.state("arena1"))
+
+        alice.disconnect()
+
+        assertEquals(ArenaState.Kind.WAITING, env.state("arena1"))
+        assertNull(env.participation.findMatchOf(bob.uuid))
     }
 
     @Test

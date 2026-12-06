@@ -200,6 +200,31 @@ class MatchParticipationServiceTest {
     }
 
     @Test
+    fun `quit from a consent-locked countdown releases both sides`() {
+        val app = TestApp()
+        app.newArena()
+        val p1 = app.players.add("Alice")
+        val p2 = app.players.add("Bob")
+        assertEquals(JoinOutput.JoinedStarting, app.participation.joinPair(p1.id, p1.name, p2.id, p2.name, arenaId("arena1")))
+
+        app.players.disconnect(p1)
+        app.players.quittingScope(p1) {
+            app.participation.quit(p1.id)
+        }
+
+        assertEquals(ArenaState.Kind.WAITING, app.state())
+        assertNull(app.sessions.findArenaIdOf(p1.id))
+        assertNull(app.sessions.findArenaIdOf(p2.id))
+        assertTrue(app.statsRepository.stats.isEmpty())
+        assertTrue(app.equipment.restored.isEmpty())
+
+        val stranger = app.players.add("Carol")
+        assertEquals(JoinOutput.JoinedWaiting, app.participation.join(stranger.id, stranger.name, arenaId("arena1")))
+        assertEquals(ArenaState.Kind.ONEMORE, app.state())
+        assertEquals(1, app.participation.findMatchIn("arena1")!!.participants.size)
+    }
+
+    @Test
     fun `quit during countdown unregisters only and keeps opponent waiting`() {
         val app = TestApp()
         val (p1, p2) = app.joinedTwo()
