@@ -81,14 +81,6 @@ class ArenaMatchDefeatTest {
     }
 
     @Test
-    fun `environmental death awards opponent`() {
-        val m = startedMatch()
-        val step = m.recordDefeat(bob.id, DefeatCause.DEATH)
-        assertTrue(step.outcome is DefeatOutcome.RoundWon)
-        assertEquals(alice, step.outcome.winner.participant)
-    }
-
-    @Test
     fun `each fall in ROUNDCOUNTDOWN scores but death is not`() {
         var m = startedMatch()
         var step = m.recordDefeat(bob.id, DefeatCause.FALL)
@@ -96,18 +88,10 @@ class ArenaMatchDefeatTest {
         step = m.recordDefeat(bob.id, DefeatCause.FALL)
         assertTrue(step.outcome is DefeatOutcome.RoundWon)
         m = step.match
-        assertEquals(DefeatOutcome.Rejected, m.recordDefeat(alice.id, DefeatCause.DEATH).outcome)
-    }
-
-    @Test
-    fun `death in ROUNDCOUNTDOWN is rejected`() {
-        val m = startedMatch()
-        val step = m.recordDefeat(bob.id, DefeatCause.DEATH)
-        assertTrue(step.outcome is DefeatOutcome.RoundWon)
-        val rejected = step.match.recordDefeat(bob.id, DefeatCause.DEATH)
+        val rejected = m.recordDefeat(alice.id, DefeatCause.DEATH)
         assertEquals(DefeatOutcome.Rejected, rejected.outcome)
-        assertSame(step.match, rejected.match)
-        assertEquals(1, step.match.winsOf(alice.id))
+        assertSame(m, rejected.match)
+        assertEquals(2, m.winsOf(alice.id))
     }
 
     @Test

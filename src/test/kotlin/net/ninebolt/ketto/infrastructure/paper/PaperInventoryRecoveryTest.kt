@@ -3,8 +3,8 @@ package net.ninebolt.ketto.infrastructure.paper
 import net.ninebolt.ketto.application.port.BackupRef
 import net.ninebolt.ketto.domain.ArenaState
 import net.ninebolt.ketto.domain.MatchId
-import net.ninebolt.ketto.domain.Participant
 import net.ninebolt.ketto.domain.WorldPosition
+import net.ninebolt.ketto.domain.fixtures.newParticipant
 import net.ninebolt.ketto.infrastructure.paper.fixtures.TestEnv
 import net.ninebolt.ketto.infrastructure.paper.fixtures.backupByName
 import net.ninebolt.ketto.infrastructure.paper.fixtures.genericDamage
@@ -85,7 +85,7 @@ class PaperInventoryRecoveryTest {
     fun `pending restore applied on join and discarded`() {
         val lobby = WorldPosition.new("world", 9.0, 64.0, 9.0)
         env.lobbyRepository.setLobby(lobby)
-        val participant = Participant.new("Alice")
+        val participant = newParticipant("Alice")
         val p = env.player("Alice", participant.id)
         p.disconnect()
         p.inventory.setItem(0, env.item(Material.STONE))

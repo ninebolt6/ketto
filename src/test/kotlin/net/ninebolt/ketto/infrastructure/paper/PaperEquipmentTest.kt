@@ -4,6 +4,7 @@ import net.ninebolt.ketto.application.port.BackupRef
 import net.ninebolt.ketto.application.port.PersistenceException
 import net.ninebolt.ketto.domain.MatchId
 import net.ninebolt.ketto.domain.Participant
+import net.ninebolt.ketto.domain.fixtures.newParticipant
 import net.ninebolt.ketto.infrastructure.paper.fixtures.ArenaPlayerMock
 import net.ninebolt.ketto.infrastructure.paper.fixtures.TestEnv
 import net.ninebolt.ketto.infrastructure.paper.fixtures.uuid
@@ -52,7 +53,7 @@ class PaperEquipmentTest {
     @Test
     fun `backup fails when a participant is offline`() {
         assertFailsWith<PersistenceException> {
-            env.equipment.backupBeforeMatch(MatchId.new(), listOf(Participant.new("Ghost")))
+            env.equipment.backupBeforeMatch(MatchId.new(), listOf(newParticipant("Ghost")))
         }
     }
 
