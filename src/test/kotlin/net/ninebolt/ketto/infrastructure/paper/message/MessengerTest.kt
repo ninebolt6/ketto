@@ -27,7 +27,11 @@ class MessengerTest {
     private val logger = Logger.getLogger("messages-test")
     private val plain = PlainTextComponentSerializer.plainText()
 
-    private fun load(fallbackLang: String = "en", language: String = "auto", logger: Logger = this.logger) = Messenger.load(File(folder, "messages"), fallbackLang, language, logger)
+    private fun load(
+        fallbackLang: String = "en",
+        language: String = "auto",
+        logger: Logger = this.logger,
+    ) = Messenger.load(File(folder, "messages"), fallbackLang, language, logger)
 
     private fun bundledKeys(lang: String): Set<String> {
         val config = javaClass.getResourceAsStream("/messages/$lang.yaml")!!
@@ -51,7 +55,8 @@ class MessengerTest {
             plain.serialize(messenger.render(Message.MatchRestorePending, "ja")),
         )
         assertEquals(
-            "You cannot join until your previous inventory has been restored. Contact an administrator if this continues.",
+            "You cannot join until your previous inventory has been restored. " +
+                "Contact an administrator if this continues.",
             plain.serialize(messenger.render(Message.MatchRestorePending, "en")),
         )
     }
@@ -136,7 +141,11 @@ class MessengerTest {
     @Test
     fun `dataFolder lang file overrides bundled value`() {
         File(folder, "messages").mkdirs()
-        File(folder, "messages/ja.yaml").writeText("MATCH_JOINED: \"<green>OVERRIDDEN <name>\"\n")
+        File(folder, "messages/ja.yaml").writeText(
+            """
+            MATCH_JOINED: "<green>OVERRIDDEN <name>"
+            """.trimIndent(),
+        )
         val messenger = load()
         val text = plain.serialize(messenger.render(Message.MatchJoined("a1"), "ja"))
         assertTrue(text.contains("OVERRIDDEN a1"))
@@ -145,7 +154,11 @@ class MessengerTest {
     @Test
     fun `extra language file registers and missing keys warn`() {
         File(folder, "messages").mkdirs()
-        File(folder, "messages/de.yaml").writeText("MATCH_JOINED: \"<green>Beigetreten: <name>\"\n")
+        File(folder, "messages/de.yaml").writeText(
+            """
+            MATCH_JOINED: "<green>Beigetreten: <name>"
+            """.trimIndent(),
+        )
         val recording = RecordingLogger()
         val messenger = load(logger = recording)
         assertTrue(recording.warnings.any { "missing key" in it })
@@ -158,7 +171,11 @@ class MessengerTest {
     @Test
     fun `key missing from a partial language file falls back to the fallback bundle`() {
         File(folder, "messages").mkdirs()
-        File(folder, "messages/de.yaml").writeText("MATCH_JOINED: \"<green>Beigetreten: <name>\"\n")
+        File(folder, "messages/de.yaml").writeText(
+            """
+            MATCH_JOINED: "<green>Beigetreten: <name>"
+            """.trimIndent(),
+        )
         val messenger = load()
         assertEquals(
             plain.serialize(messenger.render(Message.MatchGameStart, "en")),
@@ -169,7 +186,11 @@ class MessengerTest {
     @Test
     fun `yml extension is also accepted`() {
         File(folder, "messages").mkdirs()
-        File(folder, "messages/de.yml").writeText("MATCH_JOINED: \"<green>Beigetreten: <name>\"\n")
+        File(folder, "messages/de.yml").writeText(
+            """
+            MATCH_JOINED: "<green>Beigetreten: <name>"
+            """.trimIndent(),
+        )
         val messenger = load()
         assertEquals(
             "Beigetreten: a1",
@@ -180,8 +201,16 @@ class MessengerTest {
     @Test
     fun `yaml wins over yml for the same language`() {
         File(folder, "messages").mkdirs()
-        File(folder, "messages/de.yml").writeText("MATCH_JOINED: \"<green>yml <name>\"\n")
-        File(folder, "messages/de.yaml").writeText("MATCH_JOINED: \"<green>yaml <name>\"\n")
+        File(folder, "messages/de.yml").writeText(
+            """
+            MATCH_JOINED: "<green>yml <name>"
+            """.trimIndent(),
+        )
+        File(folder, "messages/de.yaml").writeText(
+            """
+            MATCH_JOINED: "<green>yaml <name>"
+            """.trimIndent(),
+        )
         val messenger = load()
         assertEquals(
             "yaml a1",
@@ -193,7 +222,12 @@ class MessengerTest {
     fun `backfill appends only missing keys and keeps custom values`() {
         File(folder, "messages").mkdirs()
         val file = File(folder, "messages/ja.yaml")
-        file.writeText("# user comment\nMATCH_JOINED: \"<green>CUSTOM <name>\"")
+        file.writeText(
+            """
+            # user comment
+            MATCH_JOINED: "<green>CUSTOM <name>"
+            """.trimIndent(),
+        )
         val bundled = javaClass.getResourceAsStream("/messages/ja.yaml")!!
             .reader().use(YamlConfiguration::loadConfiguration)
 
@@ -259,7 +293,10 @@ class MessengerTest {
             if (!file.exists()) file.writeText(javaClass.getResourceAsStream("/$path")!!.reader().readText())
         }
         assertTrue(recording.infos.any { it.contains("messages/ja.yaml") })
-        assertEquals("<green>CUSTOM <name>", YamlConfiguration.loadConfiguration(File(folder, "messages/ja.yaml")).getString("MATCH_JOINED"))
+        assertEquals(
+            "<green>CUSTOM <name>",
+            YamlConfiguration.loadConfiguration(File(folder, "messages/ja.yaml")).getString("MATCH_JOINED"),
+        )
     }
 
     @Test
@@ -279,7 +316,7 @@ class MessengerTest {
         val server = MockBukkit.mock()
         try {
             val player = object : PlayerMock(server, "Ghost", UUID.randomUUID()) {
-                override fun locale(): Locale = throw RuntimeException("locale unavailable")
+                override fun locale(): Locale = throw UnsupportedOperationException("locale unavailable")
             }
 
             messenger.send(player, Message.MatchJoined("a1"))
@@ -292,10 +329,16 @@ class MessengerTest {
 
     @Test
     fun `backfill skips bundled section keys but keeps their string leaves`() {
-        val file = File(folder, "en.yaml").also { it.writeText("MATCH_JOINED: \"x\"\n") }
+        val file = File(folder, "en.yaml").also {
+            it.writeText(
+                """
+                MATCH_JOINED: "x"
+                """.trimIndent(),
+            )
+        }
         val bundled = YamlConfiguration()
-        bundled.set("meta.author", "test")
-        bundled.set("NEW_KEY", "fresh")
+        bundled["meta.author"] = "test"
+        bundled["NEW_KEY"] = "fresh"
 
         val added = LanguageFiles.backfill(file, bundled)
 
@@ -309,17 +352,24 @@ class MessengerTest {
     fun `loadBundles without a messages directory returns only the bundled languages`() {
         val bundles = LanguageFiles.loadBundles(File(folder, "absent"), "en", logger)
         assertEquals(setOf("en", "ja"), bundles.keys)
-        assertTrue(bundles["en"]!!.containsKey(MessageKey.MATCH_JOINED.name))
+        assertTrue(bundles.getValue("en").containsKey(MessageKey.MATCH_JOINED.name))
     }
 
     @Test
     fun `override entries without a string value are skipped`() {
         File(folder, "messages").mkdirs()
-        File(folder, "messages/de.yaml").writeText("MATCH_JOINED: \"<green>Beigetreten: <name>\"\nEMPTY_KEY:\nsection:\n  child: \"v\"\n")
+        File(folder, "messages/de.yaml").writeText(
+            """
+            MATCH_JOINED: "<green>Beigetreten: <name>"
+            EMPTY_KEY:
+            section:
+              child: "v"
+            """.trimIndent(),
+        )
         val bundles = LanguageFiles.loadBundles(File(folder, "messages"), "en", logger)
         assertEquals("<green>Beigetreten: <name>", bundles["de"]?.get("MATCH_JOINED"))
-        assertFalse("EMPTY_KEY" in bundles["de"]!!)
-        assertFalse("section" in bundles["de"]!!)
+        assertFalse("EMPTY_KEY" in bundles.getValue("de"))
+        assertFalse("section" in bundles.getValue("de"))
         assertEquals("v", bundles["de"]?.get("section.child"))
     }
 

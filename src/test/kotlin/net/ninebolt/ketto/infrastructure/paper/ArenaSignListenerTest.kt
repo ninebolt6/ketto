@@ -234,7 +234,13 @@ class ArenaSignListenerTest {
         env.signRepository.setSign(arenaId("arena1"), BlockPosition.new("world", 3, 64, 3))
         val registeredSign = env.signBlock(3, 64, 3)
 
-        val registered = BlockDestroyEvent(registeredSign, Material.AIR.createBlockData(), registeredSign.blockData, 0, true)
+        val registered = BlockDestroyEvent(
+            registeredSign,
+            Material.AIR.createBlockData(),
+            registeredSign.blockData,
+            0,
+            true,
+        )
         env.fire(registered)
         assertTrue(registered.isCancelled)
 

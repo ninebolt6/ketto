@@ -52,7 +52,11 @@ class KettoCommand(
                 .executes(playerOnly { player, _ -> stats.execute(player, null) })
                 .then(
                     Commands.argument("player", StringArgumentType.word())
-                        .executes(playerOnly { player, ctx -> stats.execute(player, StringArgumentType.getString(ctx, "player")) }),
+                        .executes(
+                            playerOnly { player, ctx ->
+                                stats.execute(player, StringArgumentType.getString(ctx, "player"))
+                            },
+                        ),
                 ),
         )
         .then(Commands.literal("leave").executes(playerOnly { player, _ -> leave.execute(player) }))
@@ -67,7 +71,8 @@ class KettoCommand(
     private fun arenaNode() = Commands.literal("arena")
         .executes(
             exec { ctx ->
-                messenger.send(ctx.source.sender, if (adminOnly.test(ctx.source)) Message.UsageArenaOps else Message.UsageArena)
+                val usage = if (adminOnly.test(ctx.source)) Message.UsageArenaOps else Message.UsageArena
+                messenger.send(ctx.source.sender, usage)
             },
         )
         .then(
@@ -111,7 +116,9 @@ class KettoCommand(
                                         }
                                         .executes(
                                             playerOnly { player, ctx ->
-                                                spawnSet.execute(player, ctx.arenaName(), SpawnSlot.entries[IntegerArgumentType.getInteger(ctx, "slot") - 1])
+                                                val slotIndex = IntegerArgumentType.getInteger(ctx, "slot") - 1
+                                                val slot = SpawnSlot.entries[slotIndex]
+                                                spawnSet.execute(player, ctx.arenaName(), slot)
                                             },
                                         ),
                                 ),
@@ -146,12 +153,16 @@ class KettoCommand(
         Command.SINGLE_SUCCESS
     }
 
-    private fun exec(block: (CommandContext<CommandSourceStack>) -> Unit): Command<CommandSourceStack> = Command { ctx ->
+    private fun exec(
+        block: (CommandContext<CommandSourceStack>) -> Unit,
+    ): Command<CommandSourceStack> = Command { ctx ->
         block(ctx)
         Command.SINGLE_SUCCESS
     }
 
-    private fun playerOnly(block: (Player, CommandContext<CommandSourceStack>) -> Unit): Command<CommandSourceStack> = Command { ctx ->
+    private fun playerOnly(
+        block: (Player, CommandContext<CommandSourceStack>) -> Unit,
+    ): Command<CommandSourceStack> = Command { ctx ->
         val sender = ctx.source.sender
         if (sender is Player) block(sender, ctx) else messenger.send(sender, Message.CommandPlayerOnly)
         Command.SINGLE_SUCCESS

@@ -98,7 +98,10 @@ class ArenaGuardListener(
     }
 
     // Ignition stays allowed by design, so these items keep the block interaction enabled
-    private fun ignites(item: ItemStack?): Boolean = item?.type == Material.FLINT_AND_STEEL || item?.type == Material.FIRE_CHARGE
+    private fun ignites(item: ItemStack?): Boolean {
+        val type = item?.type
+        return type == Material.FLINT_AND_STEEL || type == Material.FIRE_CHARGE
+    }
 
     private fun modifiesBlock(item: ItemStack?): Boolean {
         val type = item?.type ?: return false

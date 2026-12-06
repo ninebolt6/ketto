@@ -67,7 +67,9 @@ class InMemoryArenaRepository :
         signs.remove(arena)
     }
 
-    override fun findSignOwner(position: BlockPosition): Arena.Id? = signs.entries.firstOrNull { (_, pos) -> pos == position }?.key
+    override fun findSignOwner(position: BlockPosition): Arena.Id? = signs.entries
+        .firstOrNull { (_, pos) -> pos == position }
+        ?.key
 }
 
 class InMemoryPlayerStatsRepository : PlayerStatsRepository {

@@ -38,7 +38,7 @@ class PaperSchedulerTest {
         var runs = 0
         env.schedulerPort.repeat(0, 1) { _, _ ->
             runs++
-            throw IllegalStateException("boom")
+            error("boom")
         }
         env.server.scheduler.performTicks(1)
         env.server.scheduler.performTicks(3)

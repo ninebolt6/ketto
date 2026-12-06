@@ -35,7 +35,7 @@ class PaperPresentation(
     private fun online(ids: List<Uuid>): List<Player> = ids.mapNotNull(::player)
 
     private fun pling(player: Player, pitch: Float) {
-        player.playSound(player.location, Sound.BLOCK_NOTE_BLOCK_PLING, 5f, pitch)
+        player.playSound(player.location, Sound.BLOCK_NOTE_BLOCK_PLING, NOTIFICATION_SOUND_VOLUME, pitch)
     }
 
     private fun announce(ids: List<Uuid>, message: Message, pitch: Float) = online(ids).forEach { p ->
@@ -43,9 +43,17 @@ class PaperPresentation(
         pling(p, pitch)
     }
 
-    override fun countdownTick(participantIds: List<Uuid>, secondsLeft: Int) = announce(participantIds, Message.MatchTeleportIn(secondsLeft), 1f)
+    override fun countdownTick(participantIds: List<Uuid>, secondsLeft: Int) = announce(
+        participantIds,
+        Message.MatchTeleportIn(secondsLeft),
+        1f,
+    )
 
-    override fun roundCountdownTick(participantIds: List<Uuid>, secondsLeft: Int) = announce(participantIds, Message.MatchStartIn(secondsLeft), 1f)
+    override fun roundCountdownTick(participantIds: List<Uuid>, secondsLeft: Int) = announce(
+        participantIds,
+        Message.MatchStartIn(secondsLeft),
+        1f,
+    )
 
     override fun matchStart(participantIds: List<Uuid>) = announce(participantIds, Message.MatchGameStart, 2f)
 
@@ -68,7 +76,8 @@ class PaperPresentation(
     override fun championFirework(playerId: Uuid) {
         val player = player(playerId) ?: return
         // Free flight can end against a low ceiling, exploding within lethal range of the winner
-        val firework = player.world.spawnEntity(player.location.add(0.0, 8.0, 0.0), EntityType.FIREWORK_ROCKET) as? Firework ?: return
+        val spawn = player.location.add(0.0, 8.0, 0.0)
+        val firework = player.world.spawnEntity(spawn, EntityType.FIREWORK_ROCKET) as? Firework ?: return
         val meta = firework.fireworkMeta
         meta.addEffect(
             FireworkEffect.builder()
@@ -115,7 +124,13 @@ class PaperPresentation(
         front.line(0, messenger.render(Message.SignTitle))
         front.line(1, messenger.render(Message.SignArena(arena.name)))
         front.line(2, messenger.render(if (joinable) Message.SignJoin else Message.SignCannotJoin))
-        front.line(3, messenger.render(if (arena is Arena.Enabled) Message.StateDisplay(kind) else Message.StateDisabled))
+        val state = if (arena is Arena.Enabled) Message.StateDisplay(kind) else Message.StateDisabled
+        front.line(STATE_LINE_INDEX, messenger.render(state))
         blockState.update()
+    }
+
+    private companion object {
+        const val NOTIFICATION_SOUND_VOLUME = 5f
+        const val STATE_LINE_INDEX = 3
     }
 }

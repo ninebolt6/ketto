@@ -189,7 +189,11 @@ class MatchProgressionServiceTest {
     fun `the countdown aborts before backups when a spawn world is unloaded`() {
         val app = TestApp()
         val (p1, p2) = app.joinedTwo()
-        app.administration.setSpawn(arenaId("arena1"), SpawnSlot.SECOND, WorldPosition.new("spawn2-world", 2.0, 64.0, 2.0))
+        app.administration.setSpawn(
+            arenaId("arena1"),
+            SpawnSlot.SECOND,
+            WorldPosition.new("spawn2-world", 2.0, 64.0, 2.0),
+        )
 
         app.scheduler.tick()
         app.worlds.unloaded += "spawn2-world"

@@ -120,7 +120,8 @@ dependencies {
 
 kotlin {
     sourceSets.named("e2eTest") {
-        kotlin.srcDir(if (paperNext) "src/e2eTest/kotlin-paperNext" else "src/e2eTest/kotlin-paper")
+        kotlin.srcDir("src/e2e/test/kotlin")
+        kotlin.srcDir(if (paperNext) "src/e2e/test/kotlin-paperNext" else "src/e2e/test/kotlin-paper")
     }
     compilerOptions {
         allWarningsAsErrors = true
@@ -142,7 +143,11 @@ ktlint {
     version.set(libs.versions.ktlint.engine.get())
 }
 
-// detekt's unused-code rules require the type-resolution tasks
+// detekt's unused-code rules require the type-resolution tasks; the untyped aggregate duplicates them
+tasks.named("detekt") {
+    enabled = false
+}
+
 tasks.named("check") {
     dependsOn("detektMain", "detektTest", "detektE2eTest")
 }

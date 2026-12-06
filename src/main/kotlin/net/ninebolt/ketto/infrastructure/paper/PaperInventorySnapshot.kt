@@ -10,7 +10,7 @@ data class PaperInventorySnapshot(
     fun apply(inventory: PlayerInventory) {
         inventory.clear()
         inventory.contents = Array(inventory.contents.size) { items.getOrNull(it)?.clone() }
-        inventory.armorContents = Array(4) { armor.getOrNull(it)?.clone() }
+        inventory.armorContents = Array(inventory.armorContents.size) { armor.getOrNull(it)?.clone() }
     }
 
     companion object {

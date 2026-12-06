@@ -40,7 +40,14 @@ class TestApp(val requiredWins: Int = 3) {
         signService,
     )
     val lifecycle = ArenaLifecycleService(sessions, arenaRepository, signService, recovery, progression, logger)
-    val administration = ArenaAdministrationService(sessions, arenaRepository, arenaRepository, equipment, progression, signService)
+    val administration = ArenaAdministrationService(
+        sessions,
+        arenaRepository,
+        arenaRepository,
+        equipment,
+        progression,
+        signService,
+    )
     val lobbyService = LobbyService(arenaRepository)
 
     fun newArena(name: String = "arena1", enabled: Boolean = true): Arena.Id {

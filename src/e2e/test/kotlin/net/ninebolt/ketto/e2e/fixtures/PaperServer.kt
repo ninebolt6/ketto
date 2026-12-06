@@ -38,7 +38,11 @@ class PaperServer(val directory: Path) : AutoCloseable {
         }
         val prepared = Path.of(requiredProperty("ketto.e2e.paperDirectory"))
         Files.copy(prepared.resolve("paper.jar"), directory.resolve("paper.jar"), StandardCopyOption.REPLACE_EXISTING)
-        Files.copy(prepared.resolve("paper-build.txt"), directory.resolve("paper-build.txt"), StandardCopyOption.REPLACE_EXISTING)
+        Files.copy(
+            prepared.resolve("paper-build.txt"),
+            directory.resolve("paper-build.txt"),
+            StandardCopyOption.REPLACE_EXISTING,
+        )
         listOf("libraries", "versions", "cache").forEach { name ->
             prepared.resolve(name).createDirectories()
             Files.createSymbolicLink(directory.resolve(name), prepared.resolve(name))
@@ -72,7 +76,13 @@ class PaperServer(val directory: Path) : AutoCloseable {
             )
         }
         Files.newOutputStream(directory.resolve("server.properties")).use { properties.store(it, null) }
-        directory.resolve("bukkit.yml").writeText("settings:\n  allow-end: false\n  connection-throttle: -1\n")
+        directory.resolve("bukkit.yml").writeText(
+            """
+            settings:
+              allow-end: false
+              connection-throttle: -1
+            """.trimIndent(),
+        )
     }
 
     fun configurePlugin(yaml: String) {
@@ -113,7 +123,12 @@ class PaperServer(val directory: Path) : AutoCloseable {
 
     fun command(command: String): String {
         val response = checkNotNull(rcon) { "Paper is not started" }.command(command)
-        Files.writeString(directory.resolve("rcon.log"), "> $command\n$response\n", StandardOpenOption.CREATE, StandardOpenOption.APPEND)
+        Files.writeString(
+            directory.resolve("rcon.log"),
+            "> $command\n$response\n",
+            StandardOpenOption.CREATE,
+            StandardOpenOption.APPEND,
+        )
         return response
     }
 
@@ -135,7 +150,9 @@ class PaperServer(val directory: Path) : AutoCloseable {
         error("Timed out waiting for $description\n${logTail()}")
     }
 
-    fun awaitLog(text: String, timeout: Duration = Duration.ofSeconds(20)) = await("log: $text", timeout) { currentLog().contains(text) }
+    fun awaitLog(text: String, timeout: Duration = Duration.ofSeconds(20)) = await("log: $text", timeout) {
+        currentLog().contains(text)
+    }
 
     fun stop() {
         val running = process ?: return
@@ -165,20 +182,29 @@ class PaperServer(val directory: Path) : AutoCloseable {
 
     fun assertHealthy() {
         val lines = if (log.exists()) log.readText().lines() else emptyList()
-        val timestamp = Regex("^\\[\\d{2}:\\d{2}:\\d{2}")
+        val timestamp = Regex("""^\[\d{2}:\d{2}:\d{2}""")
         val incidents = mutableListOf<String>()
-        var block = mutableListOf<String>()
+        val block = mutableListOf<String>()
         fun inspect() {
             val message = block.joinToString("\n")
             val attributed = message.contains("ketto", ignoreCase = true) || message.contains("net.ninebolt")
-            val failure = Regex("ERROR|Exception|Error occurred|Could not load|Failed to (load|enable)", RegexOption.IGNORE_CASE)
-            val loadFailure = Regex("(?:Could not|Failed to|Error (?:while|when)) (?:load|enable).*plugin|Error occurred while enabling", RegexOption.IGNORE_CASE)
-            if ((attributed && failure.containsMatchIn(message)) || loadFailure.containsMatchIn(message)) incidents.add(message)
+            val failure = Regex(
+                "ERROR|Exception|Error occurred|Could not load|Failed to (load|enable)",
+                RegexOption.IGNORE_CASE,
+            )
+            val loadFailure = Regex(
+                "(?:Could not|Failed to|Error (?:while|when)) (?:load|enable).*plugin" +
+                    "|Error occurred while enabling",
+                RegexOption.IGNORE_CASE,
+            )
+            if ((attributed && failure.containsMatchIn(message)) || loadFailure.containsMatchIn(message)) {
+                incidents.add(message)
+            }
         }
         lines.forEach { line ->
             if (timestamp.containsMatchIn(line)) {
                 inspect()
-                block = mutableListOf()
+                block.clear()
             }
             block.add(line)
         }
@@ -186,7 +212,11 @@ class PaperServer(val directory: Path) : AutoCloseable {
         check(incidents.isEmpty()) { "Ketto server errors in $log:\n${incidents.joinToString("\n")}" }
     }
 
-    fun logTail(): String = if (log.exists()) log.readText().lines().takeLast(80).joinToString("\n") else "No server output at $log"
+    fun logTail(): String = if (log.exists()) {
+        log.readText().lines().takeLast(80).joinToString("\n")
+    } else {
+        "No server output at $log"
+    }
 
     private fun currentLog(): String = if (log.exists()) log.readText().drop(startOffset) else ""
 
@@ -207,6 +237,8 @@ class PaperServer(val directory: Path) : AutoCloseable {
     }
 
     companion object {
-        fun requiredProperty(name: String): String = checkNotNull(System.getProperty(name)) { "Missing system property: $name; run ./gradlew e2eTest" }
+        fun requiredProperty(name: String): String = checkNotNull(System.getProperty(name)) {
+            "Missing system property: $name; run ./gradlew e2eTest"
+        }
     }
 }

@@ -40,7 +40,9 @@ class PaperEquipment(
     override fun backupBeforeMatch(match: MatchId, participants: List<Participant>): List<BackupRef> {
         val captured = participants.map { participant ->
             val player = lookup.find(participant.id)
-                ?: throw PersistenceException("Player ${participant.name} (${participant.id}) is not available for inventory backup")
+                ?: throw PersistenceException(
+                    "Player ${participant.name} (${participant.id}) is not available for inventory backup",
+                )
             reclaimTransientItems(player)
             PersistedBackup(
                 BackupRef.new(
@@ -93,7 +95,9 @@ class PaperEquipment(
             val remainingTicks = remainingTicks(effect, persisted.capturedAtMillis)
             if (remainingTicks != 0) {
                 val type = Registry.POTION_EFFECT_TYPE.get(NamespacedKey.minecraft(effect.type))
-                    ?: throw PersistenceException("Unknown potion effect type ${effect.type} in backup ${backup.backupId}")
+                    ?: throw PersistenceException(
+                        "Unknown potion effect type ${effect.type} in backup ${backup.backupId}",
+                    )
                 player.addPotionEffect(
                     PotionEffect(type, remainingTicks, effect.amplifier, effect.ambient, effect.particles, effect.icon),
                 )
@@ -153,7 +157,9 @@ class PaperEquipment(
         player.inventory.clear()
     }
 
-    private fun kit(arena: Arena.Id): PaperInventorySnapshot = kits.getOrPut(arena) { kitStore.loadArenaKit(arena.name) }
+    private fun kit(arena: Arena.Id): PaperInventorySnapshot = kits.getOrPut(arena) {
+        kitStore.loadArenaKit(arena.name)
+    }
 
     @Suppress("UsePropertyAccessSyntax")
     private fun reclaimTransientItems(player: Player) {

@@ -26,10 +26,20 @@ import kotlin.test.assertTrue
 
 internal fun genericDamage(): DamageSource = DamageSource.builder(DamageType.GENERIC).build()
 
-// simulateDamage fires EntityDamageByEntityEvent only with a non-null directEntity; attribution is judged by causingEntity
-internal fun attackDamage(attacker: Entity, type: DamageType = DamageType.PLAYER_ATTACK): DamageSource = DamageSource.builder(type).withDirectEntity(attacker).withCausingEntity(attacker).build()
+// simulateDamage fires EntityDamageByEntityEvent only with a non-null directEntity;
+// attribution is judged by causingEntity
+internal fun attackDamage(
+    attacker: Entity,
+    type: DamageType = DamageType.PLAYER_ATTACK,
+): DamageSource = DamageSource.builder(type)
+    .withDirectEntity(attacker)
+    .withCausingEntity(attacker)
+    .build()
 
-internal fun projectileDamage(direct: Entity, causing: Entity): DamageSource = DamageSource.builder(DamageType.GENERIC).withDirectEntity(direct).withCausingEntity(causing).build()
+internal fun projectileDamage(direct: Entity, causing: Entity): DamageSource = DamageSource.builder(DamageType.GENERIC)
+    .withDirectEntity(direct)
+    .withCausingEntity(causing)
+    .build()
 
 internal fun PlayerMock.simulation() = PlayerSimulation(this)
 
@@ -38,9 +48,14 @@ internal inline fun <reified T : Event> TestEnv.assertFired(noinline predicate: 
     assertTrue(fired.any(predicate), "no fired ${T::class.simpleName} matched; fired=$fired")
 }
 
-internal fun PlayerSimulation.breakBlock(block: Block): BlockBreakEvent = simulateBlockBreak(block) ?: error("simulateBlockBreak returned null")
+internal fun PlayerSimulation.breakBlock(block: Block): BlockBreakEvent = simulateBlockBreak(block)
+    ?: error("simulateBlockBreak returned null")
 
-internal fun PlayerSimulation.placeBlock(material: Material, location: Location): BlockPlaceEvent = simulateBlockPlace(material, location) ?: error("simulateBlockPlace returned null")
+internal fun PlayerSimulation.placeBlock(
+    material: Material,
+    location: Location,
+): BlockPlaceEvent = simulateBlockPlace(material, location)
+    ?: error("simulateBlockPlace returned null")
 
 internal fun TestEnv.twoPlayerIngame(): Pair<ArenaPlayerMock, ArenaPlayerMock> {
     val arena = newArena()
@@ -57,7 +72,8 @@ internal fun fallIntoVoid(player: ArenaPlayerMock) {
     player.simulation().simulatePlayerMove(target)
 }
 
-internal fun TestEnv.signBlock(x: Int, y: Int, z: Int): Block = world().getBlockAt(x, y, z).also { it.type = Material.OAK_SIGN }
+internal fun TestEnv.signBlock(x: Int, y: Int, z: Int): Block = world().getBlockAt(x, y, z)
+    .also { it.type = Material.OAK_SIGN }
 
 internal fun interact(
     player: Player,
@@ -67,16 +83,24 @@ internal fun interact(
     item: ItemStack? = null,
 ) = PlayerInteractEvent(player, action, item, block, BlockFace.SELF, hand)
 
-internal fun TestEnv.dropEvent(player: Player): PlayerDropItemEvent = PlayerDropItemEvent(player, world().dropItem(player.location, item(Material.STONE)))
+internal fun TestEnv.dropEvent(player: Player): PlayerDropItemEvent = PlayerDropItemEvent(
+    player,
+    world().dropItem(player.location, item(Material.STONE)),
+)
 
-internal fun TestEnv.blockOf(type: Material, x: Int = 8, y: Int = 64, z: Int = 8): Block = world().getBlockAt(x, y, z).also { it.type = type }
+internal fun TestEnv.blockOf(type: Material, x: Int = 8, y: Int = 64, z: Int = 8): Block = world().getBlockAt(x, y, z)
+    .also { it.type = type }
 
 internal fun TestEnv.itemEntity(): Item = world().dropItem(Location(world(), 0.0, 64.0, 0.0), item(Material.STONE))
 
 internal fun TestEnv.spawn(type: EntityType) = world().spawnEntity(Location(world(), 0.0, 64.0, 0.0), type)
 
-internal fun TestEnv.mob(): LivingEntityMock = world().spawn(Location(world(), 0.0, 64.0, 0.0), Zombie::class.java) as LivingEntityMock
+internal fun TestEnv.mob(): LivingEntityMock = world().spawn(
+    Location(world(), 0.0, 64.0, 0.0),
+    Zombie::class.java,
+) as LivingEntityMock
 
-internal fun TestEnv.plainBlock(x: Int = 9, y: Int = 64, z: Int = 9): Block = world().getBlockAt(x, y, z).also { it.type = Material.STONE }
+internal fun TestEnv.plainBlock(x: Int = 9, y: Int = 64, z: Int = 9): Block = world().getBlockAt(x, y, z)
+    .also { it.type = Material.STONE }
 
 internal fun TestEnv.nonPlayer() = world().spawnEntity(Location(world(), 0.0, 64.0, 0.0), EntityType.PIG)

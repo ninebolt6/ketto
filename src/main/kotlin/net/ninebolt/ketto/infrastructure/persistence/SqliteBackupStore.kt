@@ -18,7 +18,8 @@ class SqliteBackupStore(
         store.atomic {
             backups.forEach { backup ->
                 store.exec(
-                    "INSERT OR REPLACE INTO backups(backup_id, match_id, player_uuid, player_name, payload) VALUES (?, ?, ?, ?, ?)",
+                    "INSERT OR REPLACE INTO backups(backup_id, match_id, player_uuid, player_name, payload) " +
+                        "VALUES (?, ?, ?, ?, ?)",
                     backup.ref.backupId.toString(),
                     backup.ref.matchId.value.toString(),
                     backup.ref.playerId.toString(),
@@ -36,11 +37,16 @@ class SqliteBackupStore(
     ) { toRef(it) }
 
     // shutdown restore must not be aborted by a single corrupt row
-    fun pendingRefs(): List<BackupRef> = store.query("SELECT backup_id, match_id, player_uuid, player_name FROM backups ORDER BY rowid") { row ->
+    fun pendingRefs(): List<BackupRef> = store.query(
+        "SELECT backup_id, match_id, player_uuid, player_name FROM backups ORDER BY rowid",
+    ) { row ->
         try {
             toRef(row)
         } catch (e: IllegalArgumentException) {
-            logger.warning("Ignoring unreadable backup row ${row.getString("backup_id")} for ${row.getString("player_name")}")
+            logger.warning(
+                "Ignoring unreadable backup row ${row.getString("backup_id")} " +
+                    "for ${row.getString("player_name")}: ${e.message}",
+            )
             null
         }
     }.filterNotNull()
@@ -56,7 +62,10 @@ class SqliteBackupStore(
         store.exec("DELETE FROM backups WHERE backup_id = ?", ref.backupId.toString())
     }
 
-    fun backupFor(ref: BackupRef): PersistedBackup? = store.queryOne("SELECT payload FROM backups WHERE backup_id = ?", ref.backupId.toString()) { row ->
+    fun backupFor(ref: BackupRef): PersistedBackup? = store.queryOne(
+        "SELECT payload FROM backups WHERE backup_id = ?",
+        ref.backupId.toString(),
+    ) { row ->
         BackupPayloadCodec.decode(row.getString("payload"), ref)
     }
 }

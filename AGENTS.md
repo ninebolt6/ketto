@@ -39,7 +39,7 @@
 - Domain/application tests are pure with fakes via `TestApp`; infrastructure
   tests use MockBukkit via `TestEnv` (listeners self-register on creation).
   Isolated persistence tests may use `@TempDir` without a server
-- E2E tests in `src/e2eTest` use real Paper servers and MCProtocolLib bots.
+- E2E tests in `src/e2e/test` use real Paper servers and MCProtocolLib bots.
   run-paper prepares latest stable-line / pinned next-line builds; each test
   records `paper-build.txt`. Drive actions through `Bot`; RCON is only for setup and assertions
 - Verify observable behavior changes with E2E after MockBukkit tests pass;

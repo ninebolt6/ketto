@@ -7,7 +7,10 @@ import org.mockbukkit.mockbukkit.command.brigadier.PaperCommandsMock
 import kotlin.uuid.Uuid
 import kotlin.uuid.toKotlinUuid
 
-internal fun TestEnv.runCommand(sender: CommandSender, vararg args: String) = server.dispatchCommand(sender, (listOf("ketto") + args).joinToString(" "))
+internal fun TestEnv.runCommand(sender: CommandSender, vararg args: String) = server.dispatchCommand(
+    sender,
+    (listOf("ketto") + args).joinToString(" "),
+)
 
 // ServerMock.getCommandTabComplete routes through the legacy Command.tabComplete, which never reaches the
 // Brigadier dispatcher that lifecycle commands register into, so complete against PaperCommandsMock directly
@@ -22,5 +25,6 @@ internal fun TestEnv.tabComplete(sender: CommandSender, vararg args: String): Li
 
 internal fun TestEnv.opPlayer(name: String): ArenaPlayerMock = player(name).also { it.isOp = true }
 
-// ServerMock carries the upstream @Deprecated on getOfflinePlayer(name) that Paper removed, so call it through the Server type
+// ServerMock carries the upstream @Deprecated on getOfflinePlayer(name) that Paper removed,
+// so call it through the Server type
 internal fun TestEnv.offlineId(name: String): Uuid = (server as Server).getOfflinePlayer(name).uniqueId.toKotlinUuid()

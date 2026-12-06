@@ -57,9 +57,9 @@ class PaperPresentationTest {
                     messages += record.message
                 }
 
-                override fun flush() {}
+                override fun flush() = Unit
 
-                override fun close() {}
+                override fun close() = Unit
             },
         )
         return messages

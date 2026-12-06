@@ -10,7 +10,10 @@ class PluginSettingsTest {
 
     private val logger = RecordingLogger()
 
-    private fun load(yaml: String = ""): PluginSettings = PluginSettings.load(YamlConfiguration().apply { loadFromString(yaml) }, logger)
+    private fun load(yaml: String = ""): PluginSettings = PluginSettings.load(
+        YamlConfiguration().apply { loadFromString(yaml) },
+        logger,
+    )
 
     @Test
     fun `defaults apply when keys are absent`() {
@@ -22,7 +25,13 @@ class PluginSettingsTest {
 
     @Test
     fun `configured values are read`() {
-        val settings = load("language: de\ndefault-language: ja\nrequired-wins: 5\n")
+        val settings = load(
+            """
+            language: de
+            default-language: ja
+            required-wins: 5
+            """.trimIndent(),
+        )
         assertEquals(5, settings.requiredWins)
         assertEquals("ja", settings.defaultLanguage)
         assertEquals("de", settings.language)

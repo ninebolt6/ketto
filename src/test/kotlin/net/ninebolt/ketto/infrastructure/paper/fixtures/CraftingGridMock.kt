@@ -6,7 +6,8 @@ import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.Recipe
 import org.mockbukkit.mockbukkit.inventory.InventoryMock
 
-// MockBukkit has no player crafting grid, so this mirrors the vanilla menu layout: slot 0 is the result, 1..4 the matrix
+// MockBukkit has no player crafting grid, so this mirrors the vanilla menu layout:
+// slot 0 is the result, 1..4 the matrix
 class CraftingGridMock :
     InventoryMock(null, InventoryType.CRAFTING),
     CraftingInventory {

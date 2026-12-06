@@ -40,7 +40,15 @@ sealed interface Arena {
         companion object {
             fun new(id: Id): Disabled = Disabled(id)
 
-            fun restored(id: Id, spawn1: WorldPosition?, spawn2: WorldPosition?): Disabled = Disabled(id, spawn1, spawn2)
+            fun restored(
+                id: Id,
+                spawn1: WorldPosition?,
+                spawn2: WorldPosition?,
+            ): Disabled = Disabled(
+                id,
+                spawn1,
+                spawn2,
+            )
         }
     }
 
@@ -71,9 +79,11 @@ sealed interface Arena {
         override fun toString(): String = name
 
         companion object {
+            private const val MAX_ARENA_NAME_LENGTH = 64
+
             // "create" collides with the arena command's create literal
             private fun isValidName(name: String): Boolean = name.isNotBlank() &&
-                name.length <= 64 &&
+                name.length <= MAX_ARENA_NAME_LENGTH &&
                 name.trim() == name &&
                 name.none { it.isISOControl() } &&
                 !name.equals("create", ignoreCase = true)

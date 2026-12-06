@@ -38,15 +38,18 @@ class Rcon(host: String, port: Int, password: String) : AutoCloseable {
         send(boundary, 2, "")
         return buildString {
             append(first.body)
-            while (true) {
-                val response = try {
+            var response = first
+            while (response.id != boundary) {
+                response = try {
                     receive()
                 } catch (failure: EOFException) {
-                    if (isNotEmpty()) break else throw failure
+                    if (isEmpty()) throw failure
+                    Packet(boundary, 0, "")
                 }
-                if (response.id == boundary) break
-                check(response.id == id && response.type == 0) { "Unexpected RCON response: $response" }
-                append(response.body)
+                if (response.id != boundary) {
+                    check(response.id == id && response.type == 0) { "Unexpected RCON response: $response" }
+                    append(response.body)
+                }
             }
         }
     }

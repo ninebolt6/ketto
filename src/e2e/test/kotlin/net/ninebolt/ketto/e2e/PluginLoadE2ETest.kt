@@ -12,7 +12,13 @@ import kotlin.test.assertTrue
 class PluginLoadE2ETest {
     @Test
     fun `plugin enables and accepts console commands`(server: PaperServer) {
-        server.configurePlugin("language: en\ndefault-language: en\nrequired-wins: 1\n")
+        server.configurePlugin(
+            """
+            language: en
+            default-language: en
+            required-wins: 1
+            """.trimIndent(),
+        )
         server.start()
 
         val plugins = server.command("plugins")

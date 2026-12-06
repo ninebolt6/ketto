@@ -51,7 +51,7 @@ class MatchParticipationService(
     fun leave(playerId: Uuid): LeaveError? {
         val step = sessions.transactFor(playerId) { it.leaveWaiting(playerId) }
             ?: return LeaveError.NotJoined
-        when (val outcome = step.outcome) {
+        when (step.outcome) {
             LeaveOutcome.NotWaiting -> return LeaveError.NotWaiting
 
             is LeaveOutcome.Left -> {

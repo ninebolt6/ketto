@@ -189,8 +189,14 @@ class ArenaGuardListenerInteractTest {
         assertEquals(Event.Result.DENY, egg.useItemInHand())
     }
 
-    // SimpleInventoryViewMock throws in convertSlot, which the InventoryClickEvent constructor calls, so views build on the abstract parent
-    private fun inventoryView(player: Player, top: Inventory): InventoryViewMock = object : InventoryViewMock(player, top, player.inventory, top.type) {}
+    // SimpleInventoryViewMock throws in convertSlot, which the InventoryClickEvent constructor calls,
+    // so views build on the abstract parent
+    private fun inventoryView(player: Player, top: Inventory): InventoryViewMock = object : InventoryViewMock(
+        player,
+        top,
+        player.inventory,
+        top.type,
+    ) {}
 
     private fun click(view: InventoryViewMock) = InventoryClickEvent(
         view,
@@ -200,7 +206,13 @@ class ArenaGuardListenerInteractTest {
         InventoryAction.PICKUP_ALL,
     )
 
-    private fun drag(view: InventoryViewMock) = InventoryDragEvent(view, null, env.item(Material.STONE), false, emptyMap())
+    private fun drag(view: InventoryViewMock) = InventoryDragEvent(
+        view,
+        null,
+        env.item(Material.STONE),
+        false,
+        emptyMap(),
+    )
 
     @Test
     fun `foreign inventory clicks and drags cancelled but own inventory allowed`() {
@@ -477,9 +489,17 @@ class ArenaGuardListenerInteractTest {
         mutableListOf(env.item(Material.SWEET_BERRIES)),
     )
 
-    private fun dispenseArmor(target: LivingEntity) = BlockDispenseArmorEvent(env.plainBlock(), env.item(Material.IRON_HELMET), target)
+    private fun dispenseArmor(target: LivingEntity) = BlockDispenseArmorEvent(
+        env.plainBlock(),
+        env.item(Material.IRON_HELMET),
+        target,
+    )
 
-    private fun fertilize(player: Player?) = BlockFertilizeEvent(env.plainBlock(), player, listOf(env.plainBlock().state))
+    private fun fertilize(player: Player?) = BlockFertilizeEvent(
+        env.plainBlock(),
+        player,
+        listOf(env.plainBlock().state),
+    )
 
     private fun signChange(player: Player) = SignChangeEvent(
         env.blockOf(Material.OAK_SIGN),
@@ -509,7 +529,14 @@ class ArenaGuardListenerInteractTest {
     @Test
     fun `air interact is not denied while restricted`() {
         val (p1, _) = env.twoPlayerIngame()
-        val withItem = PlayerInteractEvent(p1, Action.RIGHT_CLICK_AIR, env.item(Material.STONE), null, BlockFace.SELF, EquipmentSlot.HAND)
+        val withItem = PlayerInteractEvent(
+            p1,
+            Action.RIGHT_CLICK_AIR,
+            env.item(Material.STONE),
+            null,
+            BlockFace.SELF,
+            EquipmentSlot.HAND,
+        )
         env.fire(withItem)
         assertNotEquals(Event.Result.DENY, withItem.useItemInHand())
 

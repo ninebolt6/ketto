@@ -1,6 +1,5 @@
 package net.ninebolt.ketto.infrastructure.persistence
 
-import net.ninebolt.ketto.application.port.PersistenceException
 import net.ninebolt.ketto.domain.Arena
 import net.ninebolt.ketto.domain.BlockPosition
 import net.ninebolt.ketto.domain.WorldPosition
@@ -16,7 +15,6 @@ import java.util.logging.Handler
 import java.util.logging.LogRecord
 import java.util.logging.Logger
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -84,7 +82,8 @@ class SqliteArenaRepositoryTest {
     @Test
     fun `corrupt arena row is skipped on load`() = withStore(folder) { store ->
         store.exec(
-            "INSERT INTO arenas(name, enabled, spawn1_world, spawn1_x, spawn1_y, spawn1_z, seq) VALUES ('a1', 1, '', 0, 0, 0, 1)",
+            "INSERT INTO arenas(name, enabled, spawn1_world, spawn1_x, spawn1_y, spawn1_z, seq) " +
+                "VALUES ('a1', 1, '', 0, 0, 0, 1)",
         )
         assertEquals(emptyList(), SqliteArenaRepository(store).loadAll())
     }
@@ -92,7 +91,8 @@ class SqliteArenaRepositoryTest {
     @Test
     fun `an enabled arena row missing a spawn loads as disabled with a warning`() = withStore(folder) { store ->
         store.exec(
-            "INSERT INTO arenas(name, enabled, spawn1_world, spawn1_x, spawn1_y, spawn1_z, seq) VALUES ('a1', 1, 'world', 0, 0, 0, 1)",
+            "INSERT INTO arenas(name, enabled, spawn1_world, spawn1_x, spawn1_y, spawn1_z, seq) " +
+                "VALUES ('a1', 1, 'world', 0, 0, 0, 1)",
         )
         val messages = mutableListOf<String>()
         val logger = Logger.getAnonymousLogger().apply {
@@ -102,8 +102,8 @@ class SqliteArenaRepositoryTest {
                         messages += record.message
                     }
 
-                    override fun flush() {}
-                    override fun close() {}
+                    override fun flush() = Unit
+                    override fun close() = Unit
                 },
             )
         }

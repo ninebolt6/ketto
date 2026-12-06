@@ -36,4 +36,12 @@ internal fun enabledArena(name: String): Arena = Arena.Enabled.restored(
     WorldPosition.new("world", 2.0, 64.0, 2.0),
 )
 
-internal fun countRows(store: SqliteStore, table: String, where: String = "", vararg params: Any?): Int = store.queryOne("SELECT COUNT(*) AS c FROM $table $where", *params) { it.getInt("c") }!!
+internal fun countRows(
+    store: SqliteStore,
+    table: String,
+    where: String = "",
+    vararg params: Any?,
+): Int = store.queryOne(
+    "SELECT COUNT(*) AS c FROM $table $where",
+    *params,
+) { it.getInt("c") }!!
