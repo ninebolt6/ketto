@@ -8,6 +8,7 @@ plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kotlin.power.assert)
     alias(libs.plugins.ktlint.gradle)
+    alias(libs.plugins.detekt)
     alias(libs.plugins.kover)
     alias(libs.plugins.run.paper)
 }
@@ -139,6 +140,11 @@ tasks.withType<JavaCompile>().configureEach {
 
 ktlint {
     version.set(libs.versions.ktlint.engine.get())
+}
+
+// detekt's unused-code rules require the type-resolution tasks
+tasks.named("check") {
+    dependsOn("detektMain", "detektTest", "detektE2eTest")
 }
 
 kover {

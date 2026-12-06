@@ -1,0 +1,88 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CyclomaticComplexMethod:Bot.kt:Bot$private fun receive</ID>
+    <ID>DoubleMutabilityForCollection:PaperServer.kt:PaperServer$var block = mutableListOf&lt;String&gt;()</ID>
+    <ID>FunctionNaming:MatchE2ETest.kt:MatchE2ETest$@Test fun `a low health winner survives the champion firework`</ID>
+    <ID>FunctionNaming:MatchE2ETest.kt:MatchE2ETest$@Test fun `crashed matches recover inventories and allow a new match`</ID>
+    <ID>FunctionNaming:MatchE2ETest.kt:MatchE2ETest$@Test fun `disconnect forfeits the match and reconnect restores the loser`</ID>
+    <ID>FunctionNaming:MatchE2ETest.kt:MatchE2ETest$@Test fun `graceful stop returns players to the lobby on reconnect`</ID>
+    <ID>FunctionNaming:MatchE2ETest.kt:MatchE2ETest$@Test fun `match start heals players and match end restores pre match vitals`</ID>
+    <ID>FunctionNaming:MatchE2ETest.kt:MatchE2ETest$@Test fun `players complete a match and recover their pre-match state at the lobby`</ID>
+    <ID>FunctionNaming:MatchE2ETest.kt:MatchE2ETest$@Test fun `sign joins do not start a match when the arena world is missing`</ID>
+    <ID>FunctionNaming:PluginLoadE2ETest.kt:PluginLoadE2ETest$@Test fun `plugin enables and accepts console commands`</ID>
+    <ID>FunctionNaming:SignProtectionE2ETest.kt:SignProtectionE2ETest$@Test fun `registered join sign survives indirect destruction`</ID>
+    <ID>LoopWithTooManyJumpStatements:Rcon.kt:Rcon$while</ID>
+    <ID>MagicNumber:Bot.kt:Bot$0.5f</ID>
+    <ID>MagicNumber:Bot.kt:Bot$16f</ID>
+    <ID>MagicNumber:Bot.kt:Bot$20</ID>
+    <ID>MagicNumber:Bot.kt:Bot$25</ID>
+    <ID>MagicNumber:Bot.kt:Bot$40</ID>
+    <ID>MagicNumber:Bot.kt:Bot$5</ID>
+    <ID>MagicNumber:Bot.kt:Bot$50</ID>
+    <ID>MagicNumber:DuelScenario.kt:DuelScenario$12</ID>
+    <ID>MagicNumber:DuelScenario.kt:DuelScenario$20</ID>
+    <ID>MagicNumber:DuelScenario.kt:DuelScenario$3</ID>
+    <ID>MagicNumber:DuelScenario.kt:DuelScenario$5</ID>
+    <ID>MagicNumber:MatchE2ETest.kt:MatchE2ETest$130</ID>
+    <ID>MagicNumber:MatchE2ETest.kt:MatchE2ETest$20.0</ID>
+    <ID>MagicNumber:MatchE2ETest.kt:MatchE2ETest$40</ID>
+    <ID>MagicNumber:PaperServer.kt:PaperServer$10</ID>
+    <ID>MagicNumber:PaperServer.kt:PaperServer$100</ID>
+    <ID>MagicNumber:PaperServer.kt:PaperServer$20</ID>
+    <ID>MagicNumber:PaperServer.kt:PaperServer$3</ID>
+    <ID>MagicNumber:PaperServer.kt:PaperServer$30</ID>
+    <ID>MagicNumber:PaperServer.kt:PaperServer$80</ID>
+    <ID>MagicNumber:Rcon.kt:Rcon$10</ID>
+    <ID>MagicNumber:Rcon.kt:Rcon$10000</ID>
+    <ID>MagicNumber:Rcon.kt:Rcon$1024</ID>
+    <ID>MagicNumber:Rcon.kt:Rcon$3</ID>
+    <ID>MagicNumber:Rcon.kt:Rcon$4</ID>
+    <ID>MagicNumber:Rcon.kt:Rcon$4096</ID>
+    <ID>MagicNumber:Rcon.kt:Rcon$5000</ID>
+    <ID>MagicNumber:Rcon.kt:Rcon$8</ID>
+    <ID>MagicNumber:ServerActions.kt:0.05</ID>
+    <ID>MagicNumber:ServerActions.kt:0.1</ID>
+    <ID>MagicNumber:ServerActions.kt:10L</ID>
+    <ID>MagicNumber:ServerActions.kt:20</ID>
+    <ID>MagicNumber:ServerActions.kt:3</ID>
+    <ID>MagicNumber:SignProtectionE2ETest.kt:SignProtectionE2ETest$0.5</ID>
+    <ID>MagicNumber:SignProtectionE2ETest.kt:SignProtectionE2ETest$1.5</ID>
+    <ID>MagicNumber:SignProtectionE2ETest.kt:SignProtectionE2ETest$4</ID>
+    <ID>MagicNumber:SignProtectionE2ETest.kt:SignProtectionE2ETest$64.0</ID>
+    <ID>MagicNumber:SignProtectionE2ETest.kt:SignProtectionE2ETest$65</ID>
+    <ID>MaxLineLength:Bot.kt:Bot$check(disconnectReason == null) { "$name disconnected while waiting for $description: $disconnectReason\n${logTail()}" }</ID>
+    <ID>MaxLineLength:Bot.kt:Bot$class</ID>
+    <ID>MaxLineLength:Bot.kt:Bot$locale</ID>
+    <ID>MaxLineLength:Bot.kt:Bot$private val executor = Executors.newSingleThreadScheduledExecutor { task -&gt; Thread(task, "bot-$name").apply { isDaemon = true } }</ID>
+    <ID>MaxLineLength:Bot.kt:Bot$send(ServerboundPlayerActionPacket(PlayerAction.START_DIGGING, Vector3i.from(x, y, z), face, sequence.incrementAndGet()))</ID>
+    <ID>MaxLineLength:Bot.kt:Bot$send(ServerboundUseItemOnPacket(Vector3i.from(x, y, z), face, Hand.MAIN_HAND, 0.5f, 0.5f, 0.5f, false, false, sequence.incrementAndGet()))</ID>
+    <ID>MaxLineLength:Bot.kt:Bot$session.send(ServerboundMovePlayerPosRotPacket(true, false, position.x, position.y, position.z, position.yaw, position.pitch))</ID>
+    <ID>MaxLineLength:PaperServer.kt:PaperServer$Files.copy(prepared.resolve("paper-build.txt"), directory.resolve("paper-build.txt"), StandardCopyOption.REPLACE_EXISTING)</ID>
+    <ID>MaxLineLength:PaperServer.kt:PaperServer$Files.writeString(directory.resolve("rcon.log"), "&gt; $command\n$response\n", StandardOpenOption.CREATE, StandardOpenOption.APPEND)</ID>
+    <ID>MaxLineLength:PaperServer.kt:PaperServer$fun awaitLog</ID>
+    <ID>MaxLineLength:PaperServer.kt:PaperServer$fun logTail: String</ID>
+    <ID>MaxLineLength:PaperServer.kt:PaperServer$if ((attributed &amp;&amp; failure.containsMatchIn(message)) || loadFailure.containsMatchIn(message)) incidents.add(message)</ID>
+    <ID>MaxLineLength:PaperServer.kt:PaperServer$val failure = Regex("ERROR|Exception|Error occurred|Could not load|Failed to (load|enable)", RegexOption.IGNORE_CASE)</ID>
+    <ID>MaxLineLength:PaperServer.kt:PaperServer$val loadFailure = Regex("(?:Could not|Failed to|Error (?:while|when)) (?:load|enable).*plugin|Error occurred while enabling", RegexOption.IGNORE_CASE)</ID>
+    <ID>MaxLineLength:PaperServer.kt:PaperServer.Companion$fun requiredProperty: String</ID>
+    <ID>MaxLineLength:PaperServerExtension.kt:PaperServerExtension$override fun resolveParameter: PaperServer</ID>
+    <ID>MaxLineLength:PaperServerExtension.kt:PaperServerExtension$override fun supportsParameter: Boolean</ID>
+    <ID>MaxLineLength:ServerActions.kt:connection.prepareStatement("UPDATE arenas SET spawn1_world = ?, spawn2_world = ? WHERE name = 'e2e'")</ID>
+    <ID>MaxLineLength:ServerActions.kt:val coordinates = response.substringAfter('[').substringBefore(']').split(',').map { it.trim().removeSuffix("d").toDouble() }</ID>
+    <ID>NoNameShadowing:DuelScenario.kt:DuelScenario${ it.contains("Alice won the match") }</ID>
+    <ID>StringShouldBeRawString:DuelScenario.kt:DuelScenario$"language: auto\ndefault-language: en\nrequired-wins: 1\n"</ID>
+    <ID>StringShouldBeRawString:PaperServer.kt:PaperServer$"^\\[\\d{2}:\\d{2}:\\d{2}"</ID>
+    <ID>StringShouldBeRawString:PaperServer.kt:PaperServer$"settings:\n allow-end: false\n connection-throttle: -1\n"</ID>
+    <ID>StringShouldBeRawString:PluginLoadE2ETest.kt:PluginLoadE2ETest$"language: en\ndefault-language: en\nrequired-wins: 1\n"</ID>
+    <ID>TooGenericExceptionCaught:Bot.kt:Bot$failure: Exception</ID>
+    <ID>TooGenericExceptionCaught:PaperServer.kt:PaperServer$failure: Throwable</ID>
+    <ID>TooGenericExceptionCaught:Rcon.kt:Rcon$failure: Throwable</ID>
+    <ID>TooManyFunctions:Bot.kt:Bot : AutoCloseable</ID>
+    <ID>TooManyFunctions:PaperServer.kt:PaperServer : AutoCloseable</ID>
+    <ID>TooManyFunctions:ServerActions.kt:net.ninebolt.ketto.e2e.fixtures.ServerActions.kt</ID>
+    <ID>UseOrEmpty:Bot.kt:Bot.&lt;no name provided&gt;$event.cause?.let { "\n${it.stackTraceToString()}" } ?: ""</ID>
+    <ID>UseOrEmpty:ServerActions.kt:facing?.let { " facing ${it.x + 0.5} ${it.y + 0.5} ${it.z + 0.5}" } ?: ""</ID>
+  </CurrentIssues>
+</SmellBaseline>
