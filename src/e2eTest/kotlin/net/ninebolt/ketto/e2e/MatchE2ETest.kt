@@ -3,12 +3,15 @@ package net.ninebolt.ketto.e2e
 import net.ninebolt.ketto.e2e.fixtures.DuelScenario
 import net.ninebolt.ketto.e2e.fixtures.PaperServer
 import net.ninebolt.ketto.e2e.fixtures.PaperServerExtension
+import net.ninebolt.ketto.e2e.fixtures.StandingSpot
+import net.ninebolt.ketto.e2e.fixtures.awaitAbsorption
 import net.ninebolt.ketto.e2e.fixtures.awaitFlight
 import net.ninebolt.ketto.e2e.fixtures.awaitGameMode
 import net.ninebolt.ketto.e2e.fixtures.awaitHealth
 import net.ninebolt.ketto.e2e.fixtures.awaitHealthBelow
 import net.ninebolt.ketto.e2e.fixtures.awaitPosition
 import net.ninebolt.ketto.e2e.fixtures.awaitSign
+import net.ninebolt.ketto.e2e.fixtures.awaitXpLevel
 import net.ninebolt.ketto.e2e.fixtures.commandExpect
 import net.ninebolt.ketto.e2e.fixtures.markArenaWorldMissing
 import net.ninebolt.ketto.e2e.fixtures.standAt
@@ -94,6 +97,23 @@ class MatchE2ETest {
 
         server.waitTicks(40)
         duel.awaitRestored(duel.alice, "minecraft:bread", count = 3)
+    }
+
+    @Test
+    fun `match end restores potion effects xp and the pre match position`(server: PaperServer) {
+        val duel = DuelScenario(server)
+        server.standAt(duel.bob, StandingSpot(2.5, 64.0, 2.5), facing = duel.sign)
+        server.command("effect give Alice minecraft:absorption 300 1")
+        server.command("experience add Alice 7 levels")
+
+        duel.joinAndStart()
+        server.command("experience set Alice 0 levels")
+        server.awaitAbsorption(duel.alice, 0.0)
+        duel.aliceDefeatsBob()
+
+        server.awaitXpLevel(duel.alice, 7)
+        server.awaitPosition(duel.bob, StandingSpot(2.5, 64.0, 2.5))
+        server.awaitAbsorption(duel.alice, 8.0)
     }
 
     @Test

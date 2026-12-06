@@ -9,6 +9,7 @@ import net.ninebolt.ketto.application.port.PlayerPort
 import net.ninebolt.ketto.application.port.PresentationPort
 import net.ninebolt.ketto.domain.MatchId
 import net.ninebolt.ketto.domain.Participant
+import net.ninebolt.ketto.domain.WorldPosition
 import java.util.logging.Level
 import java.util.logging.Logger
 import kotlin.uuid.Uuid
@@ -27,28 +28,43 @@ class InventoryRecoveryService(
 
     fun findPending(playerId: Uuid): BackupRef? = backupPort.findPending(playerId)
 
-    fun restoreNow(handle: PlayerHandle, ref: BackupRef): Boolean {
-        if (backupPort.findPending(handle.id) != ref) return false
-        if (!restorePayload(handle, ref)) return false
+    fun restoreNow(handle: PlayerHandle, ref: BackupRef): RestoreOutput? {
+        if (backupPort.findPending(handle.id) != ref) return null
+        handle.clearPotionEffects()
+        presentationPort.clearScoreboard(handle.id)
+        val position = try {
+            backupPort.restore(ref)
+        } catch (e: PersistenceException) {
+            logger.log(Level.SEVERE, "Could not restore inventory for ${handle.name} (${handle.id}); backup retained", e)
+            return null
+        }
         try {
             backupPort.discard(ref)
         } catch (e: PersistenceException) {
             // A failed delete leaves the record on disk; re-restoring on next startup is the safe side
             logger.log(Level.SEVERE, "Could not discard restored backup for ${handle.name} (${handle.id}); record retained", e)
         }
-        return true
+        return RestoreOutput(position)
     }
 
     private fun restorePayload(handle: PlayerHandle, ref: BackupRef): Boolean {
-        try {
-            backupPort.restore(ref)
-        } catch (e: PersistenceException) {
-            logger.log(Level.SEVERE, "Could not restore inventory for ${handle.name} (${handle.id}); backup retained", e)
-            return false
-        }
         handle.clearPotionEffects()
         presentationPort.clearScoreboard(handle.id)
-        return true
+        return try {
+            backupPort.restore(ref)
+            true
+        } catch (e: PersistenceException) {
+            logger.log(Level.SEVERE, "Could not restore inventory for ${handle.name} (${handle.id}); backup retained", e)
+            false
+        }
+    }
+
+    fun teleportBack(handle: PlayerHandle, position: WorldPosition?) {
+        if (position != null) {
+            handle.teleport(position)
+            return
+        }
+        teleportLobby(handle)
     }
 
     fun teleportLobby(handle: PlayerHandle) {
@@ -77,9 +93,12 @@ class InventoryRecoveryService(
             val handle = playerPort.findHandle(ref.playerId) ?: return@forEach
             if (handle.dead) {
                 restorePayload(handle, ref)
-            } else if (restoreNow(handle, ref)) {
-                teleportLobby(handle)
+            } else {
+                val output = restoreNow(handle, ref)
+                if (output != null) teleportBack(handle, output.returnPosition)
             }
         }
     }
 }
+
+class RestoreOutput(val returnPosition: WorldPosition)

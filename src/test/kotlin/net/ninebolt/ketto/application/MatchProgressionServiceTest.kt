@@ -55,23 +55,32 @@ class MatchProgressionServiceTest {
     }
 
     @Test
-    fun `disabling an active match returns both players to the lobby`() {
+    fun `disabling an active match returns both players to their backed up positions`() {
         val app = TestApp()
-        val lobby = WorldPosition.new("world", 9.0, 64.0, 9.0)
-        app.arenaRepository.lobbyPosition = lobby
         val (p1, p2) = app.startMatch()
 
         assertNull(app.administration.disable("arena1"))
 
-        assertEquals(lobby, p1.teleports.last())
-        assertEquals(lobby, p2.teleports.last())
+        assertEquals(app.equipment.returnPosition, p1.teleports.last())
+        assertEquals(app.equipment.returnPosition, p2.teleports.last())
     }
 
     @Test
-    fun `aborting an active match returns a dead participant to the lobby after respawn`() {
+    fun `match finish returns players to their backed up positions`() {
+        val app = TestApp(requiredWins = 1)
+        val backedUp = WorldPosition.new("world", 4.0, 64.0, 4.0)
+        app.equipment.returnPosition = backedUp
+        val (p1, p2) = app.startMatch()
+
+        assertTrue(app.participation.defeat(p2.id, DefeatCause.DEATH))
+        app.scheduler.runOneShots()
+
+        assertEquals(backedUp, p1.teleports.last())
+    }
+
+    @Test
+    fun `aborting an active match returns a dead participant to the backed up position after respawn`() {
         val app = TestApp()
-        val lobby = WorldPosition.new("world", 9.0, 64.0, 9.0)
-        app.arenaRepository.lobbyPosition = lobby
         val (_, p2) = app.startMatch()
         p2.dead = true
 
@@ -79,7 +88,7 @@ class MatchProgressionServiceTest {
         app.scheduler.runOneShots()
 
         assertTrue("respawn" in p2.events)
-        assertEquals(lobby, p2.teleports.last())
+        assertEquals(app.equipment.returnPosition, p2.teleports.last())
     }
 
     @Test
@@ -124,7 +133,7 @@ class MatchProgressionServiceTest {
         app.scheduler.runOneShots()
 
         assertTrue("respawn" !in p2.events)
-        assertEquals(listOf("extinguish", "restore"), p2.events.takeLast(2))
+        assertEquals(listOf("extinguish", "restore", "teleport"), p2.events.takeLast(3))
         assertTrue(app.equipment.storedBackups.isEmpty())
     }
 
@@ -258,13 +267,13 @@ class MatchProgressionServiceTest {
         p2.dead = true
         assertTrue(app.participation.defeat(p2.id, DefeatCause.DEATH))
         val applies = app.equipment.kitApplies.count { it.second == p2.id }
-        val teleports = p2.teleports.size
 
         app.progression.abort(arenaId("arena1"))
+        val teleports = p2.teleports.size
         app.scheduler.runOneShots()
 
         assertEquals(applies, app.equipment.kitApplies.count { it.second == p2.id })
-        assertEquals(teleports, p2.teleports.size)
+        assertEquals(teleports + 1, p2.teleports.size)
     }
 
     @Test
@@ -335,17 +344,15 @@ class MatchProgressionServiceTest {
     }
 
     @Test
-    fun `forfeit restores an online loser and returns them to the lobby`() {
+    fun `forfeit restores an online loser and returns them to the backed up position`() {
         val app = TestApp()
-        val lobby = WorldPosition.new("world", 9.0, 64.0, 9.0)
-        app.arenaRepository.lobbyPosition = lobby
         val (_, p2) = app.startMatch()
 
         app.participation.quit(p2.id)
 
         assertEquals(ArenaState.Kind.WAITING, app.state())
         assertTrue(app.equipment.restored.any { it.playerId == p2.id })
-        assertEquals(lobby, p2.teleports.last())
+        assertEquals(app.equipment.returnPosition, p2.teleports.last())
         assertTrue(app.presentation.fireworks.isEmpty())
     }
 

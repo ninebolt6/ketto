@@ -39,7 +39,7 @@ class MatchParticipationService(
         val handle = playerPort.findHandle(playerId)
         recovery.findPending(playerId)?.let { ref ->
             if (handle == null || handle.dead) return JoinOutput.Rejected
-            if (!recovery.restoreNow(handle, ref)) return JoinOutput.RestorePending
+            if (recovery.restoreNow(handle, ref) == null) return JoinOutput.RestorePending
         }
 
         sessions.putMatch(step.match)
@@ -91,7 +91,7 @@ class MatchParticipationService(
         val handle = playerPort.findHandle(playerId) ?: return
         // A login can arrive dead; revive first so the restore lands on a live player
         handle.respawn()
-        if (recovery.restoreNow(handle, ref)) recovery.teleportLobby(handle)
+        recovery.restoreNow(handle, ref)?.let { recovery.teleportBack(handle, it.returnPosition) }
     }
 
     fun defeat(playerId: Uuid, cause: DefeatCause): Boolean {

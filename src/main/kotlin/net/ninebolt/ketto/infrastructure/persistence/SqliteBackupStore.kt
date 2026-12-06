@@ -64,8 +64,13 @@ class SqliteBackupStore(
 data class PersistedBackup(
     val ref: BackupRef,
     val snapshot: PaperInventorySnapshot,
-    val gameMode: GameMode? = null,
-    val allowFlight: Boolean? = null,
-    val health: Double? = null,
-    val foodLevel: Int? = null,
+    val gameMode: GameMode,
+    val allowFlight: Boolean,
+    val health: Double,
+    val foodLevel: Int,
+    val xpLevel: Int,
+    val xpProgress: Float,
+    val potionEffects: List<PersistedPotionEffect>,
+    val capturedAtMillis: Long,
+    val returnPosition: PersistedPosition,
 )

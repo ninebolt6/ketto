@@ -77,6 +77,21 @@ fun PaperServer.awaitHealthBelow(bot: Bot, bound: Double) {
     }
 }
 
+fun PaperServer.awaitAbsorption(bot: Bot, expected: Double) {
+    await("${bot.name} absorption is $expected") {
+        val response = command("data get entity ${bot.name} AbsorptionAmount")
+        val value = Regex("(-?[\\d.]+)f").find(response)?.value?.toDouble() ?: 0.0
+        abs(value - expected) < 0.05
+    }
+}
+
+fun PaperServer.awaitXpLevel(bot: Bot, expected: Int) {
+    await("${bot.name} xp level is $expected") {
+        val response = command("data get entity ${bot.name} XpLevel")
+        checkNotNull(Regex("(-?\\d+)").find(response)) { response }.value.toInt() == expected
+    }
+}
+
 fun PaperServer.awaitGameMode(bot: Bot, gameMode: String) {
     await("${bot.name} is $gameMode") {
         command("execute if entity @a[name=${bot.name},gamemode=$gameMode]").contains("Test passed")

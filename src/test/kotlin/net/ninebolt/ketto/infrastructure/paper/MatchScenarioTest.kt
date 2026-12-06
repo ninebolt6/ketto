@@ -56,7 +56,7 @@ class MatchScenarioTest {
     }
 
     @Test
-    fun `command setup through a finished match returns players to the lobby and frees a rematch`() {
+    fun `command setup through a finished match returns players to their pre match positions and frees a rematch`() {
         val op = env.opPlayer("Op")
         op.setLocation(Location(env.world(), 100.0, 64.0, 100.0))
         env.runCommand(op, "lobby", "set")
@@ -77,6 +77,8 @@ class MatchScenarioTest {
         val p2 = env.player("Bob")
         p1.inventory.setItem(0, env.item(Material.BREAD))
         p2.inventory.setItem(0, env.item(Material.APPLE))
+        p1.setLocation(Location(env.world(), 10.0, 64.0, 10.0))
+        p2.setLocation(Location(env.world(), 20.0, 64.0, 20.0))
 
         env.fire(interact(p1, sign))
         assertEquals(ArenaState.Kind.ONEMORE, env.state())
@@ -95,8 +97,8 @@ class MatchScenarioTest {
 
         assertEquals(Material.BREAD, p1.inventory.contents[0]?.type)
         assertEquals(Material.APPLE, p2.inventory.contents[0]?.type)
-        assertEquals(100.0, p1.location.x, 0.001)
-        assertEquals(100.0, p2.location.x, 0.001)
+        assertEquals(10.0, p1.location.x, 0.001)
+        assertEquals(20.0, p2.location.x, 0.001)
         assertNull(env.backupByName("Alice"))
         assertNull(env.backupByName("Bob"))
         assertEquals(1, env.statsRepository.find(p1.uuid)!!.wins)

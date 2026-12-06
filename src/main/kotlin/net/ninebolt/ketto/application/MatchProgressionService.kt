@@ -279,21 +279,21 @@ class MatchProgressionService(
 
     private fun release(handle: PlayerHandle, ref: BackupRef?) {
         handle.extinguishFire()
-        val restored = ref != null && restoreQuietly(handle, ref)
-        if (!restored) {
+        val output = ref?.let { restoreQuietly(handle, it) }
+        if (output == null) {
             stripQuietly(handle)
             handle.clearPotionEffects()
             presentationPort.clearScoreboard(handle.id)
             logger.severe("Could not restore the inventory for ${handle.name} (${handle.id}); match items removed, any retained backup restores on next login")
         }
-        recovery.teleportLobby(handle)
+        recovery.teleportBack(handle, output?.returnPosition)
     }
 
-    private fun restoreQuietly(handle: PlayerHandle, ref: BackupRef): Boolean = try {
+    private fun restoreQuietly(handle: PlayerHandle, ref: BackupRef): RestoreOutput? = try {
         recovery.restoreNow(handle, ref)
     } catch (e: PersistenceException) {
         logger.log(Level.SEVERE, "Could not restore the inventory for ${handle.name} (${handle.id}); backup retained", e)
-        false
+        null
     }
 
     private fun stripQuietly(handle: PlayerHandle) {

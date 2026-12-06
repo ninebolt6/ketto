@@ -1,15 +1,34 @@
 package net.ninebolt.ketto.infrastructure.persistence.fixtures
 
+import net.ninebolt.ketto.application.port.BackupRef
 import net.ninebolt.ketto.domain.Arena
 import net.ninebolt.ketto.domain.WorldPosition
 import net.ninebolt.ketto.domain.fixtures.arenaId
+import net.ninebolt.ketto.infrastructure.paper.PaperInventorySnapshot
+import net.ninebolt.ketto.infrastructure.persistence.PersistedBackup
+import net.ninebolt.ketto.infrastructure.persistence.PersistedPosition
 import net.ninebolt.ketto.infrastructure.persistence.SqliteStore
+import org.bukkit.GameMode
 import java.io.File
 import java.util.logging.Logger
 
 internal fun store(folder: File) = SqliteStore(folder, Logger.getLogger("test"))
 
 internal fun <T> withStore(folder: File, block: (SqliteStore) -> T): T = store(folder).use(block)
+
+internal fun persistedBackup(ref: BackupRef, snapshot: PaperInventorySnapshot): PersistedBackup = PersistedBackup(
+    ref,
+    snapshot,
+    GameMode.SURVIVAL,
+    allowFlight = false,
+    health = 20.0,
+    foodLevel = 20,
+    xpLevel = 0,
+    xpProgress = 0f,
+    potionEffects = emptyList(),
+    capturedAtMillis = 0L,
+    returnPosition = PersistedPosition("world", 0.0, 64.0, 0.0, 0f, 0f),
+)
 
 internal fun enabledArena(name: String): Arena = Arena.Enabled.restored(
     arenaId(name),

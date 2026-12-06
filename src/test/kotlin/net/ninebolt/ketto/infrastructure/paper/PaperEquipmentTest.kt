@@ -9,10 +9,13 @@ import net.ninebolt.ketto.infrastructure.paper.fixtures.ArenaPlayerMock
 import net.ninebolt.ketto.infrastructure.paper.fixtures.TestEnv
 import net.ninebolt.ketto.infrastructure.paper.fixtures.uuid
 import net.ninebolt.ketto.infrastructure.persistence.PersistedBackup
+import net.ninebolt.ketto.infrastructure.persistence.fixtures.persistedBackup
 import org.bukkit.GameMode
 import org.bukkit.Material
 import org.bukkit.attribute.Attribute
 import org.bukkit.inventory.EquipmentSlot
+import org.bukkit.potion.PotionEffect
+import org.bukkit.potion.PotionEffectType
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -47,7 +50,7 @@ class PaperEquipmentTest {
         p.inventory.clear()
         p.inventory.armorContents = arrayOfNulls(4)
         val ref = BackupRef.new(MatchId.new(), p.uuid, p.name)
-        env.backupStore.saveBackups(listOf(PersistedBackup(ref, snapshot)))
+        env.backupStore.saveBackups(listOf(persistedBackup(ref, snapshot)))
         return ref
     }
 
@@ -124,6 +127,65 @@ class PaperEquipmentTest {
         env.equipment.restore(ref)
 
         assertEquals(20.0, p.health)
+    }
+
+    @Test
+    fun `restore deducts match elapsed time from potion effect durations`() {
+        val p = env.player("Alice")
+        p.addPotionEffect(PotionEffect(PotionEffectType.SPEED, 6000, 1, true, false, true))
+        val ref = env.equipment.backupBeforeMatch(MatchId.new(), listOf(Participant.new(p.uuid, "Alice"))).single()
+
+        p.clearActivePotionEffects()
+        env.timeMillis += 10_000
+        env.equipment.restore(ref)
+
+        val speed = p.activePotionEffects.single()
+        assertEquals(PotionEffectType.SPEED, speed.type)
+        assertEquals(6000 - 200, speed.duration)
+        assertEquals(1, speed.amplifier)
+        assertTrue(speed.isAmbient)
+    }
+
+    @Test
+    fun `restore drops potion effects that expired during the match`() {
+        val p = env.player("Alice")
+        p.addPotionEffect(PotionEffect(PotionEffectType.SPEED, 100, 0))
+        val ref = env.equipment.backupBeforeMatch(MatchId.new(), listOf(Participant.new(p.uuid, "Alice"))).single()
+
+        p.clearActivePotionEffects()
+        env.timeMillis += 10_000
+        env.equipment.restore(ref)
+
+        assertTrue(p.activePotionEffects.isEmpty())
+    }
+
+    @Test
+    fun `restore reapplies xp level and progress`() {
+        val p = env.player("Alice")
+        p.level = 7
+        p.exp = 0.4f
+        val ref = env.equipment.backupBeforeMatch(MatchId.new(), listOf(Participant.new(p.uuid, "Alice"))).single()
+
+        p.level = 0
+        p.exp = 0.9f
+        env.equipment.restore(ref)
+
+        assertEquals(7, p.level)
+        assertEquals(0.4f, p.exp)
+    }
+
+    @Test
+    fun `restore returns the captured pre match position`() {
+        val p = env.player("Alice")
+        p.teleport(org.bukkit.Location(p.world, 1.5, 64.0, 2.5, 90.0f, 10.0f))
+        val ref = env.equipment.backupBeforeMatch(MatchId.new(), listOf(Participant.new(p.uuid, "Alice"))).single()
+
+        val position = env.equipment.restore(ref)
+
+        assertEquals("world", position.world)
+        assertEquals(1.5, position.x)
+        assertEquals(2.5, position.z)
+        assertEquals(90.0f, position.yaw)
     }
 
     @Test
