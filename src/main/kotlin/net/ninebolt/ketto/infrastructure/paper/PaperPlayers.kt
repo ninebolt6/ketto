@@ -102,6 +102,10 @@ private class PaperPlayerHandle(
         player.activePotionEffects.forEach { player.removePotionEffect(it.type) }
     }
 
+    override fun extinguishFire() {
+        player.fireTicks = 0
+    }
+
     override fun teleport(position: WorldPosition) {
         val world = server.getWorld(position.world)
         if (world == null) {

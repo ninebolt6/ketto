@@ -124,7 +124,7 @@ class MatchProgressionServiceTest {
         app.scheduler.runOneShots()
 
         assertTrue("respawn" !in p2.events)
-        assertEquals(listOf("restore"), p2.events.takeLast(1))
+        assertEquals(listOf("extinguish", "restore"), p2.events.takeLast(2))
         assertTrue(app.equipment.storedBackups.isEmpty())
     }
 

@@ -37,6 +37,10 @@ class FakePlayers : PlayerPort {
             potionEffectsCleared++
         }
 
+        override fun extinguishFire() {
+            if (!dead) events += "extinguish"
+        }
+
         override fun teleport(position: WorldPosition) {
             teleports += position
             events += "teleport"

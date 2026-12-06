@@ -77,6 +77,16 @@ class PaperPlayersTest {
     }
 
     @Test
+    fun `extinguish fire clears fire ticks`() {
+        val p = env.player("Alice")
+        p.fireTicks = 100
+
+        env.playerPort.findHandle(p.uuid)!!.extinguishFire()
+
+        assertEquals(0, p.fireTicks)
+    }
+
+    @Test
     fun `teleport to an unloaded world warns and skips`() {
         val p = env.player("Alice")
         val warnings = mutableListOf<String>()

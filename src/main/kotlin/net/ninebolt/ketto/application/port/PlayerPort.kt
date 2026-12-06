@@ -21,6 +21,7 @@ interface PlayerHandle {
 
     fun prepareForMatch()
     fun clearPotionEffects()
+    fun extinguishFire()
 
     // failures (e.g. an unloaded world) only warn in the adapter
     fun teleport(position: WorldPosition)

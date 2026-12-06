@@ -87,7 +87,7 @@ class InventoryRecoveryServiceTest {
         p2.dead = true
         app.participation.defeat(p2.id, DefeatCause.DEATH)
         app.scheduler.runOneShots()
-        assertEquals(listOf("respawn", "restore"), p2.events.takeLast(2))
+        assertEquals(listOf("respawn", "extinguish", "restore"), p2.events.takeLast(3))
         assertTrue(app.equipment.storedBackups.isEmpty())
     }
 

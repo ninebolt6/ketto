@@ -111,7 +111,7 @@ class PaperMatchProgressionTest {
     }
 
     @Test
-    fun `finish leaves vitals untouched and clears sidebars`() {
+    fun `finish leaves health and food untouched extinguishes fire and clears sidebars`() {
         env.close()
         env = TestEnv(folder, requiredWins = 1)
         val arena = env.newArena()
@@ -127,7 +127,7 @@ class PaperMatchProgressionTest {
         fallIntoVoid(p2)
         assertEquals(4.0, p1.health)
         assertEquals(3, p1.foodLevel)
-        assertEquals(100, p1.fireTicks)
+        assertEquals(0, p1.fireTicks)
         assertSame(env.mainBoard, p1.scoreboard)
         assertSame(env.mainBoard, p2.scoreboard)
     }

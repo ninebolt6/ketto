@@ -278,6 +278,7 @@ class MatchProgressionService(
     }
 
     private fun release(handle: PlayerHandle, ref: BackupRef?) {
+        handle.extinguishFire()
         val restored = ref != null && restoreQuietly(handle, ref)
         if (!restored) {
             stripQuietly(handle)
