@@ -15,6 +15,7 @@ import net.ninebolt.ketto.infrastructure.paper.ArenaGuardListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaMatchListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaSignListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaTeleportListener
+import net.ninebolt.ketto.infrastructure.paper.PaperDisplay
 import net.ninebolt.ketto.infrastructure.paper.PaperEquipment
 import net.ninebolt.ketto.infrastructure.paper.PaperPlayerLookup
 import net.ninebolt.ketto.infrastructure.paper.PaperPlayers
@@ -22,6 +23,7 @@ import net.ninebolt.ketto.infrastructure.paper.PaperPresentation
 import net.ninebolt.ketto.infrastructure.paper.PaperScheduler
 import net.ninebolt.ketto.infrastructure.paper.PaperWorlds
 import net.ninebolt.ketto.infrastructure.paper.PluginSettings
+import net.ninebolt.ketto.infrastructure.paper.command.ArenaCommand
 import net.ninebolt.ketto.infrastructure.paper.command.KettoCommand
 import net.ninebolt.ketto.infrastructure.paper.message.LanguageFiles
 import net.ninebolt.ketto.infrastructure.paper.message.Messenger
@@ -78,7 +80,7 @@ private class PluginModule(
     private val plugin: KettoPlugin,
     val store: SqliteStore,
     requiredWins: Int,
-    private val challengeTimeoutSeconds: Long,
+    challengeTimeoutSeconds: Long,
     private val messenger: Messenger,
 ) {
     private val arenaRepository = SqliteArenaRepository(store, plugin.logger)
@@ -93,19 +95,20 @@ private class PluginModule(
         kitStore = SqliteKitStore(store),
         lookup = lookup,
     )
-    private val presentation = PaperPresentation(server = plugin.server, messenger = messenger, logger = plugin.logger)
+    private val presentation = PaperPresentation(server = plugin.server, messenger = messenger)
+    private val display = PaperDisplay(server = plugin.server, messenger = messenger, logger = plugin.logger)
 
     private val sessions = ArenaSessions(requiredWins)
     private val signService = ArenaSignService(
         sessions = sessions,
         signRepository = signRepository,
-        presentationPort = presentation,
+        displayPort = display,
     )
     private val recovery = InventoryRecoveryService(
         backupPort = equipment,
         playerPort = players,
         lobbyRepository = lobbyRepository,
-        presentationPort = presentation,
+        displayPort = display,
         logger = plugin.logger,
     )
     private val statsService = PlayerStatsService(
@@ -122,6 +125,7 @@ private class PluginModule(
         worldPort = PaperWorlds(plugin.server),
         schedulerPort = PaperScheduler(plugin),
         presentationPort = presentation,
+        displayPort = display,
         recovery = recovery,
         logger = plugin.logger,
     )
@@ -163,14 +167,19 @@ private class PluginModule(
     }
 
     fun registerCommands() {
+        val arenaCommand = ArenaCommand(
+            administration = administration,
+            participation = participation,
+            signService = signService,
+            lobbyService = lobbyService,
+            messenger = messenger,
+        )
         val commands = KettoCommand(
             participation = participation,
             administration = administration,
             statsService = statsService,
-            signService = signService,
-            lobbyService = lobbyService,
             challenges = challenges,
-            challengeTimeoutSeconds = challengeTimeoutSeconds,
+            arenaCommand = arenaCommand,
             messenger = messenger,
         )
         plugin.lifecycleManager.registerEventHandler(LifecycleEvents.COMMANDS) { event ->

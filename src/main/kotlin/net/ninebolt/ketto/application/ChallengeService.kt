@@ -30,37 +30,58 @@ class ChallengeService(
     private var generation = 0L
 
     fun challenge(challengerId: Uuid, challengerName: String, targetName: String, arenaName: String?): ChallengeOutput {
-        if (sessions.isJoined(challengerId)) return ChallengeOutput.ChallengerInMatch
-        val target = playerPort.findOnline(challengerId, targetName) ?: return ChallengeOutput.TargetNotOnline
-        if (target.id == challengerId) return ChallengeOutput.SelfChallenge
-        if (sessions.isJoined(target.id)) return ChallengeOutput.TargetInMatch
-        if (byTarget.containsKey(target.id)) return ChallengeOutput.TargetAlreadyChallenged
-        if (byTarget.values.any { it.challengerId == challengerId }) return ChallengeOutput.ChallengerAlreadyPending
-
-        val arenaId = when (val resolution = resolveArena(arenaName)) {
-            is ArenaResolution.Found -> resolution.id
-            is ArenaResolution.Missing -> return resolution.output
+        val target = playerPort.findOnline(challengerId, targetName)
+        val resolution = resolveArena(arenaName)
+        val rejection = when {
+            sessions.isJoined(challengerId) -> ChallengeOutput.ChallengerInMatch
+            target == null -> ChallengeOutput.TargetNotOnline
+            target.id == challengerId -> ChallengeOutput.SelfChallenge
+            sessions.isJoined(target.id) -> ChallengeOutput.TargetInMatch
+            byTarget.containsKey(target.id) -> ChallengeOutput.TargetAlreadyChallenged
+            byTarget.values.any { it.challengerId == challengerId } -> ChallengeOutput.ChallengerAlreadyPending
+            else -> (resolution as? ArenaResolution.Missing)?.output
         }
-
-        val gen = ++generation
-        val expiry = schedulerPort.schedule(timeoutTicks) {
-            val current = byTarget[target.id]
-            if (current?.generation == gen) {
-                byTarget.remove(target.id)
-                presentationPort.challengeExpired(current.challengerId, current.challengerName, target.id, current.targetName)
+        return if (rejection != null) {
+            rejection
+        } else {
+            val targetId = checkNotNull(target).id
+            val gen = ++generation
+            val expiry = schedulerPort.schedule(timeoutTicks) {
+                val current = byTarget[targetId]
+                if (current?.generation == gen) {
+                    byTarget.remove(targetId)
+                    presentationPort.challengeExpired(
+                        current.challengerId,
+                        current.challengerName,
+                        targetId,
+                        current.targetName,
+                    )
+                }
             }
+            val arenaId = (resolution as ArenaResolution.Found).id
+            byTarget[targetId] = Pending(gen, challengerId, challengerName, targetId, target.name, arenaId, expiry)
+            ChallengeOutput.Sent(target.name, arenaId.name, timeoutTicks / TICKS_PER_SECOND)
         }
-        val pending = Pending(gen, challengerId, challengerName, target.id, target.name, arenaId, expiry)
-        byTarget[target.id] = pending
-        return ChallengeOutput.Sent(target.name, arenaId.name)
     }
 
     fun accept(targetId: Uuid, targetName: String): AcceptOutput {
         val pending = byTarget[targetId] ?: return AcceptOutput.NoChallenge
-        val output = participation.joinPair(pending.challengerId, pending.challengerName, targetId, targetName, pending.arenaId)
-        if (output != JoinOutput.JoinedStarting) return AcceptOutput.Failed(output)
-        cancel(pending)
-        return AcceptOutput.Started(pending.challengerId, pending.challengerName, targetName, pending.arenaId.name)
+        return when (
+            val output = participation.joinPair(
+                pending.challengerId,
+                pending.challengerName,
+                targetId,
+                targetName,
+                pending.arenaId,
+            )
+        ) {
+            JoinOutput.JoinedStarting -> {
+                cancel(pending)
+                AcceptOutput.Started(pending.challengerId, pending.challengerName, targetName, pending.arenaId.name)
+            }
+
+            else -> AcceptOutput.Failed(output)
+        }
     }
 
     fun deny(targetId: Uuid): DenyOutput {
@@ -78,17 +99,17 @@ class ChallengeService(
         pending.expiry.cancel()
     }
 
-    private fun resolveArena(arenaName: String?): ArenaResolution {
-        if (arenaName != null) {
-            val id = sessions.findArenaId(arenaName) ?: return ArenaResolution.Missing(ChallengeOutput.ArenaNotFound)
-            return when {
-                sessions.findEnabledArena(id) == null -> ArenaResolution.Missing(ChallengeOutput.ArenaNotEnabled)
-                !joinable(id) -> ArenaResolution.Missing(ChallengeOutput.ArenaBusy)
-                else -> ArenaResolution.Found(id)
-            }
+    private fun resolveArena(arenaName: String?): ArenaResolution = if (arenaName != null) {
+        val id = sessions.findArenaId(arenaName)
+        when {
+            id == null -> ArenaResolution.Missing(ChallengeOutput.ArenaNotFound)
+            sessions.findEnabledArena(id) == null -> ArenaResolution.Missing(ChallengeOutput.ArenaNotEnabled)
+            !joinable(id) -> ArenaResolution.Missing(ChallengeOutput.ArenaBusy)
+            else -> ArenaResolution.Found(id)
         }
+    } else {
         val candidates = sessions.arenaIds().filter { sessions.findEnabledArena(it) != null && joinable(it) }
-        return when (candidates.size) {
+        when (candidates.size) {
             0 -> ArenaResolution.Missing(ChallengeOutput.NoArenaAvailable)
             1 -> ArenaResolution.Found(candidates.first())
             else -> ArenaResolution.Missing(ChallengeOutput.ArenaUnspecified)
@@ -101,10 +122,14 @@ class ChallengeService(
         data class Found(val id: Arena.Id) : ArenaResolution
         data class Missing(val output: ChallengeOutput) : ArenaResolution
     }
+
+    private companion object {
+        const val TICKS_PER_SECOND = 20L
+    }
 }
 
 sealed interface ChallengeOutput {
-    data class Sent(val targetName: String, val arenaName: String) : ChallengeOutput
+    data class Sent(val targetName: String, val arenaName: String, val expirySeconds: Long) : ChallengeOutput
     data object ChallengerInMatch : ChallengeOutput
     data object TargetNotOnline : ChallengeOutput
     data object SelfChallenge : ChallengeOutput
@@ -119,7 +144,12 @@ sealed interface ChallengeOutput {
 }
 
 sealed interface AcceptOutput {
-    data class Started(val challengerId: Uuid, val challengerName: String, val targetName: String, val arenaName: String) : AcceptOutput
+    data class Started(
+        val challengerId: Uuid,
+        val challengerName: String,
+        val targetName: String,
+        val arenaName: String,
+    ) : AcceptOutput
     data class Failed(val cause: JoinOutput) : AcceptOutput
     data object NoChallenge : AcceptOutput
 }

@@ -55,7 +55,9 @@ class FakePlayers : PlayerPort {
 
     val hiddenPairs = mutableSetOf<Pair<Uuid, Uuid>>()
 
-    override fun findOnline(viewerId: Uuid, name: String): PlayerHandle? = players.values.firstOrNull { it.name == name && it.online && (viewerId to it.id) !in hiddenPairs }
+    override fun findOnline(viewerId: Uuid, name: String): PlayerHandle? = players.values.firstOrNull {
+        it.name == name && it.online && (viewerId to it.id) !in hiddenPairs
+    }
 
     fun hide(viewer: FakeHandle, target: FakeHandle) {
         hiddenPairs += viewer.id to target.id

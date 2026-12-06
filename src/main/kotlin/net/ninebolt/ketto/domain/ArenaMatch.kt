@@ -73,7 +73,11 @@ data class ArenaMatch private constructor(
         // A consent-locked countdown dissolves outright: the survivor agreed to one specific opponent
         val next: ArenaState = when (s) {
             is ArenaState.Countdown ->
-                if (s.consentLocked) ArenaState.Waiting else ArenaState.OneMore(if (s.first.id == id) s.second else s.first)
+                if (s.consentLocked) {
+                    ArenaState.Waiting
+                } else {
+                    ArenaState.OneMore(if (s.first.id == id) s.second else s.first)
+                }
 
             else -> ArenaState.Waiting
         }

@@ -26,6 +26,7 @@ import net.ninebolt.ketto.infrastructure.paper.ArenaGuardListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaMatchListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaSignListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaTeleportListener
+import net.ninebolt.ketto.infrastructure.paper.PaperDisplay
 import net.ninebolt.ketto.infrastructure.paper.PaperEquipment
 import net.ninebolt.ketto.infrastructure.paper.PaperInventorySnapshot
 import net.ninebolt.ketto.infrastructure.paper.PaperPlayerLookup
@@ -33,6 +34,7 @@ import net.ninebolt.ketto.infrastructure.paper.PaperPlayers
 import net.ninebolt.ketto.infrastructure.paper.PaperPresentation
 import net.ninebolt.ketto.infrastructure.paper.PaperScheduler
 import net.ninebolt.ketto.infrastructure.paper.PaperWorlds
+import net.ninebolt.ketto.infrastructure.paper.command.ArenaCommand
 import net.ninebolt.ketto.infrastructure.paper.command.KettoCommand
 import net.ninebolt.ketto.infrastructure.paper.message.Messenger
 import net.ninebolt.ketto.infrastructure.persistence.SqliteArenaRepository
@@ -126,6 +128,7 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
         val statsRepository: PlayerStatsRepository,
         val equipment: PaperEquipment,
         val presentation: PaperPresentation,
+        val display: PaperDisplay,
         val sessions: ArenaSessions,
         val recovery: InventoryRecoveryService,
         val progression: MatchProgressionService,
@@ -157,6 +160,7 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
     val statsRepository get() = deps.statsRepository
     val equipment get() = deps.equipment
     val presentation get() = deps.presentation
+    val display get() = deps.display
     val sessions get() = deps.sessions
     val recovery get() = deps.recovery
     val progression get() = deps.progression
@@ -179,45 +183,41 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
         val lobbyRepository = SqliteLobbyRepository(store)
         val signRepository = SqliteArenaSignRepository(store)
         val equipment = PaperEquipment(backupStore, kitStore, lookup) { timeMillis }
-        val presentation = PaperPresentation(server, messenger, logger)
+        val presentation = PaperPresentation(server, messenger)
+        val display = PaperDisplay(server, messenger, logger)
         val sessions = ArenaSessions(requiredWins)
-        val signService = ArenaSignService(sessions, signRepository, presentation)
-        val recovery = InventoryRecoveryService(equipment, playerPort, lobbyRepository, presentation, logger)
+        val signService = ArenaSignService(sessions, signRepository, display)
+        val recovery = InventoryRecoveryService(equipment, playerPort, lobbyRepository, display, logger)
         val statsService = PlayerStatsService(statsRepository, playerPort, logger)
         val progression = MatchProgressionService(
             sessions, signService, statsService,
-            equipment, playerPort, PaperWorlds(server), schedulerPort, presentation, recovery, logger,
+            equipment, playerPort, PaperWorlds(server), schedulerPort, presentation, display, recovery, logger,
         )
-        val participation = MatchParticipationService(
+        val participation = MatchParticipationService(sessions, playerPort, recovery, progression, signService)
+        val lifecycle = ArenaLifecycleService(sessions, arenaRepository, signService, recovery, progression, logger)
+        val administration =
+            ArenaAdministrationService(sessions, arenaRepository, signRepository, equipment, progression, signService)
+        val lobbyService = LobbyService(lobbyRepository)
+        val challenges = ChallengeService(
             sessions,
             playerPort,
-            recovery,
-            progression,
-            signService,
+            participation,
+            schedulerPort,
+            presentation,
+            CHALLENGE_TIMEOUT_TICKS,
         )
-        val lifecycle = ArenaLifecycleService(
-            sessions,
-            arenaRepository,
-            signService,
-            recovery,
-            progression,
-            logger,
-        )
-        val administration = ArenaAdministrationService(
-            sessions,
-            arenaRepository,
-            signRepository,
-            equipment,
-            progression,
-            signService,
-        )
-        val lobbyService = LobbyService(lobbyRepository)
-        val challenges = ChallengeService(sessions, playerPort, participation, schedulerPort, presentation, CHALLENGE_TIMEOUT_TICKS)
         return Deps(
             store, backupStore, kitStore, arenaRepository, lobbyRepository, signRepository, statsRepository,
-            equipment, presentation, sessions, recovery, progression, participation, lifecycle, administration,
+            equipment, presentation, display, sessions, recovery, progression, participation, lifecycle, administration,
             statsService, signService, lobbyService, challenges,
-            KettoCommand(participation, administration, statsService, signService, lobbyService, challenges, CHALLENGE_TIMEOUT_TICKS / 20, messenger),
+            KettoCommand(
+                participation,
+                administration,
+                statsService,
+                challenges,
+                ArenaCommand(administration, participation, signService, lobbyService, messenger),
+                messenger,
+            ),
         )
     }
 

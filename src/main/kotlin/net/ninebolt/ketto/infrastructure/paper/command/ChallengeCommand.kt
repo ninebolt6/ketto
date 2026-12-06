@@ -9,16 +9,15 @@ import kotlin.uuid.toKotlinUuid
 
 internal class ChallengeCommand(
     private val challenges: ChallengeService,
-    private val timeoutSeconds: Long,
     private val messenger: Messenger,
 ) {
 
     fun execute(player: Player, targetName: String, arenaName: String?) {
         when (val output = challenges.challenge(player.uniqueId.toKotlinUuid(), player.name, targetName, arenaName)) {
             is ChallengeOutput.Sent -> {
-                messenger.send(player, Message.ChallengeSent(output.targetName, output.arenaName, timeoutSeconds))
+                messenger.send(player, Message.ChallengeSent(output.targetName, output.arenaName, output.expirySeconds))
                 player.server.getPlayerExact(output.targetName)?.let {
-                    messenger.send(it, Message.ChallengeReceived(player.name, output.arenaName, timeoutSeconds))
+                    messenger.send(it, Message.ChallengeReceived(player.name, output.arenaName, output.expirySeconds))
                 }
             }
 
