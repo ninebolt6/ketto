@@ -111,7 +111,7 @@ class PaperMatchProgressionTest {
     }
 
     @Test
-    fun `finish leaves health and food untouched extinguishes fire and clears sidebars`() {
+    fun `match start heals and finish restores pre match health and food`() {
         env.close()
         env = TestEnv(folder, requiredWins = 1)
         val arena = env.newArena()
@@ -119,9 +119,13 @@ class PaperMatchProgressionTest {
         val p2 = env.player("Bob")
         env.join(p1, arena)
         env.join(p2, arena)
-        env.tick(6)
         p1.health = 4.0
         p1.foodLevel = 3
+        env.tick(6)
+        assertEquals(20.0, p1.health)
+        assertEquals(20, p1.foodLevel)
+        p1.health = 10.0
+        p1.foodLevel = 12
         p1.fireTicks = 100
 
         fallIntoVoid(p2)

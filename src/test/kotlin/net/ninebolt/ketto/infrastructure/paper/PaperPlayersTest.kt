@@ -63,7 +63,7 @@ class PaperPlayersTest {
     }
 
     @Test
-    fun `prepare for match keeps health food and fire untouched`() {
+    fun `prepare for match heals health and food and extinguishes fire`() {
         val p = env.player("Alice")
         p.health = 4.0
         p.foodLevel = 3
@@ -71,9 +71,9 @@ class PaperPlayersTest {
 
         env.playerPort.findHandle(p.uuid)!!.prepareForMatch()
 
-        assertEquals(4.0, p.health)
-        assertEquals(3, p.foodLevel)
-        assertEquals(100, p.fireTicks)
+        assertEquals(20.0, p.health)
+        assertEquals(20, p.foodLevel)
+        assertEquals(0, p.fireTicks)
     }
 
     @Test

@@ -68,18 +68,32 @@ class MatchE2ETest {
     }
 
     @Test
-    fun `matches neither heal nor feed players at start or end`(server: PaperServer) {
+    fun `match start heals players and match end restores pre match vitals`(server: PaperServer) {
         val duel = DuelScenario(server)
         server.command("damage Alice 19 minecraft:generic")
-        server.awaitHealth(duel.alice, 1.0)
+        server.awaitHealthBelow(duel.alice, 20.0)
 
         duel.joinAndStart()
-        server.awaitHealthBelow(duel.alice, 20.0)
+        server.awaitHealth(duel.alice, 20.0)
 
         duel.aliceDefeatsBob()
         duel.awaitRestored(duel.alice, "minecraft:bread", count = 3)
         duel.awaitRestored(duel.bob, "minecraft:apple", count = 5)
         server.awaitHealthBelow(duel.alice, 20.0)
+    }
+
+    @Test
+    fun `a low health winner survives the champion firework`(server: PaperServer) {
+        val duel = DuelScenario(server)
+        server.command("damage Alice 19 minecraft:generic")
+        server.awaitHealth(duel.alice, 1.0)
+        server.command("fill -2 66 1 3 66 5 minecraft:stone")
+
+        duel.joinAndStart()
+        duel.aliceDefeatsBob()
+
+        server.waitTicks(40)
+        duel.awaitRestored(duel.alice, "minecraft:bread", count = 3)
     }
 
     @Test

@@ -43,6 +43,8 @@ class PaperEquipment(
                 PaperInventorySnapshot.capture(player.inventory),
                 player.gameMode,
                 player.allowFlight,
+                player.health,
+                player.foodLevel,
             )
         }
         backupStore.saveBackups(captured)
@@ -58,6 +60,8 @@ class PaperEquipment(
         persisted.snapshot.apply(player.inventory)
         persisted.gameMode?.let { player.gameMode = it }
         persisted.allowFlight?.let { player.allowFlight = it }
+        if (!player.isDead) persisted.health?.let { player.health = it }
+        persisted.foodLevel?.let { player.foodLevel = it }
     }
 
     override fun discard(backup: BackupRef) {
