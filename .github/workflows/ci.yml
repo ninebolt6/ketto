@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install SearchDeadCode
+      - name: Detect dead code
         shell: bash
         run: |
           set -euo pipefail
@@ -47,8 +47,11 @@ jobs:
               exit 1
               ;;
           esac
-          binary="/tmp/searchdeadcode-ci/searchdeadcode"
-          mkdir -p /tmp/searchdeadcode-ci
+          cache_root="${XDG_CACHE_HOME:-$HOME/.cache}/searchdeadcode-ci"
+          mkdir -p "$cache_root"
+          install_dir="$(mktemp -d "$cache_root/run.XXXXXX")"
+          trap 'rm -rf "$install_dir"' EXIT
+          binary="$install_dir/searchdeadcode"
           curl -fsSL --retry 3 "https://github.com/KevinDoremy/SearchDeadCode/releases/download/v${version}/${asset}" -o "$binary"
           if command -v sha256sum >/dev/null 2>&1; then
             echo "$sha256  $binary" | sha256sum -c -
@@ -56,27 +59,17 @@ jobs:
             echo "$sha256  $binary" | shasum -a 256 -c -
           fi
           chmod +x "$binary"
-          cat > /tmp/searchdeadcode-ci/run <<'EOF'
-          #!/usr/bin/env bash
-          set -euo pipefail
-          binary=/tmp/searchdeadcode-ci/searchdeadcode
           if "$binary" --version >/dev/null 2>&1; then
-            exec "$binary" "$@"
-          fi
-          if [[ "$(uname -s)" == Linux ]] && command -v docker >/dev/null 2>&1; then
-            exec docker run --rm \
+            "$binary" . --profile ci
+          elif [[ "$(uname -s)" == Linux ]] && command -v docker >/dev/null 2>&1; then
+            docker run --rm \
               -v "$PWD:/repo" -w /repo \
-              -v /tmp/searchdeadcode-ci:/binhost:ro \
+              -v "$install_dir:/binhost:ro" \
               ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391 \
-              /binhost/searchdeadcode "$@"
+              /binhost/searchdeadcode . --profile ci
+          else
+            "$binary" --version
           fi
-          "$binary" --version
-          EOF
-          chmod +x /tmp/searchdeadcode-ci/run
-
-      - name: Detect dead code
-        run: |
-          /tmp/searchdeadcode-ci/run . --profile ci
 
   build:
     runs-on: ubuntu-latest
