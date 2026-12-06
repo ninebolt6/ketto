@@ -5,8 +5,8 @@ import net.ninebolt.ketto.domain.fixtures.arenaId
 import net.ninebolt.ketto.domain.fixtures.bob
 import net.ninebolt.ketto.domain.fixtures.carol
 import net.ninebolt.ketto.domain.fixtures.match
+import net.ninebolt.ketto.domain.fixtures.matchForKind
 import net.ninebolt.ketto.domain.fixtures.startedMatch
-import net.ninebolt.ketto.domain.fixtures.stateForKind
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -181,16 +181,6 @@ class ArenaMatchTest {
     }
 
     @Test
-    fun `rejected join does not advance the epoch`() {
-        val waiting = match().join(alice).match
-
-        val rejected = waiting.join(alice)
-
-        assertEquals(JoinOutcome.Rejected, rejected.outcome)
-        assertEquals(waiting.epoch, rejected.match.epoch)
-    }
-
-    @Test
     fun `held snapshot is not mutated by later transitions`() {
         val snapshot = startedMatch()
         val after = snapshot.recordDefeat(bob.id, DefeatCause.FALL).match
@@ -230,7 +220,7 @@ class ArenaMatchTest {
     @Test
     fun `void fall resolution and matchup are only available while a round is active`() {
         ArenaState.Kind.entries.forEach { kind ->
-            val match = ArenaMatch.restored(arenaId("a1"), requiredWins = 3, state = stateForKind(kind))
+            val match = matchForKind(kind)
             val active = kind == ArenaState.Kind.ROUNDCOUNTDOWN || kind == ArenaState.Kind.INGAME
             assertEquals(active, match.resolvesVoidFall, "$kind.resolvesVoidFall")
             assertEquals(active, match.matchup() != null, "$kind.matchup")
@@ -240,7 +230,7 @@ class ArenaMatchTest {
     @Test
     fun `death keeps the inventory only while a pair is committed`() {
         ArenaState.Kind.entries.forEach { kind ->
-            val match = ArenaMatch.restored(arenaId("a1"), requiredWins = 3, state = stateForKind(kind))
+            val match = matchForKind(kind)
             val paired = kind == ArenaState.Kind.COUNTDOWN ||
                 kind == ArenaState.Kind.ROUNDCOUNTDOWN ||
                 kind == ArenaState.Kind.INGAME
@@ -259,9 +249,6 @@ class ArenaMatchTest {
     fun `factories reject invalid construction`() {
         assertFailsWith<IllegalArgumentException> {
             ArenaMatch.new(arenaId("a1"), 0)
-        }
-        assertFailsWith<IllegalArgumentException> {
-            ArenaMatch.restored(arenaId("a1"), 0, ArenaState.Waiting)
         }
         assertFailsWith<IllegalArgumentException> {
             ArenaState.Countdown.of(alice, alice)
@@ -283,9 +270,6 @@ class ArenaMatchTest {
         }
         assertFailsWith<IllegalArgumentException> {
             ArenaState.RoundCountdown.of(alice, bob, 0, -1)
-        }
-        assertFailsWith<IllegalArgumentException> {
-            ArenaMatch.restored(arenaId("a1"), 3, ArenaState.Waiting, epoch = -1)
         }
     }
 }

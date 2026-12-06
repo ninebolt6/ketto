@@ -3,7 +3,7 @@ package net.ninebolt.ketto.infrastructure.persistence
 import net.ninebolt.ketto.application.port.BackupRef
 import net.ninebolt.ketto.application.port.PersistenceException
 import net.ninebolt.ketto.domain.MatchId
-import net.ninebolt.ketto.domain.Participant
+import net.ninebolt.ketto.domain.fixtures.newParticipant
 import net.ninebolt.ketto.infrastructure.paper.PaperInventorySnapshot
 import net.ninebolt.ketto.infrastructure.persistence.fixtures.withStore
 import org.junit.jupiter.api.Test
@@ -22,7 +22,7 @@ class SqliteBackupStoreTest {
     @Test
     fun `backup round trip and delete by backup id`() = withStore(folder) { store ->
         val backups = SqliteBackupStore(store)
-        val p = Participant.new("Alice")
+        val p = newParticipant("Alice")
         val ref = BackupRef.new(MatchId.new(), p.id, p.name)
         backups.saveBackups(listOf(PersistedBackup(ref, PaperInventorySnapshot(items = listOf(null)))))
 
@@ -37,8 +37,8 @@ class SqliteBackupStoreTest {
     @Test
     fun `same name backups coexist because backup_id is the identity`() = withStore(folder) { store ->
         val backups = SqliteBackupStore(store)
-        val first = Participant.new("Alice")
-        val second = Participant.new("Alice")
+        val first = newParticipant("Alice")
+        val second = newParticipant("Alice")
         val match = MatchId.new()
         backups.saveBackups(
             listOf(
@@ -52,7 +52,7 @@ class SqliteBackupStoreTest {
     @Test
     fun `a second backup for the same player replaces the pending row`() = withStore(folder) { store ->
         val backups = SqliteBackupStore(store)
-        val p = Participant.new("Alice")
+        val p = newParticipant("Alice")
         val first = BackupRef.new(MatchId.new(), p.id, p.name)
         val second = BackupRef.new(MatchId.new(), p.id, p.name)
         backups.saveBackups(listOf(PersistedBackup(first, PaperInventorySnapshot())))
@@ -90,7 +90,7 @@ class SqliteBackupStoreTest {
             InventoryPayloadCodec.encode(PaperInventorySnapshot()),
         )
         val backups = SqliteBackupStore(store)
-        val p = Participant.new("Bob")
+        val p = newParticipant("Bob")
         val ref = BackupRef.new(MatchId.new(), p.id, p.name)
         backups.saveBackups(listOf(PersistedBackup(ref, PaperInventorySnapshot())))
 

@@ -64,7 +64,6 @@ testing {
                 implementation(if (paperNext) libs.next.mcprotocollib else libs.mcprotocollib)
                 implementation(libs.adventure.serializer.plain)
                 runtimeOnly(libs.sqlite.jdbc)
-                runtimeOnly(libs.junit.platform.launcher)
             }
             targets.all {
                 testTask.configure {
@@ -113,7 +112,6 @@ dependencies {
     testImplementation(libs.adventure.serializer.plain)
     testImplementation(libs.kotlin.test.junit5)
     testImplementation(libs.junit.jupiter)
-    testRuntimeOnly(libs.junit.platform.launcher)
     testImplementation(libs.mockk)
     testImplementation(libs.archunit)
     testRuntimeOnly(libs.sqlite.jdbc)

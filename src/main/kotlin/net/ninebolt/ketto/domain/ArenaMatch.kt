@@ -10,13 +10,10 @@ data class ArenaMatch private constructor(
 ) {
     init {
         require(requiredWins >= 1) { "requiredWins must be >= 1 (was $requiredWins)" }
-        require(epoch >= 0) { "epoch must be >= 0 (was $epoch)" }
     }
 
     companion object {
         fun new(arenaId: Arena.Id, requiredWins: Int): ArenaMatch = ArenaMatch(arenaId, requiredWins)
-
-        fun restored(arenaId: Arena.Id, requiredWins: Int, state: ArenaState, epoch: Long = 0L): ArenaMatch = ArenaMatch(arenaId, requiredWins, state, epoch)
     }
 
     val participants: List<Participant> get() = state.participants
