@@ -74,6 +74,18 @@ class ChallengeCommandTest {
     }
 
     @Test
+    fun `completion quotes arena names with spaces and the quoted form runs`() {
+        env.newArena("my arena")
+        val alice = env.player("Alice")
+        env.player("Bob")
+
+        assertEquals(listOf("\"my arena\""), env.tabComplete(alice, "challenge", "Bob", ""))
+
+        env.runCommand(alice, "challenge", "Bob", "\"my arena\"")
+        assertTrue(alice.drainMessages().any { it.contains("Challenge sent to Bob in arena my arena") })
+    }
+
+    @Test
     fun `challenge rejects an unknown arena`() {
         env.newArena()
         val alice = env.player("Alice")

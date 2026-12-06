@@ -202,7 +202,10 @@ class KettoCommand(
 
     private fun suggestArenaNames(builder: SuggestionsBuilder) = administration.arenaNames()
         .filter { it.startsWith(builder.remaining, ignoreCase = true) }
-        .forEach(builder::suggest)
+        .forEach { builder.suggest(quotable(it)) }
+
+    // The parser stops unquoted names at whitespace, so completion must insert quotes to stay replayable
+    private fun quotable(name: String): String = if (name.any(Char::isWhitespace)) "\"${name.replace("\\", "\\\\").replace("\"", "\\\"")}\"" else name
 
     private fun suggestOnlinePlayers(ctx: CommandContext<CommandSourceStack>, builder: SuggestionsBuilder) {
         val sender = ctx.source.sender
