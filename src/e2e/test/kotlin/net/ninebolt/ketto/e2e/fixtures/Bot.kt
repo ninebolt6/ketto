@@ -56,7 +56,11 @@ import kotlin.io.path.readLines
 import kotlin.math.atan2
 import kotlin.math.sqrt
 
-class Bot internal constructor(private val server: PaperServer, val name: String, private val locale: String) : AutoCloseable {
+class Bot internal constructor(
+    private val server: PaperServer,
+    val name: String,
+    private val locale: String,
+) : AutoCloseable {
     val log: Path = server.directory.resolve("bots/$name.log")
 
     @Volatile
@@ -83,7 +87,9 @@ class Bot internal constructor(private val server: PaperServer, val name: String
     val messages: List<String>
         get() = receivedMessages.toList()
 
-    private val executor = Executors.newSingleThreadScheduledExecutor { task -> Thread(task, "bot-$name").apply { isDaemon = true } }
+    private val executor = Executors.newSingleThreadScheduledExecutor { task ->
+        Thread(task, "bot-$name").apply { isDaemon = true }
+    }
     private val sequence = AtomicInteger()
     private val uuid = UUID.nameUUIDFromBytes("OfflinePlayer:$name".toByteArray(Charsets.UTF_8))
     private val protocol = MinecraftProtocol(GameProfile(uuid, name), null)
@@ -104,7 +110,8 @@ class Bot internal constructor(private val server: PaperServer, val name: String
             override fun disconnected(event: DisconnectedEvent) {
                 disconnectReason = serializer.serialize(event.reason)
                 loaded = false
-                appendLog("Disconnected: $disconnectReason${event.cause?.let { "\n${it.stackTraceToString()}" } ?: ""}")
+                val cause = event.cause?.let { "\n${it.stackTraceToString()}" }.orEmpty()
+                appendLog("Disconnected: $disconnectReason$cause")
             }
 
             override fun packetError(event: PacketErrorEvent) {
@@ -140,7 +147,15 @@ class Bot internal constructor(private val server: PaperServer, val name: String
             is ClientboundSelectKnownPacks -> {
                 session.send(
                     ServerboundClientInformationPacket(
-                        locale, 2, ChatVisibility.FULL, true, emptyList(), HandPreference.RIGHT_HAND, false, true, ParticleStatus.MINIMAL,
+                        locale,
+                        2,
+                        ChatVisibility.FULL,
+                        true,
+                        emptyList(),
+                        HandPreference.RIGHT_HAND,
+                        false,
+                        true,
+                        ParticleStatus.MINIMAL,
                     ),
                 )
                 appendLog("Configured locale $locale")
@@ -207,7 +222,17 @@ class Bot internal constructor(private val server: PaperServer, val name: String
     }
 
     private fun move(position: Position) {
-        session.send(ServerboundMovePlayerPosRotPacket(true, false, position.x, position.y, position.z, position.yaw, position.pitch))
+        session.send(
+            ServerboundMovePlayerPosRotPacket(
+                true,
+                false,
+                position.x,
+                position.y,
+                position.z,
+                position.yaw,
+                position.pitch,
+            ),
+        )
     }
 
     fun command(command: String) {
@@ -217,13 +242,32 @@ class Bot internal constructor(private val server: PaperServer, val name: String
     }
 
     fun useBlock(x: Int, y: Int, z: Int, face: Direction = Direction.UP) {
-        send(ServerboundUseItemOnPacket(Vector3i.from(x, y, z), face, Hand.MAIN_HAND, 0.5f, 0.5f, 0.5f, false, false, sequence.incrementAndGet()))
+        send(
+            ServerboundUseItemOnPacket(
+                Vector3i.from(x, y, z),
+                face,
+                Hand.MAIN_HAND,
+                0.5f,
+                0.5f,
+                0.5f,
+                false,
+                false,
+                sequence.incrementAndGet(),
+            ),
+        )
         send(ServerboundSwingPacket(Hand.MAIN_HAND))
         appendLog("Use block: $x $y $z $face")
     }
 
     fun dig(x: Int, y: Int, z: Int, face: Direction = Direction.UP) {
-        send(ServerboundPlayerActionPacket(PlayerAction.START_DIGGING, Vector3i.from(x, y, z), face, sequence.incrementAndGet()))
+        send(
+            ServerboundPlayerActionPacket(
+                PlayerAction.START_DIGGING,
+                Vector3i.from(x, y, z),
+                face,
+                sequence.incrementAndGet(),
+            ),
+        )
         send(ServerboundSwingPacket(Hand.MAIN_HAND))
         appendLog("Dig: $x $y $z")
     }
@@ -276,7 +320,9 @@ class Bot internal constructor(private val server: PaperServer, val name: String
     fun await(description: String, timeout: Duration = Duration.ofSeconds(20), condition: () -> Boolean) {
         val deadline = System.nanoTime() + timeout.toNanos()
         while (System.nanoTime() < deadline) {
-            check(disconnectReason == null) { "$name disconnected while waiting for $description: $disconnectReason\n${logTail()}" }
+            check(disconnectReason == null) {
+                "$name disconnected while waiting for $description: $disconnectReason\n${logTail()}"
+            }
             if (condition()) return
             Thread.sleep(25)
         }

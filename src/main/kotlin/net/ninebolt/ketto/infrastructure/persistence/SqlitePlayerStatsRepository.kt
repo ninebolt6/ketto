@@ -6,7 +6,10 @@ import kotlin.uuid.Uuid
 
 class SqlitePlayerStatsRepository(private val store: SqliteStore) : PlayerStatsRepository {
 
-    override fun find(playerId: Uuid): PlayerStats? = store.queryOne("SELECT wins, losses FROM player_stats WHERE player_uuid = ?", playerId.toString()) { row ->
+    override fun find(playerId: Uuid): PlayerStats? = store.queryOne(
+        "SELECT wins, losses FROM player_stats WHERE player_uuid = ?",
+        playerId.toString(),
+    ) { row ->
         PlayerStats.restored(playerId, wins = row.getInt("wins"), losses = row.getInt("losses"))
     }
 

@@ -21,7 +21,17 @@ class ArenaIdTest {
 
     private companion object {
         @JvmStatic
-        fun invalidNames() = listOf("", "create", "CREATE", "Create", "a\u0000b", "a\u0007b", "x".repeat(65), " ab", "ab ")
+        fun invalidNames() = listOf(
+            "",
+            "create",
+            "CREATE",
+            "Create",
+            "a\u0000b",
+            "a\u0007b",
+            "x".repeat(65),
+            " ab",
+            "ab ",
+        )
 
         @JvmStatic
         fun validNames() = listOf("arena-1_2", "a/b", "a.b", "players", "a:b")

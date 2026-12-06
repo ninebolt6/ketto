@@ -14,8 +14,15 @@ class SqliteArenaSignRepository(
 
     private val index: MutableMap<BlockPosition, Arena.Id> by lazy { scan() }
 
-    private fun scan(): MutableMap<BlockPosition, Arena.Id> = store.query("SELECT arena_name, world, x, y, z FROM arena_signs") { row ->
-        row.getString("arena_name") to BlockPosition.new(row.getString("world"), row.getInt("x"), row.getInt("y"), row.getInt("z"))
+    private fun scan(): MutableMap<BlockPosition, Arena.Id> = store.query(
+        "SELECT arena_name, world, x, y, z FROM arena_signs",
+    ) { row ->
+        row.getString("arena_name") to BlockPosition.new(
+            row.getString("world"),
+            row.getInt("x"),
+            row.getInt("y"),
+            row.getInt("z"),
+        )
     }.mapNotNull { (name, position) ->
         val id = Arena.Id.of(name)
         if (id == null) {
@@ -26,7 +33,9 @@ class SqliteArenaSignRepository(
         }
     }.toMap().toMutableMap()
 
-    override fun findSignLocation(arena: Arena.Id): BlockPosition? = index.entries.firstOrNull { it.value == arena }?.key
+    override fun findSignLocation(arena: Arena.Id): BlockPosition? = index.entries
+        .firstOrNull { it.value == arena }
+        ?.key
 
     override fun setSign(arena: Arena.Id, position: BlockPosition) {
         store.exec(

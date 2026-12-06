@@ -67,7 +67,10 @@ class ArenaSessions(private val requiredWins: Int) {
     ): Transition<O>? = findArenaIdOf(playerId)?.let { transact(it, operation) }
 
     // the last slot in insertion order wins if a player somehow appears in two matches
-    fun findArenaIdOf(playerId: Uuid): Arena.Id? = slots.values.lastOrNull { slot -> slot.match.participants.any { it.id == playerId } }?.arena?.id
+    fun findArenaIdOf(playerId: Uuid): Arena.Id? = slots.values
+        .lastOrNull { slot -> slot.match.participants.any { it.id == playerId } }
+        ?.arena
+        ?.id
 
     fun isJoined(playerId: Uuid): Boolean = findArenaIdOf(playerId) != null
 }

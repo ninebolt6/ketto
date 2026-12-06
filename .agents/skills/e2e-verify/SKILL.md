@@ -64,7 +64,7 @@ JUnit XML, and the complete Gradle output printed as `Gradle log:` under
 
 - Read the changed production path, README, messages, and existing scenarios.
   Define assertions that would fail if the behavior were broken.
-- Add a JUnit test under `src/e2eTest/kotlin/net/ninebolt/ketto/e2e`, using
+- Add a JUnit test under `src/e2e/test/kotlin/net/ninebolt/ketto/e2e`, using
   `@ExtendWith(PaperServerExtension::class)` and a `PaperServer` parameter.
   The extension owns teardown, including on failure. Use sentence-style backtick
   method names. Configure the plugin before starting Paper.
@@ -124,8 +124,8 @@ build or a page that merely loads. CI uploads these diagnostics on failure.
   `~/.gradle/caches/run-task-jars/paper`. Preparation always runs and disables
   run-paper's update-check interval, so cached downloads do not freeze latest.
   Per-test servers share patched libraries from `build/paper-e2e/`.
-- Keep protocol API differences in `src/e2eTest/kotlin-paper` and
-  `src/e2eTest/kotlin-paperNext`, selected by `paperNext`; keep common behavior
+- Keep protocol API differences in `src/e2e/test/kotlin-paper` and
+  `src/e2e/test/kotlin-paperNext`, selected by `paperNext`; keep common behavior
   single-source. Attack packets and respawn enum names currently differ.
 - Client information (`en_us`) must be sent during configuration, not immediately
   on login completion. Clients must confirm teleports and send player-loaded and

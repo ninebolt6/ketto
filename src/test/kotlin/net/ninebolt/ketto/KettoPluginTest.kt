@@ -51,10 +51,26 @@ class KettoPluginTest {
         assertNotNull(server.commandMap.getCommand("ketto"))
         assertTrue(player.drainMessages().any { it.contains("/ketto stats") })
 
-        assertTrue(PlayerDeathEvent.getHandlerList().registeredListeners.any { it.listener is ArenaMatchListener && it.plugin === plugin })
-        assertTrue(InventoryClickEvent.getHandlerList().registeredListeners.any { it.listener is ArenaGuardListener && it.plugin === plugin })
-        assertTrue(VehicleEnterEvent.getHandlerList().registeredListeners.any { it.listener is ArenaTeleportListener && it.plugin === plugin })
-        assertTrue(EntityExplodeEvent.getHandlerList().registeredListeners.any { it.listener is ArenaSignListener && it.plugin === plugin })
+        assertTrue(
+            PlayerDeathEvent.getHandlerList().registeredListeners.any {
+                it.listener is ArenaMatchListener && it.plugin === plugin
+            },
+        )
+        assertTrue(
+            InventoryClickEvent.getHandlerList().registeredListeners.any {
+                it.listener is ArenaGuardListener && it.plugin === plugin
+            },
+        )
+        assertTrue(
+            VehicleEnterEvent.getHandlerList().registeredListeners.any {
+                it.listener is ArenaTeleportListener && it.plugin === plugin
+            },
+        )
+        assertTrue(
+            EntityExplodeEvent.getHandlerList().registeredListeners.any {
+                it.listener is ArenaSignListener && it.plugin === plugin
+            },
+        )
     }
 
     @Test

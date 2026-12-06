@@ -135,7 +135,11 @@ class ArenaAdministrationServiceTest {
         assertFalse(app.sessions.findArena("Arena1")!!.enabled)
         assertEquals(DisableError.AlreadyDisabled, app.administration.disable("arena1"))
 
-        app.administration.setSpawn(app.administration.findArenaId("ARENA1")!!, SpawnSlot.FIRST, WorldPosition.new("world", 1.0, 64.0, 1.0))
+        app.administration.setSpawn(
+            app.administration.findArenaId("ARENA1")!!,
+            SpawnSlot.FIRST,
+            WorldPosition.new("world", 1.0, 64.0, 1.0),
+        )
         app.signService.setSign(app.administration.findArenaId("arena1")!!, BlockPosition.new("world", 3, 64, 3))
         assertEquals("Arena1", app.signService.findSignOwner(BlockPosition.new("world", 3, 64, 3))?.name)
 

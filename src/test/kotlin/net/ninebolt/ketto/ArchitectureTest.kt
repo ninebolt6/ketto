@@ -20,7 +20,9 @@ class ArchitectureTest {
         }
 
         private val inTestOutput = object : DescribedPredicate<JavaClass>("in test output") {
-            override fun test(input: JavaClass): Boolean = input.source.map { "/classes/kotlin/test/" in it.uri.toString() }.orElse(false)
+            override fun test(input: JavaClass): Boolean = input.source
+                .map { "/classes/kotlin/test/" in it.uri.toString() }
+                .orElse(false)
         }
 
         val classes: JavaClasses by lazy { allClasses.that(DescribedPredicate.not(inTestOutput)) }

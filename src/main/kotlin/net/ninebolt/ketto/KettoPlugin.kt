@@ -94,7 +94,11 @@ private class PluginModule(
     private val presentation = PaperPresentation(server = plugin.server, messenger = messenger, logger = plugin.logger)
 
     private val sessions = ArenaSessions(requiredWins)
-    private val signService = ArenaSignService(sessions = sessions, signRepository = signRepository, presentationPort = presentation)
+    private val signService = ArenaSignService(
+        sessions = sessions,
+        signRepository = signRepository,
+        presentationPort = presentation,
+    )
     private val recovery = InventoryRecoveryService(
         backupPort = equipment,
         playerPort = players,
@@ -102,7 +106,11 @@ private class PluginModule(
         presentationPort = presentation,
         logger = plugin.logger,
     )
-    private val statsService = PlayerStatsService(statsRepository = statsRepository, playerPort = players, logger = plugin.logger)
+    private val statsService = PlayerStatsService(
+        statsRepository = statsRepository,
+        playerPort = players,
+        logger = plugin.logger,
+    )
     private val progression = MatchProgressionService(
         sessions = sessions,
         signService = signService,

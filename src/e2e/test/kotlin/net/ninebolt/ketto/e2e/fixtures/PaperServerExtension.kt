@@ -26,7 +26,15 @@ class PaperServerExtension :
         context.getStore(namespace).remove("server", PaperServer::class.java)?.close()
     }
 
-    override fun supportsParameter(parameterContext: ParameterContext, extensionContext: ExtensionContext): Boolean = parameterContext.parameter.type == PaperServer::class.java
+    override fun supportsParameter(
+        parameterContext: ParameterContext,
+        extensionContext: ExtensionContext,
+    ): Boolean = parameterContext.parameter.type == PaperServer::class.java
 
-    override fun resolveParameter(parameterContext: ParameterContext, extensionContext: ExtensionContext): PaperServer = checkNotNull(extensionContext.getStore(namespace).get("server", PaperServer::class.java))
+    override fun resolveParameter(
+        parameterContext: ParameterContext,
+        extensionContext: ExtensionContext,
+    ): PaperServer = checkNotNull(
+        extensionContext.getStore(namespace).get("server", PaperServer::class.java),
+    )
 }

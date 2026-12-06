@@ -1,6 +1,7 @@
 package net.ninebolt.ketto.domain
 
-// Out of scope by design: third-party potion effects, unattributable interference (e.g. third-party lava), and igniting pre-existing TNT; wind-charge knockback can remain though its damage is blocked.
+// Out of scope by design: third-party potion effects, unattributable interference (e.g. third-party lava),
+// and igniting pre-existing TNT; wind-charge knockback can remain though its damage is blocked.
 data class ParticipantRestrictions private constructor(
     val horizontalMoveFrozen: Boolean,
     val damagePolicy: DamagePolicy,

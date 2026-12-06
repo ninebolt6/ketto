@@ -21,7 +21,10 @@ class SqliteStore(folder: File, private val logger: Logger) : AutoCloseable {
         try {
             Class.forName("org.sqlite.JDBC")
         } catch (e: ClassNotFoundException) {
-            throw PersistenceException("sqlite-jdbc driver not found (Paper bundles it); SQLite persistence unavailable", e)
+            throw PersistenceException(
+                "sqlite-jdbc driver not found (Paper bundles it); SQLite persistence unavailable",
+                e,
+            )
         }
         folder.mkdirs()
         val file = File(folder, "data.db")
@@ -33,7 +36,8 @@ class SqliteStore(folder: File, private val logger: Logger) : AutoCloseable {
         try {
             logger.info("SQLite ${connection.metaData.driverVersion} at ${file.name}")
             val migrations = SqliteMigrations(connection)
-            // a newer file must be rejected before pragmas touch it: even journal_mode=WAL rewrites an unknown schema's header
+            // a newer file must be rejected before pragmas touch it:
+            // even journal_mode=WAL rewrites an unknown schema's header
             migrations.checkSupported()
             applyPragmas()
             migrations.migrate()
@@ -101,7 +105,15 @@ class SqliteStore(folder: File, private val logger: Logger) : AutoCloseable {
         }
     }
 
-    internal fun <T> queryOne(sql: String, vararg params: Any?, map: (ResultSet) -> T): T? = query(sql, *params, map = map).firstOrNull()
+    internal fun <T> queryOne(
+        sql: String,
+        vararg params: Any?,
+        map: (ResultSet) -> T,
+    ): T? = query(
+        sql,
+        *params,
+        map = map,
+    ).firstOrNull()
 
     private fun bind(ps: PreparedStatement, params: Array<out Any?>) {
         params.forEachIndexed { i, value ->
@@ -119,7 +131,11 @@ class SqliteStore(folder: File, private val logger: Logger) : AutoCloseable {
         }
     }
 
-    private fun asFailure(e: Throwable): Throwable = if (e is Exception) e as? PersistenceException ?: PersistenceException("SQLite operation failed", e) else e
+    private fun asFailure(e: Throwable): Throwable = if (e is Exception) {
+        e as? PersistenceException ?: PersistenceException("SQLite operation failed", e)
+    } else {
+        e
+    }
 
     override fun close() {
         try {

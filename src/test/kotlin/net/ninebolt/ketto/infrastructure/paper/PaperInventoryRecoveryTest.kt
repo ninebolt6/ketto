@@ -93,7 +93,8 @@ class PaperInventoryRecoveryTest {
 
         val ref = BackupRef.new(MatchId.new(), participant.id, participant.name)
         val backedUp = PersistedPosition("world", 3.0, 65.0, 3.0, 0f, 0f)
-        env.backupStore.saveBackups(listOf(persistedBackup(ref, PaperInventorySnapshot()).copy(returnPosition = backedUp)))
+        val backup = persistedBackup(ref, PaperInventorySnapshot()).copy(returnPosition = backedUp)
+        env.backupStore.saveBackups(listOf(backup))
         env.lifecycle.load()
 
         p.reconnect()

@@ -63,7 +63,9 @@ class ArenaSignListener(
         }
     }
 
-    private fun isRegisteredSign(block: Block): Boolean = Tag.ALL_SIGNS.isTagged(block.type) && block.state is Sign && signService.findSignOwner(block.toBlockPosition()) != null
+    private fun isRegisteredSign(block: Block): Boolean = Tag.ALL_SIGNS.isTagged(block.type) &&
+        block.state is Sign &&
+        signService.findSignOwner(block.toBlockPosition()) != null
 
     private fun renderJoin(player: Player, arenaName: String, output: JoinOutput) {
         when (output) {

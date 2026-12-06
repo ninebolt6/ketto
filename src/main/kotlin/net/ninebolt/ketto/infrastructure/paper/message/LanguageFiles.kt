@@ -11,7 +11,8 @@ internal object LanguageFiles {
 
     fun dir(dataFolder: File): File = File(dataFolder, "messages")
 
-    private fun bundledYaml(lang: String): YamlConfiguration? = LanguageFiles::class.java.getResourceAsStream("/messages/$lang.yaml")
+    private fun bundledYaml(lang: String): YamlConfiguration? = LanguageFiles::class.java
+        .getResourceAsStream("/messages/$lang.yaml")
         ?.bufferedReader()?.use { YamlConfiguration.loadConfiguration(it) }
 
     fun syncBundled(dataFolder: File, logger: Logger, saveResource: (String) -> Unit) {
@@ -32,14 +33,17 @@ internal object LanguageFiles {
         val overrides = messagesDir.listFiles { f -> f.name.matches(Regex(".+\\.ya?ml")) }
             ?.groupBy { it.nameWithoutExtension.lowercase(Locale.ROOT) }
             ?.mapValues { (_, files) ->
-                flatten(YamlConfiguration.loadConfiguration(files.firstOrNull { it.extension == "yaml" } ?: files.first()))
-            } ?: emptyMap()
+                val selected = files.firstOrNull { it.extension == "yaml" } ?: files.first()
+                flatten(YamlConfiguration.loadConfiguration(selected))
+            }.orEmpty()
         val bundles = (bundled.keys + overrides.keys)
-            .associateWith { (bundled[it] ?: emptyMap()) + (overrides[it] ?: emptyMap()) }
-        (bundles[fallbackLang]?.keys ?: emptySet()).forEach { key ->
+            .associateWith { bundled[it].orEmpty() + overrides[it].orEmpty() }
+        bundles[fallbackLang]?.keys.orEmpty().forEach { key ->
             bundles.filterKeys { it != fallbackLang }
                 .filterValues { key !in it }
-                .keys.forEach { lang -> logger.warning("language '$lang' is missing key '$key' (falls back to '$fallbackLang')") }
+                .keys.forEach { lang ->
+                    logger.warning("language '$lang' is missing key '$key' (falls back to '$fallbackLang')")
+                }
         }
         return bundles
     }
@@ -49,7 +53,7 @@ internal object LanguageFiles {
         val patch = YamlConfiguration()
         bundled.getKeys(true)
             .filter { bundled.isString(it) && !existing.contains(it) }
-            .forEach { patch.set(it, bundled.getString(it)) }
+            .forEach { patch[it] = bundled.getString(it) }
         val added = patch.getKeys(true).count { patch.isString(it) }
         if (added > 0) file.appendText("\n" + patch.saveToString())
         return added

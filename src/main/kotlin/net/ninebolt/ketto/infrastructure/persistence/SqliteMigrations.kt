@@ -47,11 +47,8 @@ internal class SqliteMigrations(private val connection: Connection) {
                 connection.rollback()
             } catch (_: SQLException) {
             }
-            throw if (e is Exception) {
-                e as? PersistenceException ?: PersistenceException("Schema migration failed", e)
-            } else {
-                e
-            }
+            if (e !is Exception) throw e
+            throw e as? PersistenceException ?: PersistenceException("Schema migration failed", e)
         } finally {
             try {
                 connection.autoCommit = true

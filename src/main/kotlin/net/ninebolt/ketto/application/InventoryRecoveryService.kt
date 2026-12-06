@@ -35,14 +35,22 @@ class InventoryRecoveryService(
         val position = try {
             backupPort.restore(ref)
         } catch (e: PersistenceException) {
-            logger.log(Level.SEVERE, "Could not restore inventory for ${handle.name} (${handle.id}); backup retained", e)
+            logger.log(
+                Level.SEVERE,
+                "Could not restore inventory for ${handle.name} (${handle.id}); backup retained",
+                e,
+            )
             return null
         }
         try {
             backupPort.discard(ref)
         } catch (e: PersistenceException) {
             // A failed delete leaves the record on disk; re-restoring on next startup is the safe side
-            logger.log(Level.SEVERE, "Could not discard restored backup for ${handle.name} (${handle.id}); record retained", e)
+            logger.log(
+                Level.SEVERE,
+                "Could not discard restored backup for ${handle.name} (${handle.id}); record retained",
+                e,
+            )
         }
         return RestoreOutput(position)
     }
@@ -54,7 +62,11 @@ class InventoryRecoveryService(
             backupPort.restore(ref)
             true
         } catch (e: PersistenceException) {
-            logger.log(Level.SEVERE, "Could not restore inventory for ${handle.name} (${handle.id}); backup retained", e)
+            logger.log(
+                Level.SEVERE,
+                "Could not restore inventory for ${handle.name} (${handle.id}); backup retained",
+                e,
+            )
             false
         }
     }
@@ -81,7 +93,8 @@ class InventoryRecoveryService(
         handle.teleport(position)
     }
 
-    // Shutdown runs no future ticks, so restores are synchronous; dead players cannot be teleported and keep their record for next login
+    // Shutdown runs no future ticks, so restores are synchronous; dead players cannot be teleported
+    // and keep their record for next login
     fun restoreAllOnline() {
         val refs = try {
             backupPort.pendingRefs()

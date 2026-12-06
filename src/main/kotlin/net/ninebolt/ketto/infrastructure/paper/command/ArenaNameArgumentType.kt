@@ -10,7 +10,10 @@ import io.papermc.paper.command.brigadier.argument.CustomArgumentType
 internal object ArenaNameArgumentType : CustomArgumentType<String, String> {
 
     @Throws(CommandSyntaxException::class)
-    override fun parse(reader: StringReader): String = if (reader.canRead() && (reader.peek() == '"' || reader.peek() == '\'')) {
+    override fun parse(reader: StringReader): String = if (
+        reader.canRead() &&
+        (reader.peek() == '"' || reader.peek() == '\'')
+    ) {
         reader.readQuotedString()
     } else {
         val start = reader.cursor

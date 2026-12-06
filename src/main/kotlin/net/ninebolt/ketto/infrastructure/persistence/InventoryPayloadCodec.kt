@@ -29,11 +29,14 @@ internal object InventoryPayloadCodec {
     }
 
     internal fun writeSnapshot(yaml: YamlConfiguration, snapshot: PaperInventorySnapshot) {
-        yaml.set("armor", snapshot.armor)
-        yaml.set("item", snapshot.items)
+        yaml["armor"] = snapshot.armor
+        yaml["item"] = snapshot.items
     }
 
-    internal fun readSnapshot(yaml: YamlConfiguration): PaperInventorySnapshot = PaperInventorySnapshot(decodeSlots(yaml.getList("armor")), decodeSlots(yaml.getList("item")))
+    internal fun readSnapshot(yaml: YamlConfiguration): PaperInventorySnapshot = PaperInventorySnapshot(
+        decodeSlots(yaml.getList("armor")),
+        decodeSlots(yaml.getList("item")),
+    )
 
     private fun decodeSlots(entries: List<*>?): List<ItemStack?> = entries.orEmpty().map { entry ->
         when (entry) {

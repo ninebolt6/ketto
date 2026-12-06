@@ -96,9 +96,9 @@ class PaperPlayersTest {
                     warnings += record.message
                 }
 
-                override fun flush() {}
+                override fun flush() = Unit
 
-                override fun close() {}
+                override fun close() = Unit
             },
         )
         val from = p.location

@@ -33,12 +33,14 @@ class Messenger private constructor(
         }
     }
 
-    private fun template(lang: String, key: String): String = bundles[lang]?.get(key) ?: bundles[fallbackLang]?.get(key) ?: run {
-        if (warnedMissing.add("$lang:$key")) {
-            logger.warning("Missing message key '$key' for lang '$lang'")
+    private fun template(lang: String, key: String): String = bundles[lang]?.get(key)
+        ?: bundles[fallbackLang]?.get(key)
+        ?: run {
+            if (warnedMissing.add("$lang:$key")) {
+                logger.warning("Missing message key '$key' for lang '$lang'")
+            }
+            key
         }
-        key
-    }
 
     fun render(message: Message, lang: String = serverLang): Component = mini.deserialize(
         template(lang, message.key.name),

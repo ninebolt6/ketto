@@ -12,7 +12,7 @@ class InventoryPayloadCodecTest {
     @Test
     fun `a payload missing the armor key decodes with empty armor`() {
         val yaml = YamlConfiguration()
-        yaml.set("item", listOf<ItemStack>())
+        yaml["item"] = emptyList<ItemStack>()
         val snapshot = InventoryPayloadCodec.decode(yaml.saveToString())
         assertTrue(snapshot.items.isEmpty())
         assertTrue(snapshot.armor.isEmpty())

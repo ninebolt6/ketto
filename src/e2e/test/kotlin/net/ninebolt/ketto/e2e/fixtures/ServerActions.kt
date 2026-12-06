@@ -20,7 +20,10 @@ fun PaperServer.waitTicks(ticks: Int) {
 
 fun PaperServer.playerPosition(bot: Bot): StandingSpot {
     val response = command("data get entity ${bot.name} Pos")
-    val coordinates = response.substringAfter('[').substringBefore(']').split(',').map { it.trim().removeSuffix("d").toDouble() }
+    val coordinates = response.substringAfter('[')
+        .substringBefore(']')
+        .split(',')
+        .map { it.trim().removeSuffix("d").toDouble() }
     check(coordinates.size == 3) { response }
     return StandingSpot(coordinates[0], coordinates[1], coordinates[2])
 }
@@ -33,7 +36,7 @@ fun PaperServer.awaitPosition(bot: Bot, expected: StandingSpot) {
 }
 
 fun PaperServer.standAt(bot: Bot, spot: StandingSpot, facing: SignBlock? = null) {
-    val direction = facing?.let { " facing ${it.x + 0.5} ${it.y + 0.5} ${it.z + 0.5}" } ?: ""
+    val direction = facing?.let { " facing ${it.x + 0.5} ${it.y + 0.5} ${it.z + 0.5}" }.orEmpty()
     command("execute anchored eyes run tp ${bot.name} ${spot.x} ${spot.y} ${spot.z}$direction")
     awaitPosition(bot, spot)
     bot.await("teleport to $spot") {
@@ -127,7 +130,9 @@ fun PaperServer.awaitSign(sign: SignBlock, vararg text: String) {
 
 fun PaperServer.markArenaWorldMissing(world: String) {
     DriverManager.getConnection("jdbc:sqlite:${pluginDirectory.resolve("data.db")}").use { connection ->
-        connection.prepareStatement("UPDATE arenas SET spawn1_world = ?, spawn2_world = ? WHERE name = 'e2e'").use { statement ->
+        connection.prepareStatement(
+            "UPDATE arenas SET spawn1_world = ?, spawn2_world = ? WHERE name = 'e2e'",
+        ).use { statement ->
             statement.setString(1, world)
             statement.setString(2, world)
             check(statement.executeUpdate() == 1)

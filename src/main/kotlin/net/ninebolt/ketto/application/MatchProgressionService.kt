@@ -20,7 +20,8 @@ import java.util.logging.Level
 import java.util.logging.Logger
 import kotlin.uuid.Uuid
 
-// ArenaMatch is immutable: never capture it inside a deferred callback — re-read via sessions.findMatch(arenaId) and validate by epoch
+// ArenaMatch is immutable: never capture it inside a deferred callback — re-read via sessions.findMatch(arenaId)
+// and validate by epoch
 class MatchProgressionService(
     private val sessions: ArenaSessions,
     private val signService: ArenaSignService,
@@ -97,7 +98,11 @@ class MatchProgressionService(
             startRoundCountdown(arenaId, epoch)
         } catch (e: Exception) {
             // A failure after the resolution commit would leave a timer-less ROUNDCOUNTDOWN stuck, so abort
-            logger.log(Level.SEVERE, "Could not finish round ${outcome.round} in arena ${arenaId.name}; match aborted", e)
+            logger.log(
+                Level.SEVERE,
+                "Could not finish round ${outcome.round} in arena ${arenaId.name}; match aborted",
+                e,
+            )
             abort(arenaId)
         }
     }
@@ -115,7 +120,9 @@ class MatchProgressionService(
         val winnerRef = pendingOrNull(winner.id)
         val loserRef = pendingOrNull(loser.id)
         if (winnerRef == null || loserRef == null) {
-            logger.severe("Match in arena ${arenaId.name} ended without a pending backup; retained rows restore on next login")
+            logger.severe(
+                "Match in arena ${arenaId.name} ended without a pending backup; retained rows restore on next login",
+            )
         }
 
         stepSafely("present the champion of arena ${arenaId.name}") {
@@ -173,7 +180,11 @@ class MatchProgressionService(
             try {
                 recovery.backupBeforeMatch(match.participants)
             } catch (e: PersistenceException) {
-                logger.log(Level.SEVERE, "Could not save inventories before starting arena ${arenaId.name}; match aborted", e)
+                logger.log(
+                    Level.SEVERE,
+                    "Could not save inventories before starting arena ${arenaId.name}; match aborted",
+                    e,
+                )
                 abort(arenaId)
                 return@runCountdown true
             }
@@ -198,7 +209,11 @@ class MatchProgressionService(
                 signService.refreshSign(began.match)
             } catch (e: Exception) {
                 // Mid-swap failure: abort restores the players from the backups already taken
-                logger.log(Level.SEVERE, "Could not apply equipment before starting arena ${arenaId.name}; match aborted", e)
+                logger.log(
+                    Level.SEVERE,
+                    "Could not apply equipment before starting arena ${arenaId.name}; match aborted",
+                    e,
+                )
                 abort(arenaId)
             }
             true
@@ -206,11 +221,11 @@ class MatchProgressionService(
     }
 
     private fun startRoundCountdown(arenaId: Arena.Id, epoch: Long) {
-        runCountdown(arenaId, epoch, ticks = 7) {
+        runCountdown(arenaId, epoch, ticks = ROUND_REARM_TICKS) {
             when (remaining) {
-                7 -> online.forEach { (sp, h) -> rearm(arenaId, sp, h) }
+                ROUND_REARM_TICKS -> online.forEach { (sp, h) -> rearm(arenaId, sp, h) }
 
-                in 1..5 -> presentationPort.roundCountdownTick(participantIds, remaining)
+                in ROUND_COUNTDOWN_ANNOUNCE_TICKS -> presentationPort.roundCountdownTick(participantIds, remaining)
 
                 0 -> {
                     val resumed = sessions.transact(arenaId) { it.resumeRound() } ?: return@runCountdown true
@@ -230,7 +245,7 @@ class MatchProgressionService(
         ticks: Int,
         onTick: CountdownTick.() -> Boolean,
     ) {
-        timers[arenaId] = schedulerPort.repeat(10, 20) { task, iteration ->
+        timers[arenaId] = schedulerPort.repeat(COUNTDOWN_START_DELAY_TICKS, COUNTDOWN_PERIOD_TICKS) { task, iteration ->
             val match = sessions.findMatch(arenaId)
             val paired = match?.paired
             if (match == null || match.epoch != epoch || paired == null) {
@@ -284,7 +299,10 @@ class MatchProgressionService(
             stripQuietly(handle)
             handle.clearPotionEffects()
             presentationPort.clearScoreboard(handle.id)
-            logger.severe("Could not restore the inventory for ${handle.name} (${handle.id}); match items removed, any retained backup restores on next login")
+            logger.severe(
+                "Could not restore the inventory for ${handle.name} (${handle.id}); " +
+                    "match items removed, any retained backup restores on next login",
+            )
         }
         recovery.teleportBack(handle, output?.returnPosition)
     }
@@ -292,7 +310,11 @@ class MatchProgressionService(
     private fun restoreQuietly(handle: PlayerHandle, ref: BackupRef): RestoreOutput? = try {
         recovery.restoreNow(handle, ref)
     } catch (e: PersistenceException) {
-        logger.log(Level.SEVERE, "Could not restore the inventory for ${handle.name} (${handle.id}); backup retained", e)
+        logger.log(
+            Level.SEVERE,
+            "Could not restore the inventory for ${handle.name} (${handle.id}); backup retained",
+            e,
+        )
         null
     }
 
@@ -368,5 +390,12 @@ class MatchProgressionService(
             return
         }
         handle.teleport(spawn)
+    }
+
+    private companion object {
+        const val ROUND_REARM_TICKS = 7
+        const val COUNTDOWN_START_DELAY_TICKS = 10L
+        const val COUNTDOWN_PERIOD_TICKS = 20L
+        val ROUND_COUNTDOWN_ANNOUNCE_TICKS = 1..5
     }
 }

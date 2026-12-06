@@ -1,3 +1,5 @@
+@file:Suppress("ForbiddenVoid")
+
 package net.ninebolt.ketto
 
 import org.junit.jupiter.api.extension.DynamicTestInvocationContext

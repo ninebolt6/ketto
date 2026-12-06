@@ -11,33 +11,30 @@ internal object BackupPayloadCodec {
     fun encode(backup: PersistedBackup): String {
         val yaml = YamlConfiguration()
         InventoryPayloadCodec.writeSnapshot(yaml, backup.snapshot)
-        yaml.set("game-mode", backup.gameMode.name)
-        yaml.set("allow-flight", backup.allowFlight)
-        yaml.set("health", backup.health)
-        yaml.set("food-level", backup.foodLevel)
-        yaml.set("xp-level", backup.xpLevel)
-        yaml.set("xp-progress", backup.xpProgress.toDouble())
-        yaml.set("captured-at", backup.capturedAtMillis)
-        yaml.set(
-            "potion-effects",
-            backup.potionEffects.map {
-                mapOf(
-                    "type" to it.type,
-                    "duration" to it.durationTicks,
-                    "amplifier" to it.amplifier,
-                    "ambient" to it.ambient,
-                    "particles" to it.particles,
-                    "icon" to it.icon,
-                )
-            },
-        )
+        yaml["game-mode"] = backup.gameMode.name
+        yaml["allow-flight"] = backup.allowFlight
+        yaml["health"] = backup.health
+        yaml["food-level"] = backup.foodLevel
+        yaml["xp-level"] = backup.xpLevel
+        yaml["xp-progress"] = backup.xpProgress.toDouble()
+        yaml["captured-at"] = backup.capturedAtMillis
+        yaml["potion-effects"] = backup.potionEffects.map {
+            mapOf(
+                "type" to it.type,
+                "duration" to it.durationTicks,
+                "amplifier" to it.amplifier,
+                "ambient" to it.ambient,
+                "particles" to it.particles,
+                "icon" to it.icon,
+            )
+        }
         backup.returnPosition.let {
-            yaml.set("return-position.world", it.world)
-            yaml.set("return-position.x", it.x)
-            yaml.set("return-position.y", it.y)
-            yaml.set("return-position.z", it.z)
-            yaml.set("return-position.yaw", it.yaw.toDouble())
-            yaml.set("return-position.pitch", it.pitch.toDouble())
+            yaml["return-position.world"] = it.world
+            yaml["return-position.x"] = it.x
+            yaml["return-position.y"] = it.y
+            yaml["return-position.z"] = it.z
+            yaml["return-position.yaw"] = it.yaw.toDouble()
+            yaml["return-position.pitch"] = it.pitch.toDouble()
         }
         return yaml.saveToString()
     }
@@ -48,14 +45,14 @@ internal object BackupPayloadCodec {
             return PersistedBackup(
                 ref = ref,
                 snapshot = InventoryPayloadCodec.readSnapshot(yaml),
-                gameMode = decodeGameMode(yaml.get("game-mode")),
-                allowFlight = decodeBoolean("flight permission", yaml.get("allow-flight")),
-                health = decodeDouble("health", yaml.get("health")),
-                foodLevel = decodeInt("food level", yaml.get("food-level")),
-                xpLevel = decodeInt("xp level", yaml.get("xp-level")),
-                xpProgress = decodeDouble("xp progress", yaml.get("xp-progress")).toFloat(),
+                gameMode = decodeGameMode(yaml["game-mode"]),
+                allowFlight = decodeBoolean("flight permission", yaml["allow-flight"]),
+                health = decodeDouble("health", yaml["health"]),
+                foodLevel = decodeInt("food level", yaml["food-level"]),
+                xpLevel = decodeInt("xp level", yaml["xp-level"]),
+                xpProgress = decodeDouble("xp progress", yaml["xp-progress"]).toFloat(),
                 potionEffects = decodePotionEffects(yaml.getMapList("potion-effects")),
-                capturedAtMillis = decodeLong("capture time", yaml.get("captured-at")),
+                capturedAtMillis = decodeLong("capture time", yaml["captured-at"]),
                 returnPosition = decodePosition(yaml.getConfigurationSection("return-position")),
             )
         } catch (e: Exception) {
@@ -101,22 +98,24 @@ internal object BackupPayloadCodec {
             ambient = row["ambient"] as? Boolean
                 ?: throw IllegalArgumentException("Unexpected backup potion effect ambient flag: ${row["ambient"]}"),
             particles = row["particles"] as? Boolean
-                ?: throw IllegalArgumentException("Unexpected backup potion effect particles flag: ${row["particles"]}"),
+                ?: throw IllegalArgumentException(
+                    "Unexpected backup potion effect particles flag: ${row["particles"]}",
+                ),
             icon = row["icon"] as? Boolean
                 ?: throw IllegalArgumentException("Unexpected backup potion effect icon flag: ${row["icon"]}"),
         )
     }
 
     private fun decodePosition(section: ConfigurationSection?): PersistedPosition {
-        if (section == null) throw IllegalArgumentException("Missing backup return position")
+        val position = requireNotNull(section) { "Missing backup return position" }
         return PersistedPosition(
-            world = section.getString("world")
+            world = position.getString("world")
                 ?: throw IllegalArgumentException("Unexpected backup return position world"),
-            x = section.getDouble("x"),
-            y = section.getDouble("y"),
-            z = section.getDouble("z"),
-            yaw = section.getDouble("yaw").toFloat(),
-            pitch = section.getDouble("pitch").toFloat(),
+            x = position.getDouble("x"),
+            y = position.getDouble("y"),
+            z = position.getDouble("z"),
+            yaw = position.getDouble("yaw").toFloat(),
+            pitch = position.getDouble("pitch").toFloat(),
         )
     }
 }

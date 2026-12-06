@@ -20,10 +20,7 @@ class SqliteArenaRepository(
             logger.warning("Ignoring invalid arena name '$name' in arenas table")
             null
         } else {
-            decode(row, id) ?: run {
-                logger.warning("Arena '$name' could not be loaded; skipping")
-                null
-            }
+            decode(row, id)
         }
     }.filterNotNull()
 
@@ -59,6 +56,7 @@ class SqliteArenaRepository(
     private fun decode(row: ResultSet, id: Arena.Id): Arena? = try {
         toArena(row, id)
     } catch (e: IllegalArgumentException) {
+        logger.warning("Arena '${id.name}' could not be loaded; skipping: ${e.message}")
         null
     }
 

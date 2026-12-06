@@ -76,7 +76,8 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
     // spyk is used only for fault injection; unstubbed calls delegate to real behavior
     val server: ServerMock = spyk(MockBukkit.mock())
 
-    // Lifecycle registration is only allowed inside onEnable, so the handler is attached via the builder's enable callback.
+    // Lifecycle registration is only allowed inside onEnable,
+    // so the handler is attached via the builder's enable callback.
     // COMMANDS fires once per server: after the first dispatch the tree is frozen to the deps that were current then.
     val plugin: PluginMock = PluginMock.builder()
         .withOnEnable { host ->
@@ -86,10 +87,12 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
         }
         .build()
 
-    // MockBukkit's waitAsyncTasksFinished does not wait for not-yet-started async tasks, so runNow runs the body inline to keep tests deterministic
+    // MockBukkit's waitAsyncTasksFinished does not wait for not-yet-started async tasks,
+    // so runNow runs the body inline to keep tests deterministic
     val asyncScheduler: AsyncScheduler = mockk(relaxed = true)
 
-    // ScoreMock.customName is unimplemented in MockBukkit 4.116.3, so the scoreboard boundary subclasses MockBukkit's manager and board
+    // ScoreMock.customName is unimplemented in MockBukkit 4.116.3,
+    // so the scoreboard boundary subclasses MockBukkit's manager and board
     val boards = mutableListOf<Scoreboard>()
     val scoreboardManager: ScoreboardManagerMock = ScoreboardManagerStub(boards)
     val mainBoard: ScoreboardMock = scoreboardManager.mainScoreboard
@@ -290,7 +293,11 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
         return grid
     }
 
-    fun join(player: Player, arena: Arena.Id = arenaId("arena1")): JoinOutput = participation.join(player.uuid, player.name, arena)
+    fun join(player: Player, arena: Arena.Id = arenaId("arena1")): JoinOutput = participation.join(
+        player.uuid,
+        player.name,
+        arena,
+    )
 
     fun state(name: String = "arena1") = participation.findMatchIn(name)?.state?.kind
 
@@ -304,16 +311,22 @@ private class ScoreboardManagerStub(private val boards: MutableList<Scoreboard>)
     override fun getNewScoreboard(): ScoreboardMock = ScoreboardStub().also { boards += it }
 }
 
-// ScoreMock.customName is unimplemented in MockBukkit, so objectives are built here and the registry keeps validate() passing
+// ScoreMock.customName is unimplemented in MockBukkit,
+// so objectives are built here and the registry keeps validate() passing
 private class ScoreboardStub : ScoreboardMock() {
     private val registered = mutableSetOf<Objective>()
 
     override fun getObjectives(): MutableSet<Objective> = registered
 
-    override fun registerNewObjective(name: String, criteria: Criteria, displayName: Component?, renderType: RenderType): ObjectiveMock {
+    override fun registerNewObjective(
+        name: String,
+        criteria: Criteria,
+        displayName: Component?,
+        renderType: RenderType,
+    ): ObjectiveMock {
         val objective = object : ObjectiveMock(this, name, displayName, criteria, renderType) {
             override fun getScore(entry: String): ScoreMock = object : ScoreMock(this, entry) {
-                override fun customName(customName: Component?) {}
+                override fun customName(customName: Component?) = Unit
             }
         }
         registered += objective
@@ -321,7 +334,8 @@ private class ScoreboardStub : ScoreboardMock() {
     }
 }
 
-// Player.Spigot.respawn() is unimplemented in both paper-api's default and MockBukkit's PlayerSpigotMock, so a delegating stub is inserted
+// Player.Spigot.respawn() is unimplemented in both paper-api's default and MockBukkit's PlayerSpigotMock,
+// so a delegating stub is inserted
 class ArenaPlayerMock(server: ServerMock, name: String, uuid: UUID) : PlayerMock(server, name, uuid) {
     // getTargetBlockExact is unimplemented in MockBukkit, so this stub returns the looked-at block
     var targetBlock: Block? = null

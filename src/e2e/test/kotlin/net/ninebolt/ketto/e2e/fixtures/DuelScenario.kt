@@ -14,7 +14,13 @@ class DuelScenario(val server: PaperServer) {
         private set
 
     init {
-        server.configurePlugin("language: auto\ndefault-language: en\nrequired-wins: 1\n")
+        server.configurePlugin(
+            """
+            language: auto
+            default-language: en
+            required-wins: 1
+            """.trimIndent(),
+        )
         server.start()
         admin = server.bot("Admin")
         server.command("op Admin")
@@ -64,10 +70,10 @@ class DuelScenario(val server: PaperServer) {
 
     fun aliceDefeatsBob() {
         val victory = alice.markMessages()
-        repeat(12) {
+        repeat(12) { _ ->
             alice.attack(bob)
             server.waitTicks(20)
-            if (alice.messagesSince(victory).any { it.contains("Alice won the match") }) {
+            if (alice.messagesSince(victory).any { message -> message.contains("Alice won the match") }) {
                 alice.awaitMessage(after = victory) { it.contains("Alice won the match") }
                 return
             }

@@ -52,7 +52,9 @@ class PaperPlayers(
     private val plugin: JavaPlugin,
     private val logger: Logger,
 ) : PlayerPort {
-    override fun findHandle(playerId: Uuid): PlayerHandle? = lookup.find(playerId)?.let { PaperPlayerHandle(it, server, logger, lookup) }
+    override fun findHandle(playerId: Uuid): PlayerHandle? = lookup.find(playerId)?.let {
+        PaperPlayerHandle(it, server, logger, lookup)
+    }
 
     override fun resolveOfflineId(name: String, callback: (Uuid?) -> Unit) {
         val known = server.getPlayerExact(name) ?: server.getOfflinePlayerIfCached(name)
@@ -68,6 +70,7 @@ class PaperPlayers(
                     server.scheduler.runTask(plugin, Runnable { callback(uuid) })
                 }
             } catch (e: IllegalPluginAccessException) {
+                logger.fine("Skipping offline player lookup callback after plugin disable: ${e.message}")
             }
         }
     }
@@ -99,8 +102,11 @@ private class PaperPlayerHandle(
         clearPotionEffects()
         if (player.isDead) return
         player.fireTicks = 0
-        player.health = minOf(20.0, player.getAttribute(Attribute.MAX_HEALTH)?.value ?: 20.0)
-        player.foodLevel = 20
+        player.health = minOf(
+            FULL_PLAYER_HEALTH,
+            player.getAttribute(Attribute.MAX_HEALTH)?.value ?: FULL_PLAYER_HEALTH,
+        )
+        player.foodLevel = FULL_FOOD_LEVEL
     }
 
     override fun clearPotionEffects() {
@@ -123,5 +129,10 @@ private class PaperPlayerHandle(
                 PlayerTeleportEvent.TeleportCause.PLUGIN,
             )
         }
+    }
+
+    private companion object {
+        const val FULL_PLAYER_HEALTH = 20.0
+        const val FULL_FOOD_LEVEL = 20
     }
 }

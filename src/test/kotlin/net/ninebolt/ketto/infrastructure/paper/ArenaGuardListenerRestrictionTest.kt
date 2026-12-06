@@ -12,7 +12,6 @@ import net.ninebolt.ketto.infrastructure.paper.fixtures.placeBlock
 import net.ninebolt.ketto.infrastructure.paper.fixtures.plainBlock
 import net.ninebolt.ketto.infrastructure.paper.fixtures.simulation
 import net.ninebolt.ketto.infrastructure.paper.fixtures.spawn
-import net.ninebolt.ketto.infrastructure.paper.fixtures.uuid
 import org.bukkit.Location
 import org.bukkit.Material
 import org.bukkit.entity.EntityType
@@ -139,19 +138,49 @@ class ArenaGuardListenerRestrictionTest {
             assertCommandBlocked(p1, commandBlocked)
         }
 
-        assertState(damageCancelled = false, breakCancelled = false, commandBlocked = false, pickupCancelled = false, transferCancelled = false)
+        assertState(
+            damageCancelled = false,
+            breakCancelled = false,
+            commandBlocked = false,
+            pickupCancelled = false,
+            transferCancelled = false,
+        )
 
         env.join(p1, arena)
-        assertState(damageCancelled = false, breakCancelled = false, commandBlocked = false, pickupCancelled = false, transferCancelled = false)
+        assertState(
+            damageCancelled = false,
+            breakCancelled = false,
+            commandBlocked = false,
+            pickupCancelled = false,
+            transferCancelled = false,
+        )
 
         val p2 = env.player("Bob")
         env.join(p2, arena)
-        assertState(damageCancelled = false, breakCancelled = false, commandBlocked = true, pickupCancelled = false, transferCancelled = false)
+        assertState(
+            damageCancelled = false,
+            breakCancelled = false,
+            commandBlocked = true,
+            pickupCancelled = false,
+            transferCancelled = false,
+        )
 
         env.tick(6)
-        assertState(damageCancelled = false, breakCancelled = true, commandBlocked = true, pickupCancelled = true, transferCancelled = true)
+        assertState(
+            damageCancelled = false,
+            breakCancelled = true,
+            commandBlocked = true,
+            pickupCancelled = true,
+            transferCancelled = true,
+        )
 
         fallIntoVoid(p2)
-        assertState(damageCancelled = true, breakCancelled = true, commandBlocked = true, pickupCancelled = true, transferCancelled = true)
+        assertState(
+            damageCancelled = true,
+            breakCancelled = true,
+            commandBlocked = true,
+            pickupCancelled = true,
+            transferCancelled = true,
+        )
     }
 }
