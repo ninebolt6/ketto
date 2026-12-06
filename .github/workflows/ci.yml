@@ -32,6 +32,9 @@ jobs:
       - name: Detect dead code
         run: ./gradlew detekt
 
+      - name: Detect dead code for next Paper
+        run: ./gradlew detekt -PpaperNext
+
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
