@@ -10,6 +10,7 @@ import net.ninebolt.ketto.infrastructure.paper.fixtures.uuid
 import net.ninebolt.ketto.infrastructure.persistence.PersistedBackup
 import org.bukkit.GameMode
 import org.bukkit.Material
+import org.bukkit.attribute.Attribute
 import org.bukkit.inventory.EquipmentSlot
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -107,6 +108,21 @@ class PaperEquipmentTest {
 
         assertEquals(GameMode.SURVIVAL, p.gameMode)
         assertTrue(p.allowFlight)
+    }
+
+    @Test
+    fun `restore clamps backed up health to the max health left after effects clear`() {
+        val p = env.player("Alice")
+        val maxHealth = p.getAttribute(Attribute.MAX_HEALTH)!!
+        maxHealth.baseValue = 30.0
+        p.health = 30.0
+        val ref = env.equipment.backupBeforeMatch(MatchId.new(), listOf(Participant.new(p.uuid, "Alice"))).single()
+
+        maxHealth.baseValue = 20.0
+        p.health = 5.0
+        env.equipment.restore(ref)
+
+        assertEquals(20.0, p.health)
     }
 
     @Test

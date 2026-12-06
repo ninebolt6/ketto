@@ -10,6 +10,7 @@ import net.ninebolt.ketto.domain.Participant
 import net.ninebolt.ketto.infrastructure.persistence.PersistedBackup
 import net.ninebolt.ketto.infrastructure.persistence.SqliteBackupStore
 import net.ninebolt.ketto.infrastructure.persistence.SqliteKitStore
+import org.bukkit.attribute.Attribute
 import org.bukkit.entity.Player
 import org.bukkit.event.inventory.InventoryType
 import org.bukkit.inventory.CraftingInventory
@@ -60,7 +61,10 @@ class PaperEquipment(
         persisted.snapshot.apply(player.inventory)
         persisted.gameMode?.let { player.gameMode = it }
         persisted.allowFlight?.let { player.allowFlight = it }
-        if (!player.isDead) persisted.health?.let { player.health = it }
+        if (!player.isDead) {
+            val maxHealth = player.getAttribute(Attribute.MAX_HEALTH)?.value ?: 20.0
+            persisted.health?.let { player.health = minOf(it, maxHealth) }
+        }
         persisted.foodLevel?.let { player.foodLevel = it }
     }
 
