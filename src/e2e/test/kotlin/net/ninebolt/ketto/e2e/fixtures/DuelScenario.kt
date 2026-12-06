@@ -2,7 +2,7 @@ package net.ninebolt.ketto.e2e.fixtures
 
 import org.geysermc.mcprotocollib.protocol.data.game.entity.`object`.Direction
 
-class DuelScenario(val server: PaperServer) {
+class DuelScenario(val server: PaperServer, extraConfig: String = "") {
     val lobby = StandingSpot(0.5, 64.0, 3.5)
     val firstSpawn = StandingSpot(10.5, 64.0, 0.5)
     val secondSpawn = StandingSpot(12.0, 64.0, 0.5)
@@ -19,7 +19,7 @@ class DuelScenario(val server: PaperServer) {
             language: auto
             default-language: en
             required-wins: 1
-            """.trimIndent(),
+            """.trimIndent() + "\n" + extraConfig,
         )
         server.start()
         admin = server.bot("Admin")

@@ -129,6 +129,11 @@ class PaperPresentation(
         blockState.update()
     }
 
+    override fun challengeExpired(challengerId: Uuid, challengerName: String, targetId: Uuid, targetName: String) {
+        player(challengerId)?.let { messenger.send(it, Message.ChallengeExpiredTo(targetName)) }
+        player(targetId)?.let { messenger.send(it, Message.ChallengeExpiredFrom(challengerName)) }
+    }
+
     private companion object {
         const val NOTIFICATION_SOUND_VOLUME = 5f
         const val STATE_LINE_INDEX = 3

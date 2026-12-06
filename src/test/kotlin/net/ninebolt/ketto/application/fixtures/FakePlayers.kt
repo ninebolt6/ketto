@@ -53,6 +53,8 @@ class FakePlayers : PlayerPort {
 
     override fun findHandle(playerId: Uuid): PlayerHandle? = players[playerId]?.takeIf { it.online || it.quitting }
 
+    override fun findOnline(name: String): PlayerHandle? = players.values.firstOrNull { it.name == name && it.online }
+
     override fun resolveOfflineId(name: String, callback: (Uuid?) -> Unit) {
         callback(offlineIds[name])
     }

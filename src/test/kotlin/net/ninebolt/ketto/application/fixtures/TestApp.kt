@@ -4,6 +4,7 @@ import net.ninebolt.ketto.application.ArenaAdministrationService
 import net.ninebolt.ketto.application.ArenaLifecycleService
 import net.ninebolt.ketto.application.ArenaSessions
 import net.ninebolt.ketto.application.ArenaSignService
+import net.ninebolt.ketto.application.ChallengeService
 import net.ninebolt.ketto.application.InventoryRecoveryService
 import net.ninebolt.ketto.application.JoinOutput
 import net.ninebolt.ketto.application.LobbyService
@@ -16,7 +17,7 @@ import net.ninebolt.ketto.domain.WorldPosition
 import net.ninebolt.ketto.domain.fixtures.arenaId
 import kotlin.test.assertEquals
 
-class TestApp(val requiredWins: Int = 3) {
+class TestApp(val requiredWins: Int = 3, val challengeTimeoutTicks: Long = 1200) {
     val logger = RecordingLogger()
     val sessions = ArenaSessions(requiredWins)
     val arenaRepository = InMemoryArenaRepository()
@@ -39,6 +40,7 @@ class TestApp(val requiredWins: Int = 3) {
         progression,
         signService,
     )
+    val challenges = ChallengeService(sessions, players, participation, scheduler, presentation, challengeTimeoutTicks)
     val lifecycle = ArenaLifecycleService(sessions, arenaRepository, signService, recovery, progression, logger)
     val administration = ArenaAdministrationService(
         sessions,
