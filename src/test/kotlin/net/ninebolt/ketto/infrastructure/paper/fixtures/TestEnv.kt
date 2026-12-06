@@ -11,6 +11,7 @@ import net.ninebolt.ketto.application.ArenaAdministrationService
 import net.ninebolt.ketto.application.ArenaLifecycleService
 import net.ninebolt.ketto.application.ArenaSessions
 import net.ninebolt.ketto.application.ArenaSignService
+import net.ninebolt.ketto.application.ChallengeService
 import net.ninebolt.ketto.application.InventoryRecoveryService
 import net.ninebolt.ketto.application.JoinOutput
 import net.ninebolt.ketto.application.LobbyService
@@ -134,6 +135,7 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
         val statsService: PlayerStatsService,
         val signService: ArenaSignService,
         val lobbyService: LobbyService,
+        val challenges: ChallengeService,
         val command: KettoCommand,
     )
 
@@ -164,6 +166,7 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
     val statsService get() = deps.statsService
     val signService get() = deps.signService
     val lobbyService get() = deps.lobbyService
+    val challenges get() = deps.challenges
     val command get() = deps.command
 
     private fun makeDeps(
@@ -209,11 +212,12 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
             signService,
         )
         val lobbyService = LobbyService(lobbyRepository)
+        val challenges = ChallengeService(sessions, playerPort, participation, schedulerPort, presentation, CHALLENGE_TIMEOUT_TICKS)
         return Deps(
             store, backupStore, kitStore, arenaRepository, lobbyRepository, signRepository, statsRepository,
             equipment, presentation, sessions, recovery, progression, participation, lifecycle, administration,
-            statsService, signService, lobbyService,
-            KettoCommand(participation, administration, statsService, signService, lobbyService, messenger),
+            statsService, signService, lobbyService, challenges,
+            KettoCommand(participation, administration, statsService, signService, lobbyService, challenges, CHALLENGE_TIMEOUT_TICKS / 20, messenger),
         )
     }
 
@@ -229,7 +233,7 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
     // Registration must unregister first, or rebuildWith would leave handlers holding the old service
     private fun registerListeners() {
         HandlerList.unregisterAll(plugin)
-        server.pluginManager.registerEvents(ArenaMatchListener(participation, lookup, messenger), plugin)
+        server.pluginManager.registerEvents(ArenaMatchListener(participation, challenges, lookup, messenger), plugin)
         server.pluginManager.registerEvents(ArenaGuardListener(participation), plugin)
         server.pluginManager.registerEvents(ArenaTeleportListener(participation, lookup), plugin)
         server.pluginManager.registerEvents(ArenaSignListener(participation, signService, messenger), plugin)
@@ -304,6 +308,10 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
     fun close() {
         deps.store.close()
         MockBukkit.unmock()
+    }
+
+    companion object {
+        const val CHALLENGE_TIMEOUT_TICKS = 60L * 20
     }
 }
 

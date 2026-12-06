@@ -10,6 +10,7 @@ import io.papermc.paper.command.brigadier.CommandSourceStack
 import io.papermc.paper.command.brigadier.Commands
 import net.ninebolt.ketto.application.ArenaAdministrationService
 import net.ninebolt.ketto.application.ArenaSignService
+import net.ninebolt.ketto.application.ChallengeService
 import net.ninebolt.ketto.application.LobbyService
 import net.ninebolt.ketto.application.MatchParticipationService
 import net.ninebolt.ketto.application.PlayerStatsService
@@ -27,11 +28,16 @@ class KettoCommand(
     statsService: PlayerStatsService,
     signService: ArenaSignService,
     lobbyService: LobbyService,
+    challenges: ChallengeService,
+    challengeTimeoutSeconds: Long,
     private val messenger: Messenger,
 ) {
 
     private val stats = StatsCommand(statsService, messenger)
     private val leave = LeaveCommand(participation, messenger)
+    private val challenge = ChallengeCommand(challenges, challengeTimeoutSeconds, messenger)
+    private val accept = AcceptCommand(challenges, messenger)
+    private val deny = DenyCommand(challenges, messenger)
     private val lobbySet = LobbySetCommand(lobbyService, messenger)
     private val create = ArenaCreateCommand(administration, messenger)
     private val info = ArenaInfoCommand(participation, messenger)
@@ -60,6 +66,32 @@ class KettoCommand(
                 ),
         )
         .then(Commands.literal("leave").executes(playerOnly { player, _ -> leave.execute(player) }))
+        .then(
+            Commands.literal("challenge")
+                .executes(send(Message.UsageChallenge))
+                .then(
+                    Commands.argument("player", StringArgumentType.word())
+                        .suggests { ctx, builder ->
+                            suggestOnlinePlayers(ctx, builder)
+                            builder.buildFuture()
+                        }
+                        .executes(playerOnly { player, ctx -> challenge.execute(player, StringArgumentType.getString(ctx, "player"), null) })
+                        .then(
+                            Commands.argument("arena", ArenaNameArgumentType)
+                                .suggests { _, builder ->
+                                    suggestArenaNames(builder)
+                                    builder.buildFuture()
+                                }
+                                .executes(
+                                    playerOnly { player, ctx ->
+                                        challenge.execute(player, StringArgumentType.getString(ctx, "player"), ctx.arenaName())
+                                    },
+                                ),
+                        ),
+                ),
+        )
+        .then(Commands.literal("accept").executes(playerOnly { player, _ -> accept.execute(player) }))
+        .then(Commands.literal("deny").executes(playerOnly { player, _ -> deny.execute(player) }))
         .then(
             Commands.literal("lobby").requires(adminOnly)
                 .executes(send(Message.UsageLobby))
@@ -171,6 +203,15 @@ class KettoCommand(
     private fun suggestArenaNames(builder: SuggestionsBuilder) = administration.arenaNames()
         .filter { it.startsWith(builder.remaining, ignoreCase = true) }
         .forEach(builder::suggest)
+
+    private fun suggestOnlinePlayers(ctx: CommandContext<CommandSourceStack>, builder: SuggestionsBuilder) {
+        val sender = ctx.source.sender
+        sender.server.onlinePlayers
+            .map { it.name }
+            .filter { it != sender.name }
+            .filter { it.startsWith(builder.remaining, ignoreCase = true) }
+            .forEach(builder::suggest)
+    }
 
     private fun suggestSlots(builder: SuggestionsBuilder) = SpawnSlot.entries
         .map { it.number.toString() }

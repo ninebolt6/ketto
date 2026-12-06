@@ -3,6 +3,7 @@ package net.ninebolt.ketto.application
 import net.ninebolt.ketto.application.port.PlayerPort
 import net.ninebolt.ketto.domain.Arena
 import net.ninebolt.ketto.domain.ArenaMatch
+import net.ninebolt.ketto.domain.ArenaState
 import net.ninebolt.ketto.domain.DefeatCause
 import net.ninebolt.ketto.domain.DefeatOutcome
 import net.ninebolt.ketto.domain.ForfeitOutcome
@@ -36,16 +37,40 @@ class MatchParticipationService(
             JoinOutcome.Rejected -> return JoinOutput.Rejected
         }
 
-        val handle = playerPort.findHandle(playerId)
-        recovery.findPending(playerId)?.let { ref ->
-            if (handle == null || handle.dead) return JoinOutput.Rejected
-            if (recovery.restoreNow(handle, ref) == null) return JoinOutput.RestorePending
-        }
+        restoreIfPending(playerId)?.let { return it }
 
         sessions.putMatch(step.match)
         if (step.outcome == JoinOutcome.MatchReady) progression.startInitialCountdown(arenaId, step.match.epoch)
         signService.refreshSign(step.match)
         return output
+    }
+
+    // A challenged pair enters atomically: pairing into a stranger waiting in ONEMORE would break consent
+    fun joinPair(firstId: Uuid, firstName: String, secondId: Uuid, secondName: String, arenaId: Arena.Id): JoinOutput {
+        if (sessions.isJoined(firstId) || sessions.isJoined(secondId)) return JoinOutput.AlreadyJoined
+        val (arena, match) = sessions.findEntry(arenaId) ?: return JoinOutput.NotFound
+        if (arena !is Arena.Enabled) return JoinOutput.NotEnabled
+        if (match.state !is ArenaState.Waiting) return JoinOutput.Rejected
+
+        val first = match.join(Participant.new(firstId, firstName))
+        val step = first.match.join(Participant.new(secondId, secondName))
+        if (step.outcome != JoinOutcome.MatchReady) return JoinOutput.Rejected
+
+        restoreIfPending(firstId)?.let { return it }
+        restoreIfPending(secondId)?.let { return it }
+
+        sessions.putMatch(step.match)
+        progression.startInitialCountdown(arenaId, step.match.epoch)
+        signService.refreshSign(step.match)
+        return JoinOutput.JoinedStarting
+    }
+
+    private fun restoreIfPending(playerId: Uuid): JoinOutput? {
+        val ref = recovery.findPending(playerId) ?: return null
+        val handle = playerPort.findHandle(playerId)
+        if (handle == null || handle.dead) return JoinOutput.Rejected
+        if (recovery.restoreNow(handle, ref) == null) return JoinOutput.RestorePending
+        return null
     }
 
     fun leave(playerId: Uuid): LeaveError? {

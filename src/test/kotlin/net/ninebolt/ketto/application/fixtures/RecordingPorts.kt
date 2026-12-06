@@ -13,6 +13,7 @@ import kotlin.uuid.Uuid
 
 class RecordingPresentation : PresentationPort {
     data class Countdown(val ids: List<Uuid>, val seconds: Int)
+    data class ExpiredChallenge(val challengerId: Uuid, val challengerName: String, val targetId: Uuid, val targetName: String)
 
     val countdownTicks = mutableListOf<Countdown>()
     val roundCountdownTicks = mutableListOf<Countdown>()
@@ -25,6 +26,7 @@ class RecordingPresentation : PresentationPort {
     val scoreboards = mutableListOf<ArenaMatch>()
     val clearedScoreboards = mutableListOf<Uuid>()
     val signUpdates = mutableListOf<Triple<Arena, BlockPosition, ArenaState.Kind>>()
+    val expiredChallenges = mutableListOf<ExpiredChallenge>()
 
     override fun countdownTick(participantIds: List<Uuid>, secondsLeft: Int) {
         countdownTicks += Countdown(participantIds, secondsLeft)
@@ -68,6 +70,10 @@ class RecordingPresentation : PresentationPort {
 
     override fun updateSign(arena: Arena, position: BlockPosition, kind: ArenaState.Kind) {
         signUpdates += Triple(arena, position, kind)
+    }
+
+    override fun challengeExpired(challengerId: Uuid, challengerName: String, targetId: Uuid, targetName: String) {
+        expiredChallenges += ExpiredChallenge(challengerId, challengerName, targetId, targetName)
     }
 }
 

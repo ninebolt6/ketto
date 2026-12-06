@@ -3,3 +3,5 @@ language: auto
 # Fallback + language for shared surfaces (signs, scoreboard, etc.)
 default-language: en
 required-wins: 3
+# Seconds before an unanswered /ketto challenge expires
+challenge-timeout-seconds: 60

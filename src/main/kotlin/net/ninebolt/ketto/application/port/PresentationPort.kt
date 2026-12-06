@@ -19,4 +19,5 @@ interface PresentationPort {
     fun updateScoreboard(match: ArenaMatch)
     fun clearScoreboard(playerId: Uuid)
     fun updateSign(arena: Arena, position: BlockPosition, kind: ArenaState.Kind)
+    fun challengeExpired(challengerId: Uuid, challengerName: String, targetId: Uuid, targetName: String)
 }
