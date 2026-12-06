@@ -56,7 +56,11 @@ class PaperPlayers(
         PaperPlayerHandle(it, server, logger, lookup)
     }
 
-    override fun findOnline(name: String): PlayerHandle? = server.getPlayerExact(name)?.let { PaperPlayerHandle(it, server, logger, lookup) }
+    override fun findOnline(viewerId: Uuid, name: String): PlayerHandle? {
+        val viewer = server.getPlayer(viewerId.toJavaUuid()) ?: return null
+        val target = server.getPlayerExact(name) ?: return null
+        return if (viewer.canSee(target)) PaperPlayerHandle(target, server, logger, lookup) else null
+    }
 
     override fun resolveOfflineId(name: String, callback: (Uuid?) -> Unit) {
         val known = server.getPlayerExact(name) ?: server.getOfflinePlayerIfCached(name)

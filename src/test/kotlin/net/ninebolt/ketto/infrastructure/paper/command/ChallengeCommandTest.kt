@@ -149,4 +149,16 @@ class ChallengeCommandTest {
 
         assertEquals(listOf("Alice", "Bob"), env.tabComplete(carol, "challenge", "").sorted())
     }
+
+    @Test
+    fun `challenge hides players the challenger cannot see`() {
+        env.newArena()
+        val alice = env.player("Alice")
+        val bob = env.player("Bob")
+        alice.hidePlayer(env.plugin, bob)
+
+        env.runCommand(alice, "challenge", "Bob", "arena1")
+        assertTrue(alice.drainMessages().any { it.contains("That player is not online") })
+        assertTrue(env.tabComplete(alice, "challenge", "").none { it == "Bob" })
+    }
 }

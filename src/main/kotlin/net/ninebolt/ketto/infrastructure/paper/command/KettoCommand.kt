@@ -207,6 +207,7 @@ class KettoCommand(
     private fun suggestOnlinePlayers(ctx: CommandContext<CommandSourceStack>, builder: SuggestionsBuilder) {
         val sender = ctx.source.sender
         sender.server.onlinePlayers
+            .filter { sender !is Player || sender.canSee(it) }
             .map { it.name }
             .filter { it != sender.name }
             .filter { it.startsWith(builder.remaining, ignoreCase = true) }

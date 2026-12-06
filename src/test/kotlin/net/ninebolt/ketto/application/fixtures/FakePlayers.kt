@@ -53,7 +53,13 @@ class FakePlayers : PlayerPort {
 
     override fun findHandle(playerId: Uuid): PlayerHandle? = players[playerId]?.takeIf { it.online || it.quitting }
 
-    override fun findOnline(name: String): PlayerHandle? = players.values.firstOrNull { it.name == name && it.online }
+    val hiddenPairs = mutableSetOf<Pair<Uuid, Uuid>>()
+
+    override fun findOnline(viewerId: Uuid, name: String): PlayerHandle? = players.values.firstOrNull { it.name == name && it.online && (viewerId to it.id) !in hiddenPairs }
+
+    fun hide(viewer: FakeHandle, target: FakeHandle) {
+        hiddenPairs += viewer.id to target.id
+    }
 
     override fun resolveOfflineId(name: String, callback: (Uuid?) -> Unit) {
         callback(offlineIds[name])
