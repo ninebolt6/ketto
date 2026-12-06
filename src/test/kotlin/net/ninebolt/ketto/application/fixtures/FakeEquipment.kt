@@ -7,6 +7,7 @@ import net.ninebolt.ketto.application.port.PersistenceException
 import net.ninebolt.ketto.domain.Arena
 import net.ninebolt.ketto.domain.MatchId
 import net.ninebolt.ketto.domain.Participant
+import net.ninebolt.ketto.domain.WorldPosition
 import kotlin.uuid.Uuid
 
 class FakeEquipment(var players: FakePlayers? = null) :
@@ -36,10 +37,13 @@ class FakeEquipment(var players: FakePlayers? = null) :
         }.onEach(::putBackup)
     }
 
-    override fun restore(backup: BackupRef) {
+    var returnPosition: WorldPosition? = null
+
+    override fun restore(backup: BackupRef): WorldPosition? {
         if (failOnRestore) throw PersistenceException("restore failed")
         restored += backup
         players?.players?.get(backup.playerId)?.events?.add("restore")
+        return returnPosition
     }
 
     override fun discard(backup: BackupRef) {

@@ -356,7 +356,7 @@ class InventoryRecoveryServiceTest {
         val stale = app.recovery.findPending(p.id)!!
         app.recovery.backupBeforeMatch(listOf(participant))
 
-        assertFalse(app.recovery.restoreNow(p, stale))
+        assertNull(app.recovery.restoreNow(p, stale))
 
         assertTrue(app.equipment.restored.isEmpty())
         assertNotNull(app.recovery.findPending(p.id))

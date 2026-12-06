@@ -7,20 +7,27 @@ import net.ninebolt.ketto.application.port.PersistenceException
 import net.ninebolt.ketto.domain.Arena
 import net.ninebolt.ketto.domain.MatchId
 import net.ninebolt.ketto.domain.Participant
+import net.ninebolt.ketto.domain.WorldPosition
 import net.ninebolt.ketto.infrastructure.persistence.PersistedBackup
+import net.ninebolt.ketto.infrastructure.persistence.PersistedPosition
+import net.ninebolt.ketto.infrastructure.persistence.PersistedPotionEffect
 import net.ninebolt.ketto.infrastructure.persistence.SqliteBackupStore
 import net.ninebolt.ketto.infrastructure.persistence.SqliteKitStore
+import org.bukkit.NamespacedKey
+import org.bukkit.Registry
 import org.bukkit.attribute.Attribute
 import org.bukkit.entity.Player
 import org.bukkit.event.inventory.InventoryType
 import org.bukkit.inventory.CraftingInventory
 import org.bukkit.inventory.ItemStack
+import org.bukkit.potion.PotionEffect
 import kotlin.uuid.Uuid
 
 class PaperEquipment(
     private val backupStore: SqliteBackupStore,
     private val kitStore: SqliteKitStore,
     private val lookup: PaperPlayerLookup,
+    private val timeMillis: () -> Long = { System.currentTimeMillis() },
 ) : KitPort,
     InventoryBackupPort {
 
@@ -46,13 +53,34 @@ class PaperEquipment(
                 player.allowFlight,
                 player.health,
                 player.foodLevel,
+                player.level,
+                player.exp,
+                player.activePotionEffects.map {
+                    PersistedPotionEffect(
+                        type = it.type.key.key,
+                        durationTicks = it.duration,
+                        amplifier = it.amplifier,
+                        ambient = it.isAmbient,
+                        particles = it.hasParticles(),
+                        icon = it.hasIcon(),
+                    )
+                },
+                timeMillis(),
+                PersistedPosition(
+                    world = player.world.name,
+                    x = player.location.x,
+                    y = player.location.y,
+                    z = player.location.z,
+                    yaw = player.location.yaw,
+                    pitch = player.location.pitch,
+                ),
             )
         }
         backupStore.saveBackups(captured)
         return captured.map { it.ref }
     }
 
-    override fun restore(backup: BackupRef) {
+    override fun restore(backup: BackupRef): WorldPosition? {
         val persisted = backupStore.backupFor(backup)
             ?: throw PersistenceException("No stored backup ${backup.backupId} for ${backup.playerName}")
         val player = lookup.find(backup.playerId)
@@ -66,6 +94,28 @@ class PaperEquipment(
             persisted.health?.let { player.health = minOf(it, maxHealth) }
         }
         persisted.foodLevel?.let { player.foodLevel = it }
+        persisted.xpLevel?.let { player.level = it }
+        persisted.xpProgress?.let { player.exp = it }
+        persisted.potionEffects?.forEach { effect ->
+            val remainingTicks = remainingTicks(effect, persisted.capturedAtMillis)
+            if (remainingTicks != 0) {
+                val type = Registry.POTION_EFFECT_TYPE.get(NamespacedKey.minecraft(effect.type))
+                    ?: throw PersistenceException("Unknown potion effect type ${effect.type} in backup ${backup.backupId}")
+                player.addPotionEffect(
+                    PotionEffect(type, remainingTicks, effect.amplifier, effect.ambient, effect.particles, effect.icon),
+                )
+            }
+        }
+        return persisted.returnPosition?.let {
+            WorldPosition.new(it.world, it.x, it.y, it.z, it.yaw, it.pitch)
+        }
+    }
+
+    private fun remainingTicks(effect: PersistedPotionEffect, capturedAtMillis: Long?): Int {
+        if (effect.durationTicks < 0 || capturedAtMillis == null) return effect.durationTicks
+        val elapsedTicks = ((timeMillis() - capturedAtMillis) / 50).toInt()
+        val remaining = effect.durationTicks - elapsedTicks
+        return if (remaining > 0) remaining else 0
     }
 
     override fun discard(backup: BackupRef) {

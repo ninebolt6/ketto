@@ -68,4 +68,9 @@ data class PersistedBackup(
     val allowFlight: Boolean? = null,
     val health: Double? = null,
     val foodLevel: Int? = null,
+    val xpLevel: Int? = null,
+    val xpProgress: Float? = null,
+    val potionEffects: List<PersistedPotionEffect>? = null,
+    val capturedAtMillis: Long? = null,
+    val returnPosition: PersistedPosition? = null,
 )

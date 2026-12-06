@@ -68,6 +68,19 @@ class MatchProgressionServiceTest {
     }
 
     @Test
+    fun `match finish returns players to their backed up positions`() {
+        val app = TestApp(requiredWins = 1)
+        val backedUp = WorldPosition.new("world", 4.0, 64.0, 4.0)
+        app.equipment.returnPosition = backedUp
+        val (p1, p2) = app.startMatch()
+
+        assertTrue(app.participation.defeat(p2.id, DefeatCause.DEATH))
+        app.scheduler.runOneShots()
+
+        assertEquals(backedUp, p1.teleports.last())
+    }
+
+    @Test
     fun `aborting an active match returns a dead participant to the lobby after respawn`() {
         val app = TestApp()
         val lobby = WorldPosition.new("world", 9.0, 64.0, 9.0)

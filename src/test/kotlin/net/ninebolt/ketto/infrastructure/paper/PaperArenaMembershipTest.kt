@@ -10,6 +10,7 @@ import net.ninebolt.ketto.infrastructure.paper.fixtures.opPlayer
 import net.ninebolt.ketto.infrastructure.paper.fixtures.runCommand
 import net.ninebolt.ketto.infrastructure.paper.fixtures.uuid
 import net.ninebolt.ketto.infrastructure.paper.fixtures.view
+import org.bukkit.Location
 import org.bukkit.Material
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -117,6 +118,7 @@ class PaperArenaMembershipTest {
         val p2 = env.player("Bob")
         p1.inventory.setItem(0, env.item(Material.BREAD))
         p2.inventory.setItem(0, env.item(Material.APPLE))
+        p1.setLocation(Location(env.world(), 5.0, 64.0, 5.0))
         env.join(p1, arena)
         env.join(p2, arena)
         env.tick(6)
@@ -138,8 +140,8 @@ class PaperArenaMembershipTest {
 
         p1.reconnect()
         assertEquals(Material.BREAD, p1.inventory.contents[0]?.type)
-        assertEquals(lobby, p1.toWorldPosition())
-        assertEquals(lobby, p2.toWorldPosition())
+        assertEquals(WorldPosition.new("world", 5.0, 64.0, 5.0), p1.toWorldPosition())
+        assertEquals(WorldPosition.new("world", 0.0, 64.0, 0.0), p2.toWorldPosition())
 
         // The round-resume timer was still pending at the quit and must not restart the finished match
         env.tick(8)

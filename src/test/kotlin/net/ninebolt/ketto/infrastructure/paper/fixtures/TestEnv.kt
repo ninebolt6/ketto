@@ -110,6 +110,7 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
     val lookup = PaperPlayerLookup(server)
     val playerPort = PaperPlayers(lookup, server, plugin, logger)
     val schedulerPort = PaperScheduler(plugin)
+    var timeMillis = System.currentTimeMillis()
 
     private class Deps(
         val store: SqliteStore,
@@ -171,7 +172,7 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
         val arenaRepository = SqliteArenaRepository(store)
         val lobbyRepository = SqliteLobbyRepository(store)
         val signRepository = SqliteArenaSignRepository(store)
-        val equipment = PaperEquipment(backupStore, kitStore, lookup)
+        val equipment = PaperEquipment(backupStore, kitStore, lookup) { timeMillis }
         val presentation = PaperPresentation(server, messenger, logger)
         val sessions = ArenaSessions(requiredWins)
         val signService = ArenaSignService(sessions, signRepository, presentation)
