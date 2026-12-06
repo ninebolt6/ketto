@@ -4,9 +4,11 @@
   <CurrentIssues>
     <ID>CyclomaticComplexMethod:Bot.kt:Bot$private fun receive</ID>
     <ID>DoubleMutabilityForCollection:PaperServer.kt:PaperServer$var block = mutableListOf&lt;String&gt;()</ID>
+    <ID>FunctionNaming:MatchE2ETest.kt:MatchE2ETest$@Test fun `a low health winner survives the champion firework`</ID>
     <ID>FunctionNaming:MatchE2ETest.kt:MatchE2ETest$@Test fun `crashed matches recover inventories and allow a new match`</ID>
     <ID>FunctionNaming:MatchE2ETest.kt:MatchE2ETest$@Test fun `disconnect forfeits the match and reconnect restores the loser`</ID>
     <ID>FunctionNaming:MatchE2ETest.kt:MatchE2ETest$@Test fun `graceful stop returns players to the lobby on reconnect`</ID>
+    <ID>FunctionNaming:MatchE2ETest.kt:MatchE2ETest$@Test fun `match start heals players and match end restores pre match vitals`</ID>
     <ID>FunctionNaming:MatchE2ETest.kt:MatchE2ETest$@Test fun `players complete a match and recover their pre-match state at the lobby`</ID>
     <ID>FunctionNaming:MatchE2ETest.kt:MatchE2ETest$@Test fun `sign joins do not start a match when the arena world is missing`</ID>
     <ID>FunctionNaming:PluginLoadE2ETest.kt:PluginLoadE2ETest$@Test fun `plugin enables and accepts console commands`</ID>
@@ -24,6 +26,8 @@
     <ID>MagicNumber:DuelScenario.kt:DuelScenario$3</ID>
     <ID>MagicNumber:DuelScenario.kt:DuelScenario$5</ID>
     <ID>MagicNumber:MatchE2ETest.kt:MatchE2ETest$130</ID>
+    <ID>MagicNumber:MatchE2ETest.kt:MatchE2ETest$20.0</ID>
+    <ID>MagicNumber:MatchE2ETest.kt:MatchE2ETest$40</ID>
     <ID>MagicNumber:PaperServer.kt:PaperServer$10</ID>
     <ID>MagicNumber:PaperServer.kt:PaperServer$100</ID>
     <ID>MagicNumber:PaperServer.kt:PaperServer$20</ID>
@@ -38,6 +42,7 @@
     <ID>MagicNumber:Rcon.kt:Rcon$4096</ID>
     <ID>MagicNumber:Rcon.kt:Rcon$5000</ID>
     <ID>MagicNumber:Rcon.kt:Rcon$8</ID>
+    <ID>MagicNumber:ServerActions.kt:0.05</ID>
     <ID>MagicNumber:ServerActions.kt:0.1</ID>
     <ID>MagicNumber:ServerActions.kt:10L</ID>
     <ID>MagicNumber:ServerActions.kt:20</ID>

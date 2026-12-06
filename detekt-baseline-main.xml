@@ -4,9 +4,13 @@
   <CurrentIssues>
     <ID>EmptyCatchBlock:PaperPlayers.kt:PaperPlayers${ }</ID>
     <ID>ExplicitCollectionElementAccessMethod:BackupPayloadCodec.kt:BackupPayloadCodec$yaml.get("allow-flight")</ID>
+    <ID>ExplicitCollectionElementAccessMethod:BackupPayloadCodec.kt:BackupPayloadCodec$yaml.get("food-level")</ID>
     <ID>ExplicitCollectionElementAccessMethod:BackupPayloadCodec.kt:BackupPayloadCodec$yaml.get("game-mode")</ID>
+    <ID>ExplicitCollectionElementAccessMethod:BackupPayloadCodec.kt:BackupPayloadCodec$yaml.get("health")</ID>
     <ID>ExplicitCollectionElementAccessMethod:BackupPayloadCodec.kt:BackupPayloadCodec$yaml.set("allow-flight", it)</ID>
+    <ID>ExplicitCollectionElementAccessMethod:BackupPayloadCodec.kt:BackupPayloadCodec$yaml.set("food-level", it)</ID>
     <ID>ExplicitCollectionElementAccessMethod:BackupPayloadCodec.kt:BackupPayloadCodec$yaml.set("game-mode", it.name)</ID>
+    <ID>ExplicitCollectionElementAccessMethod:BackupPayloadCodec.kt:BackupPayloadCodec$yaml.set("health", it)</ID>
     <ID>ExplicitCollectionElementAccessMethod:InventoryPayloadCodec.kt:InventoryPayloadCodec$yaml.set("armor", snapshot.armor)</ID>
     <ID>ExplicitCollectionElementAccessMethod:InventoryPayloadCodec.kt:InventoryPayloadCodec$yaml.set("item", snapshot.items)</ID>
     <ID>ExplicitCollectionElementAccessMethod:LanguageFiles.kt:LanguageFiles$patch.set(it, bundled.getString(it))</ID>
@@ -65,6 +69,7 @@
     <ID>MaxLineLength:PaperPresentation.kt:PaperPresentation$front.line(3, messenger.render(if (arena is Arena.Enabled) Message.StateDisplay(kind) else Message.StateDisabled))</ID>
     <ID>MaxLineLength:PaperPresentation.kt:PaperPresentation$override fun countdownTick</ID>
     <ID>MaxLineLength:PaperPresentation.kt:PaperPresentation$override fun roundCountdownTick</ID>
+    <ID>MaxLineLength:PaperPresentation.kt:PaperPresentation$val firework = player.world.spawnEntity(player.location.add(0.0, 8.0, 0.0), EntityType.FIREWORK_ROCKET) as? Firework ?: return</ID>
     <ID>MaxLineLength:ParticipantRestrictions.kt:ParticipantRestrictions$// Out of scope by design: third-party potion effects, unattributable interference (e.g. third-party lava), and igniting pre-existing TNT; wind-charge knockback can remain though its damage is blocked.</ID>
     <ID>MaxLineLength:PlayerPort.kt:PlayerPort$// the callback runs on the main thread, never fires after plugin disable, and must re-check the player is still around</ID>
     <ID>MaxLineLength:Positions.kt:internal fun Player.toWorldPosition: WorldPosition</ID>
