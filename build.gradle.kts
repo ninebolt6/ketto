@@ -142,23 +142,9 @@ ktlint {
     version.set(libs.versions.ktlint.engine.get())
 }
 
-detekt {
-    source.setFrom(
-        "src/main/kotlin",
-        "src/test/kotlin",
-        "src/e2eTest/kotlin",
-        if (paperNext) "src/e2eTest/kotlin-paperNext" else "src/e2eTest/kotlin-paper",
-    )
-    config.setFrom("detekt.yml")
-}
-
-// detekt 1.x cannot run on JDK 25; CI runs it in the dedicated Java 21 job
+// detekt's unused-code rules require the type-resolution tasks
 tasks.named("check") {
-    setDependsOn(
-        dependsOn.filterNot {
-            it is TaskProvider<*> && it.name == "detekt"
-        },
-    )
+    dependsOn("detektMain", "detektTest", "detektE2eTest")
 }
 
 kover {

@@ -1,0 +1,128 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>EmptyCatchBlock:PaperPlayers.kt:PaperPlayers${ }</ID>
+    <ID>ExplicitCollectionElementAccessMethod:BackupPayloadCodec.kt:BackupPayloadCodec$yaml.get("allow-flight")</ID>
+    <ID>ExplicitCollectionElementAccessMethod:BackupPayloadCodec.kt:BackupPayloadCodec$yaml.get("game-mode")</ID>
+    <ID>ExplicitCollectionElementAccessMethod:BackupPayloadCodec.kt:BackupPayloadCodec$yaml.set("allow-flight", it)</ID>
+    <ID>ExplicitCollectionElementAccessMethod:BackupPayloadCodec.kt:BackupPayloadCodec$yaml.set("game-mode", it.name)</ID>
+    <ID>ExplicitCollectionElementAccessMethod:InventoryPayloadCodec.kt:InventoryPayloadCodec$yaml.set("armor", snapshot.armor)</ID>
+    <ID>ExplicitCollectionElementAccessMethod:InventoryPayloadCodec.kt:InventoryPayloadCodec$yaml.set("item", snapshot.items)</ID>
+    <ID>ExplicitCollectionElementAccessMethod:LanguageFiles.kt:LanguageFiles$patch.set(it, bundled.getString(it))</ID>
+    <ID>InstanceOfCheckForException:SqliteMigrations.kt:SqliteMigrations$e is Exception</ID>
+    <ID>LongMethod:KettoCommand.kt:KettoCommand$private fun arenaNode</ID>
+    <ID>LongParameterList:MatchProgressionService.kt:MatchProgressionService</ID>
+    <ID>LongParameterList:WorldPosition.kt:WorldPosition.Companion$fun new: WorldPosition</ID>
+    <ID>MagicNumber:Arena.kt:Arena.Id.Companion$64</ID>
+    <ID>MagicNumber:MatchProgressionService.kt:MatchProgressionService$10</ID>
+    <ID>MagicNumber:MatchProgressionService.kt:MatchProgressionService$20</ID>
+    <ID>MagicNumber:MatchProgressionService.kt:MatchProgressionService$5</ID>
+    <ID>MagicNumber:MatchProgressionService.kt:MatchProgressionService$7</ID>
+    <ID>MagicNumber:PaperInventorySnapshot.kt:PaperInventorySnapshot$4</ID>
+    <ID>MagicNumber:PaperPlayers.kt:PaperPlayerHandle$20</ID>
+    <ID>MagicNumber:PaperPlayers.kt:PaperPlayerHandle$20.0</ID>
+    <ID>MagicNumber:PaperPresentation.kt:PaperPresentation$3</ID>
+    <ID>MagicNumber:PaperPresentation.kt:PaperPresentation$5f</ID>
+    <ID>MaxLineLength:Arena.kt:Arena.Disabled.Companion$fun restored: Disabled</ID>
+    <ID>MaxLineLength:ArenaGuardListener.kt:ArenaGuardListener$private</ID>
+    <ID>MaxLineLength:ArenaNameArgumentType.kt:ArenaNameArgumentType$override</ID>
+    <ID>MaxLineLength:ArenaSessions.kt:ArenaSessions$fun</ID>
+    <ID>MaxLineLength:ArenaSignListener.kt:ArenaSignListener$private fun isRegisteredSign: Boolean</ID>
+    <ID>MaxLineLength:BackupRef.kt:BackupRef.Companion$fun new: BackupRef</ID>
+    <ID>MaxLineLength:BackupRef.kt:BackupRef.Companion$fun restored: BackupRef</ID>
+    <ID>MaxLineLength:InventoryPayloadCodec.kt:InventoryPayloadCodec$internal fun readSnapshot: PaperInventorySnapshot</ID>
+    <ID>MaxLineLength:InventoryRecoveryService.kt:InventoryRecoveryService$// Shutdown runs no future ticks, so restores are synchronous; dead players cannot be teleported and keep their record for next login</ID>
+    <ID>MaxLineLength:InventoryRecoveryService.kt:InventoryRecoveryService$logger.log(Level.SEVERE, "Could not discard restored backup for ${handle.name} (${handle.id}); record retained", e)</ID>
+    <ID>MaxLineLength:InventoryRecoveryService.kt:InventoryRecoveryService$logger.log(Level.SEVERE, "Could not restore inventory for ${handle.name} (${handle.id}); backup retained", e)</ID>
+    <ID>MaxLineLength:KettoCommand.kt:KettoCommand$.</ID>
+    <ID>MaxLineLength:KettoCommand.kt:KettoCommand$messenger.send(ctx.source.sender, if (adminOnly.test(ctx.source)) Message.UsageArenaOps else Message.UsageArena)</ID>
+    <ID>MaxLineLength:KettoCommand.kt:KettoCommand$private</ID>
+    <ID>MaxLineLength:KettoCommand.kt:KettoCommand$spawnSet.execute(player, ctx.arenaName(), SpawnSlot.entries[IntegerArgumentType.getInteger(ctx, "slot") - 1])</ID>
+    <ID>MaxLineLength:KettoPlugin.kt:PluginModule$private val signService = ArenaSignService(sessions = sessions, signRepository = signRepository, presentationPort = presentation)</ID>
+    <ID>MaxLineLength:KettoPlugin.kt:PluginModule$private val statsService = PlayerStatsService(statsRepository = statsRepository, playerPort = players, logger = plugin.logger)</ID>
+    <ID>MaxLineLength:LanguageFiles.kt:LanguageFiles$.</ID>
+    <ID>MaxLineLength:LanguageFiles.kt:LanguageFiles$flatten(YamlConfiguration.loadConfiguration(files.firstOrNull { it.extension == "yaml" } ?: files.first()))</ID>
+    <ID>MaxLineLength:LanguageFiles.kt:LanguageFiles$private</ID>
+    <ID>MaxLineLength:MatchProgressionService.kt:MatchProgressionService$// ArenaMatch is immutable: never capture it inside a deferred callback — re-read via sessions.findMatch(arenaId) and validate by epoch</ID>
+    <ID>MaxLineLength:MatchProgressionService.kt:MatchProgressionService$logger.log(Level.SEVERE, "Could not apply equipment before starting arena ${arenaId.name}; match aborted", e)</ID>
+    <ID>MaxLineLength:MatchProgressionService.kt:MatchProgressionService$logger.log(Level.SEVERE, "Could not finish round ${outcome.round} in arena ${arenaId.name}; match aborted", e)</ID>
+    <ID>MaxLineLength:MatchProgressionService.kt:MatchProgressionService$logger.log(Level.SEVERE, "Could not restore the inventory for ${handle.name} (${handle.id}); backup retained", e)</ID>
+    <ID>MaxLineLength:MatchProgressionService.kt:MatchProgressionService$logger.log(Level.SEVERE, "Could not save inventories before starting arena ${arenaId.name}; match aborted", e)</ID>
+    <ID>MaxLineLength:MatchProgressionService.kt:MatchProgressionService$logger.severe("Could not restore the inventory for ${handle.name} (${handle.id}); match items removed, any retained backup restores on next login")</ID>
+    <ID>MaxLineLength:MatchProgressionService.kt:MatchProgressionService$logger.severe("Match in arena ${arenaId.name} ended without a pending backup; retained rows restore on next login")</ID>
+    <ID>MaxLineLength:Message.kt:Message$ArenaInfoState : Message</ID>
+    <ID>MaxLineLength:Message.kt:Message$ArenaInfoVersus : Message</ID>
+    <ID>MaxLineLength:Message.kt:Message$ArenaInfoWinCount : Message</ID>
+    <ID>MaxLineLength:Message.kt:Message$ArenaSpawnSet : Message</ID>
+    <ID>MaxLineLength:Message.kt:Message$MatchChampion : Message</ID>
+    <ID>MaxLineLength:Message.kt:Message$MatchRoundWinner : Message</ID>
+    <ID>MaxLineLength:Message.kt:Message$StatsRatio : Message</ID>
+    <ID>MaxLineLength:Messenger.kt:Messenger$private</ID>
+    <ID>MaxLineLength:PaperEquipment.kt:PaperEquipment$?:</ID>
+    <ID>MaxLineLength:PaperEquipment.kt:PaperEquipment$private fun kit: PaperInventorySnapshot</ID>
+    <ID>MaxLineLength:PaperPlayers.kt:PaperPlayers$override fun findHandle: PlayerHandle?</ID>
+    <ID>MaxLineLength:PaperPresentation.kt:PaperPresentation$front.line(3, messenger.render(if (arena is Arena.Enabled) Message.StateDisplay(kind) else Message.StateDisabled))</ID>
+    <ID>MaxLineLength:PaperPresentation.kt:PaperPresentation$override fun countdownTick</ID>
+    <ID>MaxLineLength:PaperPresentation.kt:PaperPresentation$override fun roundCountdownTick</ID>
+    <ID>MaxLineLength:ParticipantRestrictions.kt:ParticipantRestrictions$// Out of scope by design: third-party potion effects, unattributable interference (e.g. third-party lava), and igniting pre-existing TNT; wind-charge knockback can remain though its damage is blocked.</ID>
+    <ID>MaxLineLength:PlayerPort.kt:PlayerPort$// the callback runs on the main thread, never fires after plugin disable, and must re-check the player is still around</ID>
+    <ID>MaxLineLength:Positions.kt:internal fun Player.toWorldPosition: WorldPosition</ID>
+    <ID>MaxLineLength:Restrictions.kt:internal fun MatchParticipationService.findRestrictions: ParticipantRestrictions?</ID>
+    <ID>MaxLineLength:SqliteArenaSignRepository.kt:SqliteArenaSignRepository$override fun findSignLocation: BlockPosition?</ID>
+    <ID>MaxLineLength:SqliteArenaSignRepository.kt:SqliteArenaSignRepository$private</ID>
+    <ID>MaxLineLength:SqliteArenaSignRepository.kt:SqliteArenaSignRepository$row.getString("arena_name") to BlockPosition.new(row.getString("world"), row.getInt("x"), row.getInt("y"), row.getInt("z"))</ID>
+    <ID>MaxLineLength:SqliteBackupStore.kt:SqliteBackupStore$"INSERT OR REPLACE INTO backups(backup_id, match_id, player_uuid, player_name, payload) VALUES (?, ?, ?, ?, ?)"</ID>
+    <ID>MaxLineLength:SqliteBackupStore.kt:SqliteBackupStore$fun</ID>
+    <ID>MaxLineLength:SqliteBackupStore.kt:SqliteBackupStore$logger.warning("Ignoring unreadable backup row ${row.getString("backup_id")} for ${row.getString("player_name")}")</ID>
+    <ID>MaxLineLength:SqliteKitStore.kt:SqliteKitStore$fun</ID>
+    <ID>MaxLineLength:SqliteLobbyRepository.kt:SqliteLobbyRepository$override</ID>
+    <ID>MaxLineLength:SqlitePlayerStatsRepository.kt:SqlitePlayerStatsRepository$override</ID>
+    <ID>MaxLineLength:SqliteStore.kt:SqliteStore$// a newer file must be rejected before pragmas touch it: even journal_mode=WAL rewrites an unknown schema's header</ID>
+    <ID>MaxLineLength:SqliteStore.kt:SqliteStore$internal fun &lt;T&gt; queryOne: T?</ID>
+    <ID>MaxLineLength:SqliteStore.kt:SqliteStore$private fun asFailure: Throwable</ID>
+    <ID>MaxLineLength:SqliteStore.kt:SqliteStore$throw PersistenceException("sqlite-jdbc driver not found (Paper bundles it); SQLite persistence unavailable", e)</ID>
+    <ID>ReturnCount:ArenaAdministrationService.kt:ArenaAdministrationService$fun create: CreateError?</ID>
+    <ID>ReturnCount:ArenaAdministrationService.kt:ArenaAdministrationService$fun disable: DisableError?</ID>
+    <ID>ReturnCount:ArenaAdministrationService.kt:ArenaAdministrationService$fun enable: EnableError?</ID>
+    <ID>ReturnCount:ArenaGuardListener.kt:ArenaGuardListener$@EventHandler fun onPlace</ID>
+    <ID>ReturnCount:ArenaGuardListener.kt:ArenaGuardListener$private fun foreignInventoryRestricted: Boolean</ID>
+    <ID>ReturnCount:ArenaMatch.kt:ArenaMatch$fun forfeit: Transition&lt;ForfeitOutcome&gt;</ID>
+    <ID>ReturnCount:ArenaMatch.kt:ArenaMatch$fun leaveWaiting: Transition&lt;LeaveOutcome&gt;</ID>
+    <ID>ReturnCount:ArenaMatch.kt:ArenaMatch$private fun defeat: Transition&lt;DefeatOutcome&gt;</ID>
+    <ID>ReturnCount:ArenaSignListener.kt:ArenaSignListener$@EventHandler fun onInteract</ID>
+    <ID>ReturnCount:ArenaSignService.kt:ArenaSignService$fun clearSign: Boolean</ID>
+    <ID>ReturnCount:ArenaSignService.kt:ArenaSignService$fun setSign: Boolean</ID>
+    <ID>ReturnCount:DamageAdmission.kt:DamageAdmission$fun allows: Boolean</ID>
+    <ID>ReturnCount:InventoryRecoveryService.kt:InventoryRecoveryService$fun restoreNow: Boolean</ID>
+    <ID>ReturnCount:MatchParticipationService.kt:MatchParticipationService$fun join: JoinOutput</ID>
+    <ID>ReturnCount:MatchParticipationService.kt:MatchParticipationService$fun leave: LeaveError?</ID>
+    <ID>ReturnCount:MatchParticipationService.kt:MatchParticipationService$fun restorePending</ID>
+    <ID>ReturnCount:MatchProgressionService.kt:MatchProgressionService$private fun abortIfSpawnWorldsMissing: Boolean</ID>
+    <ID>ReturnCount:Messenger.kt:Messenger$private fun localeOf: String</ID>
+    <ID>SpreadOperator:Messenger.kt:Messenger$( template(lang, message.key.name), *message.args.map { arg -&gt; when (arg) { is Message.Str -&gt; Placeholder.unparsed(arg.name, arg.value) is Message.Nested -&gt; Placeholder.component(arg.name, render(arg.message, lang)) } }.toTypedArray&lt;TagResolver&gt;(), )</ID>
+    <ID>SpreadOperator:SqliteArenaRepository.kt:SqliteArenaRepository$( """ INSERT INTO arenas(name, enabled, spawn1_world, spawn1_x, spawn1_y, spawn1_z, spawn1_yaw, spawn1_pitch, spawn2_world, spawn2_x, spawn2_y, spawn2_z, spawn2_yaw, spawn2_pitch, seq) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(seq), 0) + 1 FROM arenas)) ON CONFLICT(name) DO UPDATE SET enabled = excluded.enabled, spawn1_world = excluded.spawn1_world, spawn1_x = excluded.spawn1_x, spawn1_y = excluded.spawn1_y, spawn1_z = excluded.spawn1_z, spawn1_yaw = excluded.spawn1_yaw, spawn1_pitch = excluded.spawn1_pitch, spawn2_world = excluded.spawn2_world, spawn2_x = excluded.spawn2_x, spawn2_y = excluded.spawn2_y, spawn2_z = excluded.spawn2_z, spawn2_yaw = excluded.spawn2_yaw, spawn2_pitch = excluded.spawn2_pitch """.trimIndent(), arena.name, arena.enabled, *locationParams(arena.spawn1), *locationParams(arena.spawn2), )</ID>
+    <ID>SwallowedException:PaperPlayers.kt:PaperPlayers$e: IllegalPluginAccessException</ID>
+    <ID>SwallowedException:SqliteArenaRepository.kt:SqliteArenaRepository$e: IllegalArgumentException</ID>
+    <ID>SwallowedException:SqliteBackupStore.kt:SqliteBackupStore$e: IllegalArgumentException</ID>
+    <ID>TooGenericExceptionCaught:BackupPayloadCodec.kt:BackupPayloadCodec$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:InventoryPayloadCodec.kt:InventoryPayloadCodec$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:KettoPlugin.kt:KettoPlugin$e: Throwable</ID>
+    <ID>TooGenericExceptionCaught:MatchProgressionService.kt:MatchProgressionService$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:PaperScheduler.kt:PaperScheduler$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:PaperScheduler.kt:PaperScheduler.&lt;no name provided&gt;$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:SqliteMigrations.kt:SqliteMigrations$e: Throwable</ID>
+    <ID>TooGenericExceptionCaught:SqliteStore.kt:SqliteStore$e: Throwable</ID>
+    <ID>TooManyFunctions:ArenaGuardListener.kt:ArenaGuardListener : Listener</ID>
+    <ID>TooManyFunctions:ArenaMatch.kt:ArenaMatch</ID>
+    <ID>TooManyFunctions:ArenaSessions.kt:ArenaSessions</ID>
+    <ID>TooManyFunctions:MatchProgressionService.kt:MatchProgressionService</ID>
+    <ID>TooManyFunctions:PaperEquipment.kt:PaperEquipment : KitPortInventoryBackupPort</ID>
+    <ID>TooManyFunctions:PaperPresentation.kt:PaperPresentation : PresentationPort</ID>
+    <ID>UnusedVariable:MatchParticipationService.kt:MatchParticipationService$val outcome = step.outcome</ID>
+    <ID>UseOrEmpty:LanguageFiles.kt:LanguageFiles$bundled[it] ?: emptyMap()</ID>
+    <ID>UseOrEmpty:LanguageFiles.kt:LanguageFiles$bundles[fallbackLang]?.keys ?: emptySet()</ID>
+    <ID>UseOrEmpty:LanguageFiles.kt:LanguageFiles$messagesDir.listFiles { f -&gt; f.name.matches(Regex(".+\\.ya?ml")) } ?.groupBy { it.nameWithoutExtension.lowercase(Locale.ROOT) } ?.mapValues { (_, files) -&gt; flatten(YamlConfiguration.loadConfiguration(files.firstOrNull { it.extension == "yaml" } ?: files.first())) } ?: emptyMap()</ID>
+    <ID>UseOrEmpty:LanguageFiles.kt:LanguageFiles$overrides[it] ?: emptyMap()</ID>
+  </CurrentIssues>
+</SmellBaseline>

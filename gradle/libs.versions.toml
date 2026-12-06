@@ -12,7 +12,7 @@ mockk = "1.14.12"
 archunit = "1.5.1"
 ktlint-engine = "1.8.0"
 ktlint-gradle = "14.2.0"
-detekt = "1.23.8"
+detekt = "2.0.0-alpha.7"
 kover = "0.9.11"
 run-paper = "3.1.0"
 
@@ -37,6 +37,6 @@ kotlin-test-junit5 = { module = "org.jetbrains.kotlin:kotlin-test-junit5", versi
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-power-assert = { id = "org.jetbrains.kotlin.plugin.power-assert", version.ref = "kotlin" }
 ktlint-gradle = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlint-gradle" }
-detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
+detekt = { id = "dev.detekt", version.ref = "detekt" }
 kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
 run-paper = { id = "xyz.jpenilla.run-paper", version.ref = "run-paper" }
