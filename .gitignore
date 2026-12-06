@@ -17,3 +17,5 @@ bin
 .direnv
 result
 _build
+
+.searchdeadcode-cache.json

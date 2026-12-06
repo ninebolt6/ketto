@@ -1,0 +1,17 @@
+targets:
+  - "."
+
+exclude:
+  - "**/build/**"
+  - "**/generated/**"
+  - "**/.gradle/**"
+
+entry_points:
+  - "net.ninebolt.ketto.KettoPlugin"
+  - "net.ninebolt.ketto.FailOnAbortedTestExtension"
+
+retain_patterns:
+  - "on*"
+
+detection:
+  redundant_public: false

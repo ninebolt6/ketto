@@ -14,6 +14,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  dead-code:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install SearchDeadCode
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=0.21.0
+          asset=searchdeadcode-linux-x86_64
+          binary="$RUNNER_TEMP/searchdeadcode"
+          curl -fsSL --retry 3 "https://github.com/KevinDoremy/SearchDeadCode/releases/download/v${version}/${asset}" -o "$binary"
+          echo "4a157ada666bf26562d2f40590a7736dbc90abd9593fc9a3b972e74d7a9fd013  $binary" | sha256sum -c -
+          chmod +x "$binary"
+
+      - name: Detect dead code
+        run: |
+          "$RUNNER_TEMP/searchdeadcode" . --profile ci
+
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30

@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "created_at": "1796536158",
+  "issues": [
+    {
+      "file": "src/test/kotlin/net/ninebolt/ketto/domain/DamageAdmissionTest.kt",
+      "name": "match",
+      "kind": "parameter",
+      "line": 70,
+      "fqn": null,
+      "rule": "DC003"
+    },
+    {
+      "file": "src/test/kotlin/net/ninebolt/ketto/infrastructure/paper/command/StatsCommandTest.kt",
+      "name": "uuid",
+      "kind": "parameter",
+      "line": 152,
+      "fqn": null,
+      "rule": "DC003"
+    }
+  ],
+  "total_at_baseline": 2
+}
