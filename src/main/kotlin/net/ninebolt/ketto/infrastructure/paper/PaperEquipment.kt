@@ -89,13 +89,6 @@ class PaperEquipment(
         persisted.snapshot.apply(player.inventory)
         persisted.gameMode?.let { player.gameMode = it }
         persisted.allowFlight?.let { player.allowFlight = it }
-        if (!player.isDead) {
-            val maxHealth = player.getAttribute(Attribute.MAX_HEALTH)?.value ?: 20.0
-            persisted.health?.let { player.health = minOf(it, maxHealth) }
-        }
-        persisted.foodLevel?.let { player.foodLevel = it }
-        persisted.xpLevel?.let { player.level = it }
-        persisted.xpProgress?.let { player.exp = it }
         persisted.potionEffects?.forEach { effect ->
             val remainingTicks = remainingTicks(effect, persisted.capturedAtMillis)
             if (remainingTicks != 0) {
@@ -106,6 +99,13 @@ class PaperEquipment(
                 )
             }
         }
+        if (!player.isDead) {
+            val maxHealth = player.getAttribute(Attribute.MAX_HEALTH)?.value ?: 20.0
+            persisted.health?.let { player.health = minOf(it, maxHealth) }
+        }
+        persisted.foodLevel?.let { player.foodLevel = it }
+        persisted.xpLevel?.let { player.level = it }
+        persisted.xpProgress?.let { player.exp = it }
         return persisted.returnPosition?.let {
             WorldPosition.new(it.world, it.x, it.y, it.z, it.yaw, it.pitch)
         }
