@@ -98,8 +98,22 @@ sealed class Message(val key: MessageKey, vararg val args: Arg) {
             Str("name", name),
         )
 
-    class ChallengeSent(target: String, arena: String, seconds: Long) : Message(MessageKey.CHALLENGE_SENT, Str("target", target), Str("arena", arena), Str("seconds", "$seconds"))
-    class ChallengeReceived(challenger: String, arena: String, seconds: Long) : Message(MessageKey.CHALLENGE_RECEIVED, Str("challenger", challenger), Str("arena", arena), Str("seconds", "$seconds"))
+    class ChallengeSent(target: String, arena: String, seconds: Long) :
+        Message(
+            MessageKey.CHALLENGE_SENT,
+            Str("target", target),
+            Str("arena", arena),
+            Str("seconds", "$seconds"),
+        )
+
+    class ChallengeReceived(challenger: String, arena: String, seconds: Long) :
+        Message(
+            MessageKey.CHALLENGE_RECEIVED,
+            Str("challenger", challenger),
+            Str("arena", arena),
+            Str("seconds", "$seconds"),
+        )
+
     class ChallengeAcceptedBy(name: String) : Message(MessageKey.CHALLENGE_ACCEPTED_BY, Str("name", name))
     class ChallengeAcceptedOf(name: String) : Message(MessageKey.CHALLENGE_ACCEPTED_OF, Str("name", name))
     class ChallengeDeniedBy(name: String) : Message(MessageKey.CHALLENGE_DENIED_BY, Str("name", name))

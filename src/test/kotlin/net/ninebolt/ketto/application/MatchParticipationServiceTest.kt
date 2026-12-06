@@ -41,7 +41,10 @@ class MatchParticipationServiceTest {
         val p1 = app.players.add("Alice")
         val p2 = app.players.add("Bob")
 
-        assertEquals(JoinOutput.JoinedStarting, app.participation.joinPair(p1.id, p1.name, p2.id, p2.name, arenaId("arena1")))
+        assertEquals(
+            JoinOutput.JoinedStarting,
+            app.participation.joinPair(p1.id, p1.name, p2.id, p2.name, arenaId("arena1")),
+        )
         assertEquals(ArenaState.Kind.COUNTDOWN, app.state())
         assertEquals(arenaId("arena1"), app.sessions.findArenaIdOf(p1.id))
         assertEquals(arenaId("arena1"), app.sessions.findArenaIdOf(p2.id))
@@ -72,8 +75,14 @@ class MatchParticipationServiceTest {
         val p2 = app.players.add("Bob")
         assertEquals(JoinOutput.JoinedWaiting, app.participation.join(p1.id, p1.name, arenaId("a1")))
 
-        assertEquals(JoinOutput.AlreadyJoined, app.participation.joinPair(p1.id, p1.name, p2.id, p2.name, arenaId("a2")))
-        assertEquals(JoinOutput.AlreadyJoined, app.participation.joinPair(p2.id, p2.name, p1.id, p1.name, arenaId("a2")))
+        assertEquals(
+            JoinOutput.AlreadyJoined,
+            app.participation.joinPair(p1.id, p1.name, p2.id, p2.name, arenaId("a2")),
+        )
+        assertEquals(
+            JoinOutput.AlreadyJoined,
+            app.participation.joinPair(p2.id, p2.name, p1.id, p1.name, arenaId("a2")),
+        )
         assertEquals(ArenaState.Kind.WAITING, app.participation.findMatchIn("a2")!!.state.kind)
     }
 
@@ -205,7 +214,10 @@ class MatchParticipationServiceTest {
         app.newArena()
         val p1 = app.players.add("Alice")
         val p2 = app.players.add("Bob")
-        assertEquals(JoinOutput.JoinedStarting, app.participation.joinPair(p1.id, p1.name, p2.id, p2.name, arenaId("arena1")))
+        assertEquals(
+            JoinOutput.JoinedStarting,
+            app.participation.joinPair(p1.id, p1.name, p2.id, p2.name, arenaId("arena1")),
+        )
 
         app.players.disconnect(p1)
         app.players.quittingScope(p1) {

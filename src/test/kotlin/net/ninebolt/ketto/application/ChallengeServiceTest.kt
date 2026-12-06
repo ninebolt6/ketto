@@ -18,7 +18,7 @@ class ChallengeServiceTest {
         app.players.add("Bob")
 
         val output = app.challenges.challenge(alice.id, alice.name, "Bob", "arena1")
-        assertEquals(ChallengeOutput.Sent("Bob", "arena1"), output)
+        assertEquals(ChallengeOutput.Sent("Bob", "arena1", app.challengeTimeoutTicks / 20), output)
         assertEquals(1, app.scheduler.oneShots.size)
         assertTrue(app.scheduler.oneShots.none { it.cancelled })
     }
@@ -30,7 +30,10 @@ class ChallengeServiceTest {
         val alice = app.players.add("Alice")
         app.players.add("Bob")
 
-        assertEquals(ChallengeOutput.Sent("Bob", "arena1"), app.challenges.challenge(alice.id, alice.name, "Bob", null))
+        assertEquals(
+            ChallengeOutput.Sent("Bob", "arena1", app.challengeTimeoutTicks / 20),
+            app.challenges.challenge(alice.id, alice.name, "Bob", null),
+        )
     }
 
     @Test
@@ -64,7 +67,10 @@ class ChallengeServiceTest {
         disabled.newArena(enabled = false)
         val carol = disabled.players.add("Carol")
         disabled.players.add("Dave")
-        assertEquals(ChallengeOutput.ArenaNotEnabled, disabled.challenges.challenge(carol.id, carol.name, "Dave", "arena1"))
+        assertEquals(
+            ChallengeOutput.ArenaNotEnabled,
+            disabled.challenges.challenge(carol.id, carol.name, "Dave", "arena1"),
+        )
 
         app.players.disconnect(bob)
         assertEquals(ChallengeOutput.TargetNotOnline, app.challenges.challenge(alice.id, alice.name, "Bob", "arena1"))
@@ -105,8 +111,14 @@ class ChallengeServiceTest {
         val carol = app.players.add("Carol")
 
         assertIs<ChallengeOutput.Sent>(app.challenges.challenge(alice.id, alice.name, "Bob", "a1"))
-        assertEquals(ChallengeOutput.TargetAlreadyChallenged, app.challenges.challenge(carol.id, carol.name, "Bob", "a2"))
-        assertEquals(ChallengeOutput.ChallengerAlreadyPending, app.challenges.challenge(alice.id, alice.name, "Carol", "a2"))
+        assertEquals(
+            ChallengeOutput.TargetAlreadyChallenged,
+            app.challenges.challenge(carol.id, carol.name, "Bob", "a2"),
+        )
+        assertEquals(
+            ChallengeOutput.ChallengerAlreadyPending,
+            app.challenges.challenge(alice.id, alice.name, "Carol", "a2"),
+        )
     }
 
     @Test
