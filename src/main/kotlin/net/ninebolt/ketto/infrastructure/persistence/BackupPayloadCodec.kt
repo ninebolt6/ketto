@@ -12,6 +12,8 @@ internal object BackupPayloadCodec {
         InventoryPayloadCodec.writeSnapshot(yaml, backup.snapshot)
         backup.gameMode?.let { yaml.set("game-mode", it.name) }
         backup.allowFlight?.let { yaml.set("allow-flight", it) }
+        backup.health?.let { yaml.set("health", it) }
+        backup.foodLevel?.let { yaml.set("food-level", it) }
         return yaml.saveToString()
     }
 
@@ -23,6 +25,8 @@ internal object BackupPayloadCodec {
                 snapshot = InventoryPayloadCodec.readSnapshot(yaml),
                 gameMode = decodeGameMode(yaml.get("game-mode")),
                 allowFlight = decodeAllowFlight(yaml.get("allow-flight")),
+                health = decodeHealth(yaml.get("health")),
+                foodLevel = decodeFoodLevel(yaml.get("food-level")),
             )
         } catch (e: Exception) {
             throw PersistenceException("Could not decode backup payload", e)
@@ -39,5 +43,18 @@ internal object BackupPayloadCodec {
         null -> null
         is Boolean -> value
         else -> throw IllegalArgumentException("Unexpected backup flight permission: $value")
+    }
+
+    private fun decodeHealth(value: Any?): Double? = when (value) {
+        null -> null
+        is Double -> value
+        is Int -> value.toDouble()
+        else -> throw IllegalArgumentException("Unexpected backup health: $value")
+    }
+
+    private fun decodeFoodLevel(value: Any?): Int? = when (value) {
+        null -> null
+        is Int -> value
+        else -> throw IllegalArgumentException("Unexpected backup food level: $value")
     }
 }
