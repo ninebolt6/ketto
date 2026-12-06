@@ -8,6 +8,7 @@ import net.ninebolt.ketto.e2e.fixtures.awaitPosition
 import net.ninebolt.ketto.e2e.fixtures.awaitSign
 import net.ninebolt.ketto.e2e.fixtures.commandExpect
 import net.ninebolt.ketto.e2e.fixtures.waitTicks
+import org.geysermc.mcprotocollib.protocol.data.game.entity.`object`.Direction
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 
@@ -48,6 +49,25 @@ class ChallengeE2ETest {
         duel.joinAndStart()
         duel.aliceDefeatsBob()
         duel.awaitRestored(duel.alice, "minecraft:bread", count = 3)
+    }
+
+    @Test
+    fun `a disconnect before a challenged match starts leaves the survivor free`(server: PaperServer) {
+        val duel = DuelScenario(server)
+
+        duel.alice.commandExpect("ketto challenge Bob e2e", "Challenge sent to Bob in arena e2e")
+        duel.bob.commandExpect("ketto accept", "You accepted Alice's challenge!")
+        server.awaitSign(duel.sign, "Countdown", "Cannot join")
+
+        duel.bob.disconnect()
+
+        server.awaitSign(duel.sign, "Join", "Waiting")
+        val joined = duel.alice.markMessages()
+        duel.alice.useBlock(duel.sign.x, duel.sign.y, duel.sign.z, Direction.SOUTH)
+        duel.alice.awaitMessage(after = joined) { it.contains("Joined arena: e2e") }
+        duel.alice.awaitMessage { it.contains("Waiting for one more player") }
+        duel.alice.commandExpect("ketto leave", "You left the arena")
+        server.awaitSign(duel.sign, "Join", "Waiting")
     }
 
     @Test
