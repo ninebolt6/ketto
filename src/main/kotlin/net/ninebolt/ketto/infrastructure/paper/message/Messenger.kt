@@ -23,13 +23,12 @@ class Messenger private constructor(
     private val warnedMissing = mutableSetOf<String>()
 
     private fun localeOf(sender: CommandSender): String {
-        if (chatLang != null) return chatLang.value
-        val locale = (sender as? Player)?.let { runCatching { it.locale() }.getOrNull() } ?: return serverLang.value
-        val langTag = locale.toString().lowercase(Locale.ROOT)
+        val locale = (sender as? Player)?.let { runCatching { it.locale() }.getOrNull() }
+        val candidates = listOfNotNull(locale?.toString()?.lowercase(Locale.ROOT), locale?.language)
         return when {
-            langTag in bundles -> langTag
-            locale.language in bundles -> locale.language
-            else -> serverLang.value
+            sender !is Player -> serverLang.value
+            chatLang != null -> chatLang.value
+            else -> candidates.firstOrNull { it in bundles } ?: serverLang.value
         }
     }
 

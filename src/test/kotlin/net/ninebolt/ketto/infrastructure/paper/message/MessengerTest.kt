@@ -141,6 +141,18 @@ class MessengerTest {
     }
 
     @Test
+    fun `console always uses the server language even with a fixed player language`() {
+        val messenger = load(language = LanguageSetting.Fixed(LanguageCode.of("ja")))
+        val server = MockBukkit.mock()
+        try {
+            messenger.send(server.consoleSender, Message.MatchJoined("a1"))
+            assertTrue(plain.serialize(server.consoleSender.nextComponentMessage()!!).contains("Joined arena: a1"))
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
     fun `dataFolder lang file overrides bundled value`() {
         File(folder, "messages").mkdirs()
         File(folder, "messages/ja.yaml").writeText(
