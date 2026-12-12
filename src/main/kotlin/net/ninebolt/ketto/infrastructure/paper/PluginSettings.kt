@@ -33,11 +33,10 @@ internal class PluginSettings private constructor(
 
         private fun language(config: FileConfiguration, logger: Logger): LanguageSetting {
             val raw = config.getString("language")?.takeIf { config.isString("language") }
-            warnIfPresent(config, "language", raw != null, "auto", logger)
-            return when {
-                raw == null || raw.equals("auto", ignoreCase = true) -> LanguageSetting.Auto
-                else -> LanguageSetting.Fixed(LanguageCode.of(raw))
-            }
+            val fixed = raw?.takeUnless { it.equals("auto", ignoreCase = true) }?.let(LanguageCode::parse)
+            val valid = raw != null && (fixed != null || raw.equals("auto", ignoreCase = true))
+            warnIfPresent(config, "language", valid, "auto", logger)
+            return fixed?.let(LanguageSetting::Fixed) ?: LanguageSetting.Auto
         }
 
         private fun warnIfPresent(
