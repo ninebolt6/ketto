@@ -1,5 +1,6 @@
 package net.ninebolt.ketto.infrastructure.paper.message
 
+import net.ninebolt.ketto.infrastructure.paper.LanguageCode
 import org.bukkit.configuration.file.YamlConfiguration
 import java.io.File
 import java.util.Locale
@@ -26,7 +27,7 @@ internal object LanguageFiles {
         }
     }
 
-    fun loadBundles(messagesDir: File, fallbackLang: String, logger: Logger): Map<String, Map<String, String>> {
+    fun loadBundles(messagesDir: File, fallbackLang: LanguageCode, logger: Logger): Map<String, Map<String, String>> {
         val bundled = BUNDLED_LANGS.mapNotNull { lang ->
             bundledYaml(lang)?.let { lang to flatten(it) }
         }.toMap()
@@ -38,8 +39,8 @@ internal object LanguageFiles {
             }.orEmpty()
         val bundles = (bundled.keys + overrides.keys)
             .associateWith { bundled[it].orEmpty() + overrides[it].orEmpty() }
-        bundles[fallbackLang]?.keys.orEmpty().forEach { key ->
-            bundles.filterKeys { it != fallbackLang }
+        bundles[fallbackLang.value]?.keys.orEmpty().forEach { key ->
+            bundles.filterKeys { it != fallbackLang.value }
                 .filterValues { key !in it }
                 .keys.forEach { lang ->
                     logger.warning("language '$lang' is missing key '$key' (falls back to '$fallbackLang')")

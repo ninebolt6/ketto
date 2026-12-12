@@ -4,6 +4,7 @@ import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.minimessage.MiniMessage
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver
+import net.ninebolt.ketto.infrastructure.paper.LanguageCode
 import net.ninebolt.ketto.infrastructure.paper.LanguageSetting
 import org.bukkit.Server
 import org.bukkit.command.CommandSender
@@ -14,28 +15,28 @@ import java.util.logging.Logger
 
 class Messenger private constructor(
     private val bundles: Map<String, Map<String, String>>,
-    private val fallbackLang: String,
-    private val chatLang: String?,
+    private val fallbackLang: LanguageCode,
+    private val chatLang: LanguageCode?,
     private val logger: Logger,
 ) {
     private val mini = MiniMessage.miniMessage()
     private val warnedMissing = mutableSetOf<String>()
 
-    private val serverLang = chatLang ?: fallbackLang
+    private val serverLang = (chatLang ?: fallbackLang).value
 
     private fun localeOf(sender: CommandSender): String {
-        if (chatLang != null) return chatLang
-        val locale = (sender as? Player)?.let { runCatching { it.locale() }.getOrNull() } ?: return fallbackLang
+        if (chatLang != null) return chatLang.value
+        val locale = (sender as? Player)?.let { runCatching { it.locale() }.getOrNull() } ?: return fallbackLang.value
         val langTag = locale.toString().lowercase(Locale.ROOT)
         return when {
             langTag in bundles -> langTag
             locale.language in bundles -> locale.language
-            else -> fallbackLang
+            else -> fallbackLang.value
         }
     }
 
     private fun template(lang: String, key: String): String = bundles[lang]?.get(key)
-        ?: bundles[fallbackLang]?.get(key)
+        ?: bundles[fallbackLang.value]?.get(key)
         ?: run {
             if (warnedMissing.add("$lang:$key")) {
                 logger.warning("Missing message key '$key' for lang '$lang'")
@@ -66,7 +67,7 @@ class Messenger private constructor(
     companion object {
         fun load(
             messagesDir: File,
-            fallbackLang: String,
+            fallbackLang: LanguageCode,
             language: LanguageSetting,
             logger: Logger,
         ): Messenger = Messenger(

@@ -20,7 +20,7 @@ class PluginSettingsTest {
     fun `missing keys fall back to defaults without warnings`() {
         val settings = settings("")
         assertEquals(3, settings.requiredWins)
-        assertEquals("en", settings.defaultLanguage)
+        assertEquals(LanguageCode.of("en"), settings.defaultLanguage)
         assertEquals(LanguageSetting.Auto, settings.language)
         assertTrue(logger.warnings.isEmpty())
     }
@@ -35,8 +35,8 @@ class PluginSettingsTest {
             """.trimIndent(),
         )
         assertEquals(5, settings.requiredWins)
-        assertEquals("ja", settings.defaultLanguage)
-        assertEquals(LanguageSetting.Fixed("ja"), settings.language)
+        assertEquals(LanguageCode.of("ja"), settings.defaultLanguage)
+        assertEquals(LanguageSetting.Fixed(LanguageCode.of("ja")), settings.language)
         assertTrue(logger.warnings.isEmpty())
     }
 
@@ -55,7 +55,7 @@ class PluginSettingsTest {
             """.trimIndent(),
         )
         assertEquals(3, settings.requiredWins)
-        assertEquals("en", settings.defaultLanguage)
+        assertEquals(LanguageCode.of("en"), settings.defaultLanguage)
         assertEquals(LanguageSetting.Auto, settings.language)
         assertEquals(3, logger.warnings.size)
     }

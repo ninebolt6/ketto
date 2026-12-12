@@ -25,6 +25,7 @@ import net.ninebolt.ketto.infrastructure.paper.ArenaGuardListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaMatchListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaSignListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaTeleportListener
+import net.ninebolt.ketto.infrastructure.paper.LanguageCode
 import net.ninebolt.ketto.infrastructure.paper.LanguageSetting
 import net.ninebolt.ketto.infrastructure.paper.PaperEquipment
 import net.ninebolt.ketto.infrastructure.paper.PaperInventorySnapshot
@@ -109,7 +110,12 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
         every { server.scoreboardManager } returns scoreboardManager
     }
 
-    val messenger = Messenger.load(File(folder, "messages"), "en", LanguageSetting.Auto, Logger.getLogger("ketto-test"))
+    val messenger = Messenger.load(
+        File(folder, "messages"),
+        LanguageCode.of("en"),
+        LanguageSetting.Auto,
+        Logger.getLogger("ketto-test"),
+    )
     val logger = plugin.logger
     val lookup = PaperPlayerLookup(server)
     val playerPort = PaperPlayers(lookup, server, plugin, logger)
