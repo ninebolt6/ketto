@@ -72,7 +72,7 @@ class Messenger private constructor(
             logger: Logger,
         ): Messenger {
             val bundles = LanguageFiles.loadBundles(messagesDir)
-            LanguageFiles.warnIncomplete(bundles, fallbackLang, logger)
+            warnIncomplete(bundles, fallbackLang, logger)
             return Messenger(
                 bundles,
                 fallbackLang,
@@ -82,6 +82,20 @@ class Messenger private constructor(
                 },
                 logger,
             )
+        }
+
+        private fun warnIncomplete(
+            bundles: Map<String, Map<String, String>>,
+            fallbackLang: LanguageCode,
+            logger: Logger,
+        ) {
+            bundles[fallbackLang.value]?.keys.orEmpty().forEach { key ->
+                bundles.filterKeys { it != fallbackLang.value }
+                    .filterValues { key !in it }
+                    .keys.forEach { lang ->
+                        logger.warning("language '$lang' is missing key '$key' (falls back to '$fallbackLang')")
+                    }
+            }
         }
     }
 }

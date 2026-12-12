@@ -1,6 +1,5 @@
 package net.ninebolt.ketto.infrastructure.paper.message
 
-import net.ninebolt.ketto.infrastructure.paper.LanguageCode
 import org.bukkit.configuration.file.YamlConfiguration
 import java.io.File
 import java.util.Locale
@@ -39,16 +38,6 @@ internal object LanguageFiles {
             }.orEmpty()
         return (bundled.keys + overrides.keys)
             .associateWith { bundled[it].orEmpty() + overrides[it].orEmpty() }
-    }
-
-    fun warnIncomplete(bundles: Map<String, Map<String, String>>, fallbackLang: LanguageCode, logger: Logger) {
-        bundles[fallbackLang.value]?.keys.orEmpty().forEach { key ->
-            bundles.filterKeys { it != fallbackLang.value }
-                .filterValues { key !in it }
-                .keys.forEach { lang ->
-                    logger.warning("language '$lang' is missing key '$key' (falls back to '$fallbackLang')")
-                }
-        }
     }
 
     fun backfill(file: File, bundled: YamlConfiguration): Int {
