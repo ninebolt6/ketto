@@ -15,28 +15,26 @@ import java.util.logging.Logger
 
 class Messenger private constructor(
     private val bundles: Map<String, Map<String, String>>,
-    private val fallbackLang: LanguageCode,
+    private val serverLang: LanguageCode,
     private val chatLang: LanguageCode?,
     private val logger: Logger,
 ) {
     private val mini = MiniMessage.miniMessage()
     private val warnedMissing = mutableSetOf<String>()
 
-    private val serverLang = (chatLang ?: fallbackLang).value
-
     private fun localeOf(sender: CommandSender): String {
         if (chatLang != null) return chatLang.value
-        val locale = (sender as? Player)?.let { runCatching { it.locale() }.getOrNull() } ?: return fallbackLang.value
+        val locale = (sender as? Player)?.let { runCatching { it.locale() }.getOrNull() } ?: return serverLang.value
         val langTag = locale.toString().lowercase(Locale.ROOT)
         return when {
             langTag in bundles -> langTag
             locale.language in bundles -> locale.language
-            else -> fallbackLang.value
+            else -> serverLang.value
         }
     }
 
     private fun template(lang: String, key: String): String = bundles[lang]?.get(key)
-        ?: bundles[fallbackLang.value]?.get(key)
+        ?: bundles[serverLang.value]?.get(key)
         ?: run {
             if (warnedMissing.add("$lang:$key")) {
                 logger.warning("Missing message key '$key' for lang '$lang'")
@@ -44,7 +42,7 @@ class Messenger private constructor(
             key
         }
 
-    fun render(message: Message, lang: String = serverLang): Component = mini.deserialize(
+    fun render(message: Message, lang: String = serverLang.value): Component = mini.deserialize(
         template(lang, message.key.name),
         *message.args.map { arg ->
             when (arg) {
@@ -67,18 +65,18 @@ class Messenger private constructor(
     companion object {
         fun load(
             messagesDir: File,
-            fallbackLang: LanguageCode,
-            language: LanguageSetting,
+            serverLang: LanguageCode,
+            playerLanguage: LanguageSetting,
             logger: Logger,
         ): Messenger {
             val bundles = LanguageFiles.loadBundles(messagesDir)
-            warnIncomplete(bundles, fallbackLang, logger)
+            warnIncomplete(bundles, serverLang, logger)
             return Messenger(
                 bundles,
-                fallbackLang,
-                when (language) {
+                serverLang,
+                when (playerLanguage) {
                     LanguageSetting.Auto -> null
-                    is LanguageSetting.Fixed -> language.code
+                    is LanguageSetting.Fixed -> playerLanguage.code
                 },
                 logger,
             )
@@ -86,14 +84,14 @@ class Messenger private constructor(
 
         private fun warnIncomplete(
             bundles: Map<String, Map<String, String>>,
-            fallbackLang: LanguageCode,
+            serverLang: LanguageCode,
             logger: Logger,
         ) {
-            bundles[fallbackLang.value]?.keys.orEmpty().forEach { key ->
-                bundles.filterKeys { it != fallbackLang.value }
+            bundles[serverLang.value]?.keys.orEmpty().forEach { key ->
+                bundles.filterKeys { it != serverLang.value }
                     .filterValues { key !in it }
                     .keys.forEach { lang ->
-                        logger.warning("language '$lang' is missing key '$key' (falls back to '$fallbackLang')")
+                        logger.warning("language '$lang' is missing key '$key' (falls back to '$serverLang')")
                     }
             }
         }

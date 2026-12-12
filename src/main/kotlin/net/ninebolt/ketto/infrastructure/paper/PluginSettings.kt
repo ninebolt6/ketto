@@ -5,17 +5,17 @@ import java.util.logging.Logger
 
 internal class PluginSettings private constructor(
     val requiredWins: Int,
-    val fallbackLanguage: LanguageCode,
-    val language: LanguageSetting,
+    val serverLanguage: LanguageCode,
+    val playerLanguage: LanguageSetting,
 ) {
     companion object {
         private const val DEFAULT_REQUIRED_WINS = 3
-        private val DEFAULT_FALLBACK_LANGUAGE = LanguageCode.of("en")
+        private val DEFAULT_SERVER_LANGUAGE = LanguageCode.of("en")
 
         fun load(config: FileConfiguration, logger: Logger): PluginSettings = PluginSettings(
             requiredWins = positiveInt(config, "required-wins", DEFAULT_REQUIRED_WINS, logger),
-            fallbackLanguage = code(config, "fallback-language", DEFAULT_FALLBACK_LANGUAGE, logger),
-            language = language(config, logger),
+            serverLanguage = code(config, "server-language", DEFAULT_SERVER_LANGUAGE, logger),
+            playerLanguage = playerLanguage(config, logger),
         )
 
         private fun positiveInt(config: FileConfiguration, key: String, fallback: Int, logger: Logger): Int {
@@ -31,11 +31,11 @@ internal class PluginSettings private constructor(
             return parsed ?: fallback
         }
 
-        private fun language(config: FileConfiguration, logger: Logger): LanguageSetting {
-            val raw = config.getString("language")?.takeIf { config.isString("language") }
+        private fun playerLanguage(config: FileConfiguration, logger: Logger): LanguageSetting {
+            val raw = config.getString("player-language")?.takeIf { config.isString("player-language") }
             val fixed = raw?.takeUnless { it.equals("auto", ignoreCase = true) }?.let(LanguageCode::parse)
             val valid = raw != null && (fixed != null || raw.equals("auto", ignoreCase = true))
-            warnIfPresent(config, "language", valid, "auto", logger)
+            warnIfPresent(config, "player-language", valid, "auto", logger)
             return fixed?.let(LanguageSetting::Fixed) ?: LanguageSetting.Auto
         }
 

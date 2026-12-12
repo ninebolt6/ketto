@@ -30,10 +30,10 @@ class MessengerTest {
     private val plain = PlainTextComponentSerializer.plainText()
 
     private fun load(
-        fallbackLang: LanguageCode = LanguageCode.of("en"),
+        serverLang: LanguageCode = LanguageCode.of("en"),
         language: LanguageSetting = LanguageSetting.Auto,
         logger: Logger = this.logger,
-    ) = Messenger.load(File(folder, "messages"), fallbackLang, language, logger)
+    ) = Messenger.load(File(folder, "messages"), serverLang, language, logger)
 
     private fun bundledKeys(lang: String): Set<String> {
         val config = javaClass.getResourceAsStream("/messages/$lang.yaml")!!

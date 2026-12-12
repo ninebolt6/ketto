@@ -20,8 +20,8 @@ class PluginSettingsTest {
     fun `missing keys fall back to defaults without warnings`() {
         val settings = settings("")
         assertEquals(3, settings.requiredWins)
-        assertEquals(LanguageCode.of("en"), settings.fallbackLanguage)
-        assertEquals(LanguageSetting.Auto, settings.language)
+        assertEquals(LanguageCode.of("en"), settings.serverLanguage)
+        assertEquals(LanguageSetting.Auto, settings.playerLanguage)
         assertTrue(logger.warnings.isEmpty())
     }
 
@@ -29,26 +29,26 @@ class PluginSettingsTest {
     fun `valid values parse into typed settings`() {
         val settings = settings(
             """
-            language: JA
-            fallback-language: ja
+            player-language: JA
+            server-language: ja
             required-wins: 5
             """.trimIndent(),
         )
         assertEquals(5, settings.requiredWins)
-        assertEquals(LanguageCode.of("ja"), settings.fallbackLanguage)
-        assertEquals(LanguageSetting.Fixed(LanguageCode.of("ja")), settings.language)
+        assertEquals(LanguageCode.of("ja"), settings.serverLanguage)
+        assertEquals(LanguageSetting.Fixed(LanguageCode.of("ja")), settings.playerLanguage)
         assertTrue(logger.warnings.isEmpty())
     }
 
     @Test
     fun `auto language is case insensitive`() {
-        assertEquals(LanguageSetting.Auto, settings("language: AUTO").language)
+        assertEquals(LanguageSetting.Auto, settings("player-language: AUTO").playerLanguage)
     }
 
     @Test
     fun `invalid language codes fall back to auto with a warning`() {
-        val settings = settings("language: 'j a'\n")
-        assertEquals(LanguageSetting.Auto, settings.language)
+        val settings = settings("player-language: 'j a'\n")
+        assertEquals(LanguageSetting.Auto, settings.playerLanguage)
         assertEquals(1, logger.warnings.size)
     }
 
@@ -56,14 +56,14 @@ class PluginSettingsTest {
     fun `wrong scalar types fall back to defaults with a warning`() {
         val settings = settings(
             """
-            language: 7
-            fallback-language: 12
+            player-language: 7
+            server-language: 12
             required-wins: lots
             """.trimIndent(),
         )
         assertEquals(3, settings.requiredWins)
-        assertEquals(LanguageCode.of("en"), settings.fallbackLanguage)
-        assertEquals(LanguageSetting.Auto, settings.language)
+        assertEquals(LanguageCode.of("en"), settings.serverLanguage)
+        assertEquals(LanguageSetting.Auto, settings.playerLanguage)
         assertEquals(3, logger.warnings.size)
     }
 
