@@ -352,7 +352,7 @@ class MessengerTest {
 
     @Test
     fun `loadBundles without a messages directory returns only the bundled languages`() {
-        val bundles = LanguageFiles.loadBundles(File(folder, "absent"), LanguageCode.of("en"), logger)
+        val bundles = LanguageFiles.loadBundles(File(folder, "absent"))
         assertEquals(setOf("en", "ja"), bundles.keys)
         assertTrue(bundles.getValue("en").containsKey(MessageKey.MATCH_JOINED.name))
     }
@@ -368,7 +368,7 @@ class MessengerTest {
               child: "v"
             """.trimIndent(),
         )
-        val bundles = LanguageFiles.loadBundles(File(folder, "messages"), LanguageCode.of("en"), logger)
+        val bundles = LanguageFiles.loadBundles(File(folder, "messages"))
         assertEquals("<green>Beigetreten: <name>", bundles["de"]?.get("MATCH_JOINED"))
         assertFalse("EMPTY_KEY" in bundles.getValue("de"))
         assertFalse("section" in bundles.getValue("de"))

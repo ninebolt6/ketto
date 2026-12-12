@@ -70,14 +70,18 @@ class Messenger private constructor(
             fallbackLang: LanguageCode,
             language: LanguageSetting,
             logger: Logger,
-        ): Messenger = Messenger(
-            LanguageFiles.loadBundles(messagesDir, fallbackLang, logger),
-            fallbackLang,
-            when (language) {
-                LanguageSetting.Auto -> null
-                is LanguageSetting.Fixed -> language.code
-            },
-            logger,
-        )
+        ): Messenger {
+            val bundles = LanguageFiles.loadBundles(messagesDir)
+            LanguageFiles.warnIncomplete(bundles, fallbackLang, logger)
+            return Messenger(
+                bundles,
+                fallbackLang,
+                when (language) {
+                    LanguageSetting.Auto -> null
+                    is LanguageSetting.Fixed -> language.code
+                },
+                logger,
+            )
+        }
     }
 }
