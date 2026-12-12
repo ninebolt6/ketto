@@ -4,6 +4,8 @@ import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.minimessage.MiniMessage
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import net.ninebolt.ketto.domain.ArenaState
+import net.ninebolt.ketto.infrastructure.paper.LanguageCode
+import net.ninebolt.ketto.infrastructure.paper.LanguageSetting
 import net.ninebolt.ketto.infrastructure.paper.fixtures.RecordingLogger
 import org.bukkit.configuration.file.YamlConfiguration
 import org.junit.jupiter.api.Test
@@ -28,10 +30,10 @@ class MessengerTest {
     private val plain = PlainTextComponentSerializer.plainText()
 
     private fun load(
-        fallbackLang: String = "en",
-        language: String = "auto",
+        serverLang: LanguageCode = LanguageCode.of("en"),
+        language: LanguageSetting = LanguageSetting.Auto,
         logger: Logger = this.logger,
-    ) = Messenger.load(File(folder, "messages"), fallbackLang, language, logger)
+    ) = Messenger.load(File(folder, "messages"), serverLang, language, logger)
 
     private fun bundledKeys(lang: String): Set<String> {
         val config = javaClass.getResourceAsStream("/messages/$lang.yaml")!!
@@ -127,12 +129,24 @@ class MessengerTest {
 
     @Test
     fun `fixed language overrides player locale`() {
-        val messenger = load(language = "en")
+        val messenger = load(language = LanguageSetting.Fixed(LanguageCode.of("en")))
         val server = MockBukkit.mock()
         try {
             val ja = server.addPlayer("Ja").also { it.setLocale(Locale.JAPAN) }
             messenger.send(ja, Message.MatchJoined("a1"))
             assertTrue(plain.serialize(ja.nextComponentMessage()!!).contains("Joined arena: a1"))
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
+    fun `console always uses the server language even with a fixed player language`() {
+        val messenger = load(language = LanguageSetting.Fixed(LanguageCode.of("ja")))
+        val server = MockBukkit.mock()
+        try {
+            messenger.send(server.consoleSender, Message.MatchJoined("a1"))
+            assertTrue(plain.serialize(server.consoleSender.nextComponentMessage()!!).contains("Joined arena: a1"))
         } finally {
             MockBukkit.unmock()
         }
@@ -245,7 +259,7 @@ class MessengerTest {
     @Test
     fun `unbundled fallback language renders the key name and warns once`() {
         val recording = RecordingLogger()
-        val messenger = Messenger.load(File(folder, "messages"), "fr", "auto", recording)
+        val messenger = Messenger.load(File(folder, "messages"), LanguageCode.of("fr"), LanguageSetting.Auto, recording)
         assertEquals("MATCH_GAME_START", plain.serialize(messenger.render(Message.MatchGameStart, "fr")))
         messenger.render(Message.MatchGameStart, "fr")
         assertEquals(1, recording.warnings.count { it.contains("Missing message key") })
@@ -350,7 +364,7 @@ class MessengerTest {
 
     @Test
     fun `loadBundles without a messages directory returns only the bundled languages`() {
-        val bundles = LanguageFiles.loadBundles(File(folder, "absent"), "en", logger)
+        val bundles = LanguageFiles.loadBundles(File(folder, "absent"))
         assertEquals(setOf("en", "ja"), bundles.keys)
         assertTrue(bundles.getValue("en").containsKey(MessageKey.MATCH_JOINED.name))
     }
@@ -366,7 +380,7 @@ class MessengerTest {
               child: "v"
             """.trimIndent(),
         )
-        val bundles = LanguageFiles.loadBundles(File(folder, "messages"), "en", logger)
+        val bundles = LanguageFiles.loadBundles(File(folder, "messages"))
         assertEquals("<green>Beigetreten: <name>", bundles["de"]?.get("MATCH_JOINED"))
         assertFalse("EMPTY_KEY" in bundles.getValue("de"))
         assertFalse("section" in bundles.getValue("de"))

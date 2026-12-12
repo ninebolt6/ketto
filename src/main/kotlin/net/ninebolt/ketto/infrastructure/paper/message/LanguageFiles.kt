@@ -26,7 +26,7 @@ internal object LanguageFiles {
         }
     }
 
-    fun loadBundles(messagesDir: File, fallbackLang: String, logger: Logger): Map<String, Map<String, String>> {
+    fun loadBundles(messagesDir: File): Map<String, Map<String, String>> {
         val bundled = BUNDLED_LANGS.mapNotNull { lang ->
             bundledYaml(lang)?.let { lang to flatten(it) }
         }.toMap()
@@ -36,16 +36,8 @@ internal object LanguageFiles {
                 val selected = files.firstOrNull { it.extension == "yaml" } ?: files.first()
                 flatten(YamlConfiguration.loadConfiguration(selected))
             }.orEmpty()
-        val bundles = (bundled.keys + overrides.keys)
+        return (bundled.keys + overrides.keys)
             .associateWith { bundled[it].orEmpty() + overrides[it].orEmpty() }
-        bundles[fallbackLang]?.keys.orEmpty().forEach { key ->
-            bundles.filterKeys { it != fallbackLang }
-                .filterValues { key !in it }
-                .keys.forEach { lang ->
-                    logger.warning("language '$lang' is missing key '$key' (falls back to '$fallbackLang')")
-                }
-        }
-        return bundles
     }
 
     fun backfill(file: File, bundled: YamlConfiguration): Int {

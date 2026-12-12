@@ -5,18 +5,50 @@ import java.util.logging.Logger
 
 internal class PluginSettings private constructor(
     val requiredWins: Int,
-    val defaultLanguage: String,
-    val language: String,
+    val serverLanguage: LanguageCode,
+    val playerLanguage: LanguageSetting,
 ) {
     companion object {
-        fun load(config: FileConfiguration, logger: Logger): PluginSettings {
-            val wins = config.getInt("required-wins", 3)
-            if (wins < 1) logger.warning("required-wins must be >= 1 (was $wins); using 1")
-            return PluginSettings(
-                requiredWins = wins.coerceAtLeast(1),
-                defaultLanguage = config.getString("default-language") ?: "en",
-                language = config.getString("language") ?: "auto",
-            )
+        private const val DEFAULT_REQUIRED_WINS = 3
+        private val DEFAULT_SERVER_LANGUAGE = LanguageCode.of("en")
+
+        fun load(config: FileConfiguration, logger: Logger): PluginSettings = PluginSettings(
+            requiredWins = positiveInt(config, "required-wins", DEFAULT_REQUIRED_WINS, logger),
+            serverLanguage = serverLanguage(config, logger),
+            playerLanguage = playerLanguage(config, logger),
+        )
+
+        private fun positiveInt(config: FileConfiguration, key: String, fallback: Int, logger: Logger): Int {
+            val valid = config.isInt(key) && config.getInt(key) >= 1
+            warnIfPresent(config, key, valid, fallback, logger)
+            return if (valid) config.getInt(key) else fallback
+        }
+
+        private fun serverLanguage(config: FileConfiguration, logger: Logger): LanguageCode {
+            val raw = config.getString("server-language")?.takeIf { config.isString("server-language") }
+            val parsed = raw?.let(LanguageCode::parse)?.takeUnless { it.value == "auto" }
+            warnIfPresent(config, "server-language", parsed != null, DEFAULT_SERVER_LANGUAGE.value, logger)
+            return parsed ?: DEFAULT_SERVER_LANGUAGE
+        }
+
+        private fun playerLanguage(config: FileConfiguration, logger: Logger): LanguageSetting {
+            val raw = config.getString("player-language")?.takeIf { config.isString("player-language") }
+            val fixed = raw?.takeUnless { it.equals("auto", ignoreCase = true) }?.let(LanguageCode::parse)
+            val valid = raw != null && (fixed != null || raw.equals("auto", ignoreCase = true))
+            warnIfPresent(config, "player-language", valid, "auto", logger)
+            return fixed?.let(LanguageSetting::Fixed) ?: LanguageSetting.Auto
+        }
+
+        private fun warnIfPresent(
+            config: FileConfiguration,
+            key: String,
+            valid: Boolean,
+            fallback: Any,
+            logger: Logger,
+        ) {
+            if (!valid && config.contains(key)) {
+                logger.warning("Invalid '$key' in config.yml; using $fallback")
+            }
         }
     }
 }
