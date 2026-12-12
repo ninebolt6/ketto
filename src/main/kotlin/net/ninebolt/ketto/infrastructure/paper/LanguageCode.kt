@@ -2,9 +2,8 @@ package net.ninebolt.ketto.infrastructure.paper
 
 import java.util.Locale
 
-class LanguageCode private constructor(val value: String) {
-    override fun equals(other: Any?): Boolean = other is LanguageCode && other.value == value
-    override fun hashCode(): Int = value.hashCode()
+@JvmInline
+value class LanguageCode private constructor(val value: String) {
     override fun toString(): String = value
 
     companion object {
