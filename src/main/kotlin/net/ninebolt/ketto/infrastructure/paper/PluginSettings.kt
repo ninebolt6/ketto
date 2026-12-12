@@ -14,7 +14,7 @@ internal class PluginSettings private constructor(
 
         fun load(config: FileConfiguration, logger: Logger): PluginSettings = PluginSettings(
             requiredWins = positiveInt(config, "required-wins", DEFAULT_REQUIRED_WINS, logger),
-            serverLanguage = code(config, "server-language", DEFAULT_SERVER_LANGUAGE, logger),
+            serverLanguage = serverLanguage(config, logger),
             playerLanguage = playerLanguage(config, logger),
         )
 
@@ -24,11 +24,11 @@ internal class PluginSettings private constructor(
             return if (valid) config.getInt(key) else fallback
         }
 
-        private fun code(config: FileConfiguration, key: String, fallback: LanguageCode, logger: Logger): LanguageCode {
-            val raw = config.getString(key)?.takeIf { config.isString(key) }
-            val parsed = raw?.let(LanguageCode::parse)
-            warnIfPresent(config, key, parsed != null, fallback.value, logger)
-            return parsed ?: fallback
+        private fun serverLanguage(config: FileConfiguration, logger: Logger): LanguageCode {
+            val raw = config.getString("server-language")?.takeIf { config.isString("server-language") }
+            val parsed = raw?.let(LanguageCode::parse)?.takeUnless { it.value == "auto" }
+            warnIfPresent(config, "server-language", parsed != null, DEFAULT_SERVER_LANGUAGE.value, logger)
+            return parsed ?: DEFAULT_SERVER_LANGUAGE
         }
 
         private fun playerLanguage(config: FileConfiguration, logger: Logger): LanguageSetting {

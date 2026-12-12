@@ -53,6 +53,13 @@ class PluginSettingsTest {
     }
 
     @Test
+    fun `auto server language is rejected with a warning`() {
+        val settings = settings("server-language: AUTO\n")
+        assertEquals(LanguageCode.of("en"), settings.serverLanguage)
+        assertEquals(1, logger.warnings.size)
+    }
+
+    @Test
     fun `wrong scalar types fall back to defaults with a warning`() {
         val settings = settings(
             """
