@@ -74,11 +74,13 @@ Arena names containing spaces can be used by quoting them, e.g. `/ketto arena "m
 player-language: auto
 server-language: en
 required-wins: 3
+challenge-timeout-seconds: 60
 ```
 
 - `player-language`: `auto` renders chat in each player's client locale; a language code such as `ja` or `en` fixes it server-wide
 - `server-language`: language of shared surfaces (signs, scoreboard, console) and the fallback when a player's locale has no translation or a key is missing
 - `required-wins`: rounds needed to win a match
+- `challenge-timeout-seconds`: seconds before an unanswered `/ketto challenge` expires
 
 Additional languages can be added as `messages/<lang>.yaml`. The bundled language files are copied there on first startup and then treated as local customizations; plugin updates only append new keys. To pick up corrected bundled wording, merge that key manually or remove the file after backing up any custom edits, then restart the server.
 
