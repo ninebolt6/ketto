@@ -20,7 +20,7 @@ class PluginSettingsTest {
     fun `missing keys fall back to defaults without warnings`() {
         val settings = settings("")
         assertEquals(3, settings.requiredWins)
-        assertEquals(LanguageCode.of("en"), settings.defaultLanguage)
+        assertEquals(LanguageCode.of("en"), settings.fallbackLanguage)
         assertEquals(LanguageSetting.Auto, settings.language)
         assertTrue(logger.warnings.isEmpty())
     }
@@ -30,12 +30,12 @@ class PluginSettingsTest {
         val settings = settings(
             """
             language: JA
-            default-language: ja
+            fallback-language: ja
             required-wins: 5
             """.trimIndent(),
         )
         assertEquals(5, settings.requiredWins)
-        assertEquals(LanguageCode.of("ja"), settings.defaultLanguage)
+        assertEquals(LanguageCode.of("ja"), settings.fallbackLanguage)
         assertEquals(LanguageSetting.Fixed(LanguageCode.of("ja")), settings.language)
         assertTrue(logger.warnings.isEmpty())
     }
@@ -57,12 +57,12 @@ class PluginSettingsTest {
         val settings = settings(
             """
             language: 7
-            default-language: 12
+            fallback-language: 12
             required-wins: lots
             """.trimIndent(),
         )
         assertEquals(3, settings.requiredWins)
-        assertEquals(LanguageCode.of("en"), settings.defaultLanguage)
+        assertEquals(LanguageCode.of("en"), settings.fallbackLanguage)
         assertEquals(LanguageSetting.Auto, settings.language)
         assertEquals(3, logger.warnings.size)
     }

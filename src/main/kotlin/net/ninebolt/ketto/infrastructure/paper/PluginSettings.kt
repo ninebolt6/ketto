@@ -5,16 +5,16 @@ import java.util.logging.Logger
 
 internal class PluginSettings private constructor(
     val requiredWins: Int,
-    val defaultLanguage: LanguageCode,
+    val fallbackLanguage: LanguageCode,
     val language: LanguageSetting,
 ) {
     companion object {
         private const val DEFAULT_REQUIRED_WINS = 3
-        private val DEFAULT_LANGUAGE = LanguageCode.of("en")
+        private val DEFAULT_FALLBACK_LANGUAGE = LanguageCode.of("en")
 
         fun load(config: FileConfiguration, logger: Logger): PluginSettings = PluginSettings(
             requiredWins = positiveInt(config, "required-wins", DEFAULT_REQUIRED_WINS, logger),
-            defaultLanguage = code(config, "default-language", DEFAULT_LANGUAGE, logger),
+            fallbackLanguage = code(config, "fallback-language", DEFAULT_FALLBACK_LANGUAGE, logger),
             language = language(config, logger),
         )
 

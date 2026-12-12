@@ -45,7 +45,7 @@ open class KettoPlugin : JavaPlugin() {
         LanguageFiles.syncBundled(dataFolder, logger) { saveResource(it, false) }
         val messenger = Messenger.load(
             messagesDir = LanguageFiles.dir(dataFolder),
-            fallbackLang = settings.defaultLanguage,
+            fallbackLang = settings.fallbackLanguage,
             language = settings.language,
             logger = logger,
         )

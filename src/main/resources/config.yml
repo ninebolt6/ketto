@@ -1,3 +1,3 @@
 language: auto
-default-language: en
+fallback-language: en
 required-wins: 3
