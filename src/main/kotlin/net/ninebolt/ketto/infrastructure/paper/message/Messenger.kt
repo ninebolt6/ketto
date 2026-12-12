@@ -4,6 +4,7 @@ import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.minimessage.MiniMessage
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver
+import net.ninebolt.ketto.infrastructure.paper.LanguageSetting
 import org.bukkit.Server
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
@@ -63,10 +64,18 @@ class Messenger private constructor(
     }
 
     companion object {
-        fun load(messagesDir: File, fallbackLang: String, language: String, logger: Logger): Messenger = Messenger(
+        fun load(
+            messagesDir: File,
+            fallbackLang: String,
+            language: LanguageSetting,
+            logger: Logger,
+        ): Messenger = Messenger(
             LanguageFiles.loadBundles(messagesDir, fallbackLang, logger),
             fallbackLang,
-            if (language.equals("auto", ignoreCase = true)) null else language,
+            when (language) {
+                LanguageSetting.Auto -> null
+                is LanguageSetting.Fixed -> language.code
+            },
             logger,
         )
     }

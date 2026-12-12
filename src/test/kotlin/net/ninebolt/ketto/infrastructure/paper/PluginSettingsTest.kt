@@ -10,37 +10,60 @@ class PluginSettingsTest {
 
     private val logger = RecordingLogger()
 
-    private fun load(yaml: String = ""): PluginSettings = PluginSettings.load(
-        YamlConfiguration().apply { loadFromString(yaml) },
-        logger,
-    )
-
-    @Test
-    fun `defaults apply when keys are absent`() {
-        val settings = load()
-        assertEquals(3, settings.requiredWins)
-        assertEquals("en", settings.defaultLanguage)
-        assertEquals("auto", settings.language)
+    private fun settings(yaml: String): PluginSettings {
+        val config = YamlConfiguration()
+        config.loadFromString(yaml)
+        return PluginSettings.load(config, logger)
     }
 
     @Test
-    fun `configured values are read`() {
-        val settings = load(
+    fun `missing keys fall back to defaults without warnings`() {
+        val settings = settings("")
+        assertEquals(3, settings.requiredWins)
+        assertEquals("en", settings.defaultLanguage)
+        assertEquals(LanguageSetting.Auto, settings.language)
+        assertTrue(logger.warnings.isEmpty())
+    }
+
+    @Test
+    fun `valid values parse into typed settings`() {
+        val settings = settings(
             """
-            language: de
+            language: JA
             default-language: ja
             required-wins: 5
             """.trimIndent(),
         )
         assertEquals(5, settings.requiredWins)
         assertEquals("ja", settings.defaultLanguage)
-        assertEquals("de", settings.language)
+        assertEquals(LanguageSetting.Fixed("ja"), settings.language)
+        assertTrue(logger.warnings.isEmpty())
     }
 
     @Test
-    fun `required-wins below 1 is coerced with a warning`() {
-        val settings = load("required-wins: 0\n")
-        assertEquals(1, settings.requiredWins)
-        assertTrue(logger.warnings.any { "required-wins" in it })
+    fun `auto language is case insensitive`() {
+        assertEquals(LanguageSetting.Auto, settings("language: AUTO").language)
+    }
+
+    @Test
+    fun `wrong scalar types fall back to defaults with a warning`() {
+        val settings = settings(
+            """
+            language: 7
+            default-language: 12
+            required-wins: lots
+            """.trimIndent(),
+        )
+        assertEquals(3, settings.requiredWins)
+        assertEquals("en", settings.defaultLanguage)
+        assertEquals(LanguageSetting.Auto, settings.language)
+        assertEquals(3, logger.warnings.size)
+    }
+
+    @Test
+    fun `out of range numbers fall back to defaults with a warning`() {
+        val settings = settings("required-wins: 0\n")
+        assertEquals(3, settings.requiredWins)
+        assertEquals(1, logger.warnings.size)
     }
 }

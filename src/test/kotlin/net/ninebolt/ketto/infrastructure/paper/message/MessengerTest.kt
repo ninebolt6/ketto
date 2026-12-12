@@ -4,6 +4,7 @@ import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.minimessage.MiniMessage
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import net.ninebolt.ketto.domain.ArenaState
+import net.ninebolt.ketto.infrastructure.paper.LanguageSetting
 import net.ninebolt.ketto.infrastructure.paper.fixtures.RecordingLogger
 import org.bukkit.configuration.file.YamlConfiguration
 import org.junit.jupiter.api.Test
@@ -29,7 +30,7 @@ class MessengerTest {
 
     private fun load(
         fallbackLang: String = "en",
-        language: String = "auto",
+        language: LanguageSetting = LanguageSetting.Auto,
         logger: Logger = this.logger,
     ) = Messenger.load(File(folder, "messages"), fallbackLang, language, logger)
 
@@ -127,7 +128,7 @@ class MessengerTest {
 
     @Test
     fun `fixed language overrides player locale`() {
-        val messenger = load(language = "en")
+        val messenger = load(language = LanguageSetting.Fixed("en"))
         val server = MockBukkit.mock()
         try {
             val ja = server.addPlayer("Ja").also { it.setLocale(Locale.JAPAN) }
@@ -245,7 +246,7 @@ class MessengerTest {
     @Test
     fun `unbundled fallback language renders the key name and warns once`() {
         val recording = RecordingLogger()
-        val messenger = Messenger.load(File(folder, "messages"), "fr", "auto", recording)
+        val messenger = Messenger.load(File(folder, "messages"), "fr", LanguageSetting.Auto, recording)
         assertEquals("MATCH_GAME_START", plain.serialize(messenger.render(Message.MatchGameStart, "fr")))
         messenger.render(Message.MatchGameStart, "fr")
         assertEquals(1, recording.warnings.count { it.contains("Missing message key") })
