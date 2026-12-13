@@ -50,10 +50,9 @@ data class ArenaMatch private constructor(
         else -> Transition(this, JoinOutcome.Rejected)
     }
 
-    fun joinConsentedPair(first: Participant, second: Participant): Transition<JoinOutcome> = if (state is ArenaState.Waiting) {
-        Transition(advance(ArenaState.Countdown.consented(first, second)), JoinOutcome.MatchReady)
-    } else {
-        Transition(this, JoinOutcome.Rejected)
+    fun joinConsentedPair(first: Participant, second: Participant): Transition<JoinOutcome> {
+        if (state !is ArenaState.Waiting) return Transition(this, JoinOutcome.Rejected)
+        return Transition(advance(ArenaState.Countdown.consented(first, second)), JoinOutcome.MatchReady)
     }
 
     fun leaveWaiting(id: Uuid): Transition<LeaveOutcome> {
