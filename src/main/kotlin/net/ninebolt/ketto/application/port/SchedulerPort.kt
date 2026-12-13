@@ -6,7 +6,7 @@ fun interface Cancellation {
 }
 
 interface SchedulerPort {
-    // delayTicks=0 schedules on the next tick
+    // delayTicks=0 schedules on the next tick; cancelling the returned handle guarantees the action never runs
     fun schedule(delayTicks: Long, action: () -> Unit): Cancellation
 
     // iteration is 0 on the first run and increments each execution

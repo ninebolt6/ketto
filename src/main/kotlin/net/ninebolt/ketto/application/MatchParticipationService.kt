@@ -36,16 +36,45 @@ class MatchParticipationService(
             JoinOutcome.Rejected -> return JoinOutput.Rejected
         }
 
-        val handle = playerPort.findHandle(playerId)
-        recovery.findPending(playerId)?.let { ref ->
-            if (handle == null || handle.dead) return JoinOutput.Rejected
-            if (recovery.restoreNow(handle, ref) == null) return JoinOutput.RestorePending
-        }
+        restoreIfPending(playerId)?.let { return it }
 
         sessions.putMatch(step.match)
         if (step.outcome == JoinOutcome.MatchReady) progression.startInitialCountdown(arenaId, step.match.epoch)
         signService.refreshSign(step.match)
         return output
+    }
+
+    fun joinConsentedPair(
+        firstId: Uuid,
+        firstName: String,
+        secondId: Uuid,
+        secondName: String,
+        arenaId: Arena.Id,
+    ): JoinPairError? {
+        if (sessions.isJoined(firstId) || sessions.isJoined(secondId)) return JoinPairError.AlreadyJoined
+        val (arena, match) = sessions.findEntry(arenaId) ?: return JoinPairError.NotFound
+        if (arena !is Arena.Enabled) return JoinPairError.NotEnabled
+
+        val step = match.joinConsentedPair(Participant.new(firstId, firstName), Participant.new(secondId, secondName))
+        if (step.outcome != JoinOutcome.MatchReady) return JoinPairError.Busy
+        if (restoreIfPending(firstId) != null) return JoinPairError.RestorePending
+        if (restoreIfPending(secondId) != null) return JoinPairError.RestorePending
+
+        sessions.putMatch(step.match)
+        progression.startInitialCountdown(match.arenaId, step.match.epoch)
+        signService.refreshSign(step.match)
+        return null
+    }
+
+    private fun restoreIfPending(playerId: Uuid): JoinOutput? {
+        val ref = recovery.findPending(playerId)
+        val handle = playerPort.findHandle(playerId)
+        return when {
+            ref == null -> null
+            handle == null || handle.dead -> JoinOutput.Rejected
+            recovery.restoreNow(handle, ref) == null -> JoinOutput.RestorePending
+            else -> null
+        }
     }
 
     fun leave(playerId: Uuid): LeaveError? {
@@ -122,6 +151,14 @@ sealed interface JoinOutput {
     data object Rejected : JoinOutput
     data object RestorePending : JoinOutput
     data object NotFound : JoinOutput
+}
+
+sealed interface JoinPairError {
+    data object AlreadyJoined : JoinPairError
+    data object NotFound : JoinPairError
+    data object NotEnabled : JoinPairError
+    data object RestorePending : JoinPairError
+    data object Busy : JoinPairError
 }
 
 sealed interface LeaveError {

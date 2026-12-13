@@ -39,13 +39,19 @@ sealed interface ArenaState {
     data class Countdown private constructor(
         override val first: Participant,
         override val second: Participant,
+        val consentLocked: Boolean,
     ) : Paired {
         override val kind = Kind.COUNTDOWN
 
         companion object {
             fun of(first: Participant, second: Participant): Countdown {
                 require(first.id != second.id) { "duplicate participant ids" }
-                return Countdown(first, second)
+                return Countdown(first, second, consentLocked = false)
+            }
+
+            fun consented(first: Participant, second: Participant): Countdown {
+                require(first.id != second.id) { "duplicate participant ids" }
+                return Countdown(first, second, consentLocked = true)
             }
         }
     }

@@ -1,3 +1,4 @@
 player-language: auto
 server-language: en
 required-wins: 3
+challenge-timeout-seconds: 60

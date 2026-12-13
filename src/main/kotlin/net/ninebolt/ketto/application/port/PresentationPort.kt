@@ -13,4 +13,5 @@ interface PresentationPort {
     fun roundEndSound(position: WorldPosition)
     fun champion(arena: Arena.Id, winnerName: String)
     fun championFirework(playerId: Uuid)
+    fun challengeExpired(challengerId: Uuid, challengerName: String, targetId: Uuid, targetName: String)
 }

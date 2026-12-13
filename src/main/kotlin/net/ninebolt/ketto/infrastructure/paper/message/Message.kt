@@ -25,6 +25,7 @@ sealed class Message(val key: MessageKey, vararg val args: Arg) {
     data object UsageSpawn : Message(MessageKey.USAGE_SPAWN)
     data object UsageKit : Message(MessageKey.USAGE_KIT)
     data object UsageSign : Message(MessageKey.USAGE_SIGN)
+    data object UsageChallenge : Message(MessageKey.USAGE_CHALLENGE)
 
     data object CommandPlayerOnly : Message(MessageKey.COMMAND_PLAYER_ONLY)
     data object CommandBlocked : Message(MessageKey.COMMAND_BLOCKED)
@@ -97,6 +98,38 @@ sealed class Message(val key: MessageKey, vararg val args: Arg) {
             Str("name", name),
         )
 
+    class ChallengeSent(target: String, arena: String, seconds: Long) :
+        Message(
+            MessageKey.CHALLENGE_SENT,
+            Str("target", target),
+            Str("arena", arena),
+            Str("seconds", "$seconds"),
+        )
+
+    class ChallengeReceived(challenger: String, arena: String, seconds: Long) :
+        Message(
+            MessageKey.CHALLENGE_RECEIVED,
+            Str("challenger", challenger),
+            Str("arena", arena),
+            Str("seconds", "$seconds"),
+        )
+
+    class ChallengeAcceptedBy(name: String) : Message(MessageKey.CHALLENGE_ACCEPTED_BY, Str("name", name))
+    class ChallengeAcceptedOf(name: String) : Message(MessageKey.CHALLENGE_ACCEPTED_OF, Str("name", name))
+    class ChallengeDeniedBy(name: String) : Message(MessageKey.CHALLENGE_DENIED_BY, Str("name", name))
+    class ChallengeDeniedOf(name: String) : Message(MessageKey.CHALLENGE_DENIED_OF, Str("name", name))
+    class ChallengeExpiredTo(name: String) : Message(MessageKey.CHALLENGE_EXPIRED_TO, Str("name", name))
+    class ChallengeExpiredFrom(name: String) : Message(MessageKey.CHALLENGE_EXPIRED_FROM, Str("name", name))
+    data object ChallengeNone : Message(MessageKey.CHALLENGE_NONE)
+    data object ChallengeSelf : Message(MessageKey.CHALLENGE_SELF)
+    data object ChallengeTargetOffline : Message(MessageKey.CHALLENGE_TARGET_OFFLINE)
+    data object ChallengeTargetInMatch : Message(MessageKey.CHALLENGE_TARGET_IN_MATCH)
+    data object ChallengeAlreadyPending : Message(MessageKey.CHALLENGE_ALREADY_PENDING)
+    data object ChallengeTargetAlreadyChallenged : Message(MessageKey.CHALLENGE_TARGET_ALREADY_CHALLENGED)
+    data object ChallengeArenaBusy : Message(MessageKey.CHALLENGE_ARENA_BUSY)
+    data object ChallengeArenaUnspecified : Message(MessageKey.CHALLENGE_ARENA_UNSPECIFIED)
+    data object ChallengeNoArena : Message(MessageKey.CHALLENGE_NO_ARENA)
+
     class StatsWin(wins: Int) : Message(MessageKey.STATS_WIN, Str("wins", "$wins"))
     class StatsLoss(losses: Int) : Message(MessageKey.STATS_LOSS, Str("losses", "$losses"))
     class StatsRatio(stats: PlayerStats) :
@@ -143,6 +176,7 @@ enum class MessageKey {
     USAGE_SPAWN,
     USAGE_KIT,
     USAGE_SIGN,
+    USAGE_CHALLENGE,
 
     COMMAND_PLAYER_ONLY,
     COMMAND_BLOCKED,
@@ -180,6 +214,24 @@ enum class MessageKey {
     MATCH_ROUND_START,
     MATCH_ROUND_WINNER,
     MATCH_CHAMPION,
+
+    CHALLENGE_SENT,
+    CHALLENGE_RECEIVED,
+    CHALLENGE_ACCEPTED_BY,
+    CHALLENGE_ACCEPTED_OF,
+    CHALLENGE_DENIED_BY,
+    CHALLENGE_DENIED_OF,
+    CHALLENGE_EXPIRED_TO,
+    CHALLENGE_EXPIRED_FROM,
+    CHALLENGE_NONE,
+    CHALLENGE_SELF,
+    CHALLENGE_TARGET_OFFLINE,
+    CHALLENGE_TARGET_IN_MATCH,
+    CHALLENGE_ALREADY_PENDING,
+    CHALLENGE_TARGET_ALREADY_CHALLENGED,
+    CHALLENGE_ARENA_BUSY,
+    CHALLENGE_ARENA_UNSPECIFIED,
+    CHALLENGE_NO_ARENA,
 
     STATS_WIN,
     STATS_LOSS,
