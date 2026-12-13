@@ -4,9 +4,11 @@ import net.ninebolt.ketto.application.port.BackupRef
 import net.ninebolt.ketto.application.port.InventoryBackupPort
 import net.ninebolt.ketto.application.port.KitPort
 import net.ninebolt.ketto.application.port.PersistenceException
+import net.ninebolt.ketto.application.port.ReturnState
 import net.ninebolt.ketto.domain.Arena
 import net.ninebolt.ketto.domain.MatchId
 import net.ninebolt.ketto.domain.Participant
+import net.ninebolt.ketto.domain.PlayerMovement
 import net.ninebolt.ketto.domain.WorldPosition
 import net.ninebolt.ketto.infrastructure.persistence.PersistedBackup
 import net.ninebolt.ketto.infrastructure.persistence.PersistedPosition
@@ -21,13 +23,15 @@ import org.bukkit.event.inventory.InventoryType
 import org.bukkit.inventory.CraftingInventory
 import org.bukkit.inventory.ItemStack
 import org.bukkit.potion.PotionEffect
+import org.bukkit.potion.PotionEffectType
 import kotlin.uuid.Uuid
 
 class PaperEquipment(
     private val backupStore: SqliteBackupStore,
     private val kitStore: SqliteKitStore,
     private val lookup: PaperPlayerLookup,
-    private val timeMillis: () -> Long = { System.currentTimeMillis() },
+    private val gameTimeTicks: () -> Long,
+    private val runNextTick: (() -> Unit) -> Unit,
 ) : KitPort,
     InventoryBackupPort {
 
@@ -38,91 +42,188 @@ class PaperEquipment(
     }
 
     override fun backupBeforeMatch(match: MatchId, participants: List<Participant>): List<BackupRef> {
-        val captured = participants.map { participant ->
-            val player = lookup.find(participant.id)
-                ?: throw PersistenceException(
-                    "Player ${participant.name} (${participant.id}) is not available for inventory backup",
-                )
-            reclaimTransientItems(player)
-            PersistedBackup(
-                BackupRef.new(
-                    matchId = match,
-                    playerId = participant.id,
-                    playerName = participant.name,
-                ),
-                PaperInventorySnapshot.capture(player.inventory),
-                player.gameMode,
-                player.allowFlight,
-                player.health,
-                player.foodLevel,
-                player.level,
-                player.exp,
-                player.activePotionEffects.map {
-                    PersistedPotionEffect(
-                        type = it.type.key.key,
-                        durationTicks = it.duration,
-                        amplifier = it.amplifier,
-                        ambient = it.isAmbient,
-                        particles = it.hasParticles(),
-                        icon = it.hasIcon(),
-                    )
-                },
-                timeMillis(),
-                PersistedPosition(
-                    world = player.world.name,
-                    x = player.location.x,
-                    y = player.location.y,
-                    z = player.location.z,
-                    yaw = player.location.yaw,
-                    pitch = player.location.pitch,
-                ),
-            )
-        }
+        val captured = participants.map { captureBackup(match, it) }
         backupStore.saveBackups(captured)
         return captured.map { it.ref }
     }
 
-    override fun restore(backup: BackupRef): WorldPosition {
+    private fun captureBackup(match: MatchId, participant: Participant): PersistedBackup {
+        val player = lookup.find(participant.id)
+            ?: throw PersistenceException(
+                "Player ${participant.name} (${participant.id}) is not available for inventory backup",
+            )
+        reclaimTransientItems(player)
+        val velocity = player.velocity
+        return PersistedBackup(
+            ref = BackupRef.new(
+                matchId = match,
+                playerId = participant.id,
+                playerName = participant.name,
+            ),
+            snapshot = PaperInventorySnapshot.capture(player.inventory),
+            gameMode = player.gameMode,
+            allowFlight = player.allowFlight,
+            flying = player.isFlying,
+            flySpeed = player.flySpeed,
+            walkSpeed = player.walkSpeed,
+            health = player.health,
+            absorptionAmount = player.absorptionAmount,
+            foodLevel = player.foodLevel,
+            saturation = player.saturation,
+            exhaustion = player.exhaustion,
+            xpLevel = player.level,
+            xpProgress = player.exp,
+            totalExperience = player.totalExperience,
+            potionEffects = capturePotionEffects(player),
+            capturedAtTick = gameTimeTicks(),
+            returnPosition = capturePosition(player),
+            velocityX = velocity.x,
+            velocityY = velocity.y,
+            velocityZ = velocity.z,
+            fallDistance = player.fallDistance,
+            remainingAir = player.remainingAir,
+            fireTicks = player.fireTicks,
+            freezeTicks = player.freezeTicks,
+            arrowsInBody = player.arrowsInBody,
+            beeStingersInBody = player.beeStingersInBody,
+            selectedSlot = player.inventory.heldItemSlot,
+        )
+    }
+
+    private fun capturePotionEffects(player: Player): List<PersistedPotionEffect> = player.activePotionEffects.map {
+        PersistedPotionEffect(
+            type = it.type.key.asString(),
+            durationTicks = it.duration,
+            amplifier = it.amplifier,
+            ambient = it.isAmbient,
+            particles = it.hasParticles(),
+            icon = it.hasIcon(),
+        )
+    }
+
+    private fun capturePosition(player: Player): PersistedPosition = PersistedPosition(
+        world = player.world.name,
+        x = player.location.x,
+        y = player.location.y,
+        z = player.location.z,
+        yaw = player.location.yaw,
+        pitch = player.location.pitch,
+    )
+
+    override fun restore(backup: BackupRef, onExactRestore: () -> Unit): ReturnState {
         val persisted = backupStore.backupFor(backup)
             ?: throw PersistenceException("No stored backup ${backup.backupId} for ${backup.playerName}")
         val player = lookup.find(backup.playerId)
             ?: throw PersistenceException("Player ${backup.playerName} is not available for restore")
         discardTransientItems(player)
+        restoreEquipment(player, persisted)
+        val restoredEffectTypes = restorePotionEffects(player, persisted, backup)
+        restoreAbsorption(player, persisted, restoredEffectTypes)
+        val healthExact = restoreHealth(player, persisted, onExactRestore)
+        restoreVitals(player, persisted)
+        if (healthExact) onExactRestore()
+        return returnState(persisted)
+    }
+
+    private fun restoreEquipment(player: Player, persisted: PersistedBackup) {
         persisted.snapshot.apply(player.inventory)
+        player.inventory.heldItemSlot = persisted.selectedSlot
         player.gameMode = persisted.gameMode
         player.allowFlight = persisted.allowFlight
+        player.flySpeed = persisted.flySpeed
+        player.walkSpeed = persisted.walkSpeed
+        player.isFlying = persisted.flying
+    }
+
+    private fun restorePotionEffects(
+        player: Player,
+        persisted: PersistedBackup,
+        backup: BackupRef,
+    ): Set<String> {
+        player.activePotionEffects.forEach { player.removePotionEffect(it.type) }
+        val restoredEffectTypes = mutableSetOf<String>()
         persisted.potionEffects.forEach { effect ->
-            val remainingTicks = remainingTicks(effect, persisted.capturedAtMillis)
+            val remainingTicks = remainingTicks(effect, persisted.capturedAtTick)
             if (remainingTicks != 0) {
-                val type = Registry.POTION_EFFECT_TYPE.get(NamespacedKey.minecraft(effect.type))
+                val key = NamespacedKey.fromString(effect.type)
+                    ?: throw PersistenceException(
+                        "Invalid potion effect type ${effect.type} in backup ${backup.backupId}",
+                    )
+                val type = Registry.POTION_EFFECT_TYPE.get(key)
                     ?: throw PersistenceException(
                         "Unknown potion effect type ${effect.type} in backup ${backup.backupId}",
                     )
                 player.addPotionEffect(
                     PotionEffect(type, remainingTicks, effect.amplifier, effect.ambient, effect.particles, effect.icon),
                 )
+                restoredEffectTypes += effect.type
             }
         }
-        if (!player.isDead) {
-            val maxHealth = player.getAttribute(Attribute.MAX_HEALTH)?.value ?: 20.0
-            player.health = minOf(persisted.health, maxHealth)
+        return restoredEffectTypes
+    }
+
+    private fun restoreAbsorption(player: Player, persisted: PersistedBackup, restoredEffectTypes: Set<String>) {
+        val absorptionKey = PotionEffectType.ABSORPTION.key.asString()
+        val backedUpAbsorption = persisted.potionEffects.any { it.type == absorptionKey }
+        player.absorptionAmount = if (!backedUpAbsorption || absorptionKey in restoredEffectTypes) {
+            persisted.absorptionAmount
+        } else {
+            0.0
         }
+    }
+
+    private fun restoreVitals(player: Player, persisted: PersistedBackup) {
         player.foodLevel = persisted.foodLevel
+        player.saturation = persisted.saturation
+        player.exhaustion = persisted.exhaustion
+        player.totalExperience = persisted.totalExperience
         player.level = persisted.xpLevel
         player.exp = persisted.xpProgress
-        return WorldPosition.new(
+        player.remainingAir = persisted.remainingAir
+        player.fireTicks = persisted.fireTicks
+        player.freezeTicks = persisted.freezeTicks
+        player.arrowsInBody = persisted.arrowsInBody
+        player.beeStingersInBody = persisted.beeStingersInBody
+    }
+
+    private fun restoreHealth(player: Player, persisted: PersistedBackup, onExactRestore: () -> Unit): Boolean {
+        if (player.isDead) return true
+        val maxHealth = player.getAttribute(Attribute.MAX_HEALTH)?.value ?: 20.0
+        player.health = minOf(persisted.health, maxHealth)
+        return if (persisted.health <= maxHealth) {
+            true
+        } else {
+            runNextTick {
+                if (!player.isDead && player.isOnline && player.isValid) {
+                    val settledMaxHealth = player.getAttribute(Attribute.MAX_HEALTH)?.value ?: 20.0
+                    player.health = minOf(persisted.health, settledMaxHealth)
+                    onExactRestore()
+                }
+            }
+            false
+        }
+    }
+
+    private fun returnState(persisted: PersistedBackup): ReturnState = ReturnState(
+        position = WorldPosition.new(
             persisted.returnPosition.world,
             persisted.returnPosition.x,
             persisted.returnPosition.y,
             persisted.returnPosition.z,
             persisted.returnPosition.yaw,
             persisted.returnPosition.pitch,
-        )
-    }
+        ),
+        movement = PlayerMovement(
+            velocityX = persisted.velocityX,
+            velocityY = persisted.velocityY,
+            velocityZ = persisted.velocityZ,
+            fallDistance = persisted.fallDistance,
+        ),
+    )
 
-    private fun remainingTicks(effect: PersistedPotionEffect, capturedAtMillis: Long): Int {
+    private fun remainingTicks(effect: PersistedPotionEffect, capturedAtTick: Long): Int {
         if (effect.durationTicks < 0) return effect.durationTicks
-        val elapsedTicks = ((timeMillis() - capturedAtMillis) / 50).toInt()
+        val elapsedTicks = maxOf(0L, gameTimeTicks() - capturedAtTick).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
         val remaining = effect.durationTicks - elapsedTicks
         return if (remaining > 0) remaining else 0
     }

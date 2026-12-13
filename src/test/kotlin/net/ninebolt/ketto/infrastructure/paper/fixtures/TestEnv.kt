@@ -123,7 +123,7 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
     val lookup = PaperPlayerLookup(server)
     val playerPort = PaperPlayers(lookup, server, plugin, logger)
     val schedulerPort = PaperScheduler(plugin)
-    var timeMillis = System.currentTimeMillis()
+    var gameTimeTicks = 0L
 
     private class Deps(
         val store: SqliteStore,
@@ -189,7 +189,13 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
         val arenaRepository = SqliteArenaRepository(store)
         val lobbyRepository = SqliteLobbyRepository(store)
         val signRepository = SqliteArenaSignRepository(store)
-        val equipment = PaperEquipment(backupStore, kitStore, lookup) { timeMillis }
+        val equipment = PaperEquipment(
+            backupStore,
+            kitStore,
+            lookup,
+            gameTimeTicks = { gameTimeTicks },
+            runNextTick = { task -> server.scheduler.runTask(plugin, Runnable { task() }) },
+        )
         val presentation = PaperPresentation(server, messenger)
         val display = PaperDisplay(server, messenger, logger)
         val sessions = ArenaSessions(requiredWins)
@@ -354,8 +360,15 @@ private class ScoreboardStub : ScoreboardMock() {
 class ArenaPlayerMock(server: ServerMock, name: String, uuid: UUID) : PlayerMock(server, name, uuid) {
     // getTargetBlockExact is unimplemented in MockBukkit, so this stub returns the looked-at block
     var targetBlock: Block? = null
+    private var beeStingers = 0
 
     override fun getTargetBlockExact(maxDistance: Int): Block? = targetBlock
+
+    override fun getBeeStingersInBody(): Int = beeStingers
+
+    override fun setBeeStingersInBody(count: Int) {
+        beeStingers = count
+    }
 
     private val testSpigot = object : Player.Spigot() {
         var respawnCount = 0

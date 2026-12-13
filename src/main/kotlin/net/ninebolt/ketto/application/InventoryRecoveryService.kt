@@ -7,9 +7,9 @@ import net.ninebolt.ketto.application.port.LobbyRepository
 import net.ninebolt.ketto.application.port.PersistenceException
 import net.ninebolt.ketto.application.port.PlayerHandle
 import net.ninebolt.ketto.application.port.PlayerPort
+import net.ninebolt.ketto.application.port.ReturnState
 import net.ninebolt.ketto.domain.MatchId
 import net.ninebolt.ketto.domain.Participant
-import net.ninebolt.ketto.domain.WorldPosition
 import java.util.logging.Level
 import java.util.logging.Logger
 import kotlin.uuid.Uuid
@@ -30,18 +30,32 @@ class InventoryRecoveryService(
 
     fun restoreNow(handle: PlayerHandle, ref: BackupRef): RestoreOutput? {
         if (backupPort.findPending(handle.id) != ref) return null
+        val returnState = restorePayload(handle, ref) ?: return null
+        return RestoreOutput(returnState)
+    }
+
+    private fun restorePayload(
+        handle: PlayerHandle,
+        ref: BackupRef,
+        discardOnExactRestore: Boolean = true,
+    ): ReturnState? {
         handle.clearPotionEffects()
         displayPort.clearScoreboard(handle.id)
-        val position = try {
-            backupPort.restore(ref)
+        return try {
+            backupPort.restore(ref) {
+                if (discardOnExactRestore) discardRestored(handle, ref)
+            }
         } catch (e: PersistenceException) {
             logger.log(
                 Level.SEVERE,
                 "Could not restore inventory for ${handle.name} (${handle.id}); backup retained",
                 e,
             )
-            return null
+            null
         }
+    }
+
+    private fun discardRestored(handle: PlayerHandle, ref: BackupRef) {
         try {
             backupPort.discard(ref)
         } catch (e: PersistenceException) {
@@ -52,29 +66,15 @@ class InventoryRecoveryService(
                 e,
             )
         }
-        return RestoreOutput(position)
     }
 
-    private fun restorePayload(handle: PlayerHandle, ref: BackupRef): Boolean {
-        handle.clearPotionEffects()
-        displayPort.clearScoreboard(handle.id)
-        return try {
-            backupPort.restore(ref)
-            true
-        } catch (e: PersistenceException) {
-            logger.log(
-                Level.SEVERE,
-                "Could not restore inventory for ${handle.name} (${handle.id}); backup retained",
-                e,
-            )
-            false
-        }
-    }
-
-    fun teleportBack(handle: PlayerHandle, position: WorldPosition?) {
-        if (position != null) {
-            handle.teleport(position)
+    fun teleportBack(handle: PlayerHandle, returnState: ReturnState?) {
+        if (returnState != null && handle.teleport(returnState.position)) {
+            handle.restoreMovement(returnState.movement)
             return
+        }
+        if (returnState != null) {
+            logger.warning("Could not return ${handle.name} to their pre-match position; using the lobby")
         }
         teleportLobby(handle)
     }
@@ -90,11 +90,11 @@ class InventoryRecoveryService(
             logger.warning("Lobby is not set; skipping teleport for ${handle.name}")
             return
         }
-        handle.teleport(position)
+        if (!handle.teleport(position)) {
+            logger.warning("Could not teleport ${handle.name} to the lobby")
+        }
     }
 
-    // Shutdown runs no future ticks, so restores are synchronous; dead players cannot be teleported
-    // and keep their record for next login
     fun restoreAllOnline() {
         val refs = try {
             backupPort.pendingRefs()
@@ -104,14 +104,11 @@ class InventoryRecoveryService(
         }
         refs.forEach { ref ->
             val handle = playerPort.findHandle(ref.playerId) ?: return@forEach
-            if (handle.dead) {
-                restorePayload(handle, ref)
-            } else {
-                val output = restoreNow(handle, ref)
-                if (output != null) teleportBack(handle, output.returnPosition)
-            }
+            // A dead player cannot receive the return teleport, so their backup remains pending for relogin
+            val returnState = restorePayload(handle, ref, discardOnExactRestore = !handle.dead)
+            if (!handle.dead && returnState != null) teleportBack(handle, returnState)
         }
     }
 }
 
-class RestoreOutput(val returnPosition: WorldPosition)
+class RestoreOutput(val returnState: ReturnState)

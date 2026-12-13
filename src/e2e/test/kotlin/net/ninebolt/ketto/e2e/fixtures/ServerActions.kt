@@ -8,12 +8,13 @@ data class StandingSpot(val x: Double, val y: Double, val z: Double)
 
 data class SignBlock(val x: Int, val y: Int, val z: Int)
 
+fun PaperServer.gameTime(): Long {
+    val response = command("time query gametime")
+    return checkNotNull(Regex("\\d+").find(response)) { response }.value.toLong()
+}
+
 fun PaperServer.waitTicks(ticks: Int) {
     require(ticks >= 0)
-    fun gameTime(): Long {
-        val response = command("time query gametime")
-        return checkNotNull(Regex("\\d+").find(response)) { response }.value.toLong()
-    }
     val start = gameTime()
     await("$ticks game ticks", Duration.ofSeconds(20 + ticks / 10L)) { gameTime() - start >= ticks }
 }
@@ -74,9 +75,85 @@ fun PaperServer.awaitHealth(bot: Bot, expected: Double) {
     }
 }
 
+fun PaperServer.equipMaxHealthChestplate(bot: Bot) {
+    command(
+        """item replace entity ${bot.name} armor.chest with minecraft:leather_chestplate""" +
+            """[minecraft:attribute_modifiers=[{type:"minecraft:max_health",""" +
+            """amount:10.0,operation:"add_value",slot:"chest",""" +
+            """id:"probe:max_health"}]]""",
+    )
+}
+
+fun PaperServer.awaitMaxHealth(bot: Bot, expected: Double) {
+    await("${bot.name} max health is $expected") {
+        val response = command("attribute ${bot.name} minecraft:max_health get")
+        val value = checkNotNull(Regex("(-?[\\d.]+)").findAll(response).lastOrNull()) { response }.value.toDouble()
+        abs(value - expected) < 0.05
+    }
+}
+
+fun PaperServer.awaitHealthAbove(bot: Bot, bound: Double) {
+    await("${bot.name} health above $bound") {
+        playerHealth(bot) > bound
+    }
+}
+
 fun PaperServer.awaitHealthBelow(bot: Bot, bound: Double) {
     await("${bot.name} health below $bound") {
         playerHealth(bot) < bound
+    }
+}
+
+fun PaperServer.entityDataDouble(bot: Bot, path: String): Double {
+    val response = command("data get entity ${bot.name} $path")
+    val serialized = response.substringAfterLast(':').trim()
+    val numeric = serialized.dropLastWhile { it in "bBsSlLfFdD" }
+    return checkNotNull(numeric.toDoubleOrNull()) { response }
+}
+
+fun PaperServer.entityDataInt(bot: Bot, path: String): Int = entityDataDouble(bot, path).toInt()
+
+fun PaperServer.playerFoodLevel(bot: Bot): Int = entityDataInt(bot, "foodLevel")
+
+fun PaperServer.playerSaturation(bot: Bot): Double = entityDataDouble(bot, "foodSaturationLevel")
+
+fun PaperServer.playerExhaustion(bot: Bot): Double = entityDataDouble(bot, "foodExhaustionLevel")
+
+fun PaperServer.playerSelectedSlot(bot: Bot): Int = entityDataInt(bot, "SelectedItemSlot")
+
+fun PaperServer.playerXpLevel(bot: Bot): Int = entityDataInt(bot, "XpLevel")
+
+fun PaperServer.playerXpProgress(bot: Bot): Double = entityDataDouble(bot, "XpP")
+
+fun PaperServer.playerTotalExperience(bot: Bot): Int = entityDataInt(bot, "XpTotal")
+
+fun PaperServer.firstPotionDuration(bot: Bot): Int = entityDataInt(bot, "active_effects[0].duration")
+
+fun PaperServer.awaitSelectedSlot(bot: Bot, expected: Int) {
+    await("${bot.name} selected hotbar slot is $expected") {
+        playerSelectedSlot(bot) == expected
+    }
+}
+
+fun PaperServer.awaitFoodState(bot: Bot, foodLevel: Int, saturation: Double, exhaustion: Double) {
+    await("${bot.name} food state is $foodLevel/$saturation/$exhaustion") {
+        playerFoodLevel(bot) == foodLevel &&
+            abs(playerSaturation(bot) - saturation) < 0.05 &&
+            abs(playerExhaustion(bot) - exhaustion) < 0.05
+    }
+}
+
+fun PaperServer.awaitXpState(bot: Bot, level: Int, progress: Double, total: Int) {
+    await("${bot.name} XP state is $level/$progress/$total") {
+        playerXpLevel(bot) == level &&
+            abs(playerXpProgress(bot) - progress) < 0.01 &&
+            playerTotalExperience(bot) == total
+    }
+}
+
+fun PaperServer.awaitNoPotionEffect(bot: Bot, effect: String) {
+    await("${bot.name} has no $effect effect") {
+        !command("data get entity ${bot.name} active_effects").contains("minecraft:$effect")
     }
 }
 
@@ -90,8 +167,7 @@ fun PaperServer.awaitAbsorption(bot: Bot, expected: Double) {
 
 fun PaperServer.awaitXpLevel(bot: Bot, expected: Int) {
     await("${bot.name} xp level is $expected") {
-        val response = command("data get entity ${bot.name} XpLevel")
-        checkNotNull(Regex("(-?\\d+)").find(response)) { response }.value.toInt() == expected
+        playerXpLevel(bot) == expected
     }
 }
 

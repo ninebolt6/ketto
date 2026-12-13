@@ -2,6 +2,7 @@ package net.ninebolt.ketto.infrastructure.paper
 
 import net.ninebolt.ketto.application.port.BackupRef
 import net.ninebolt.ketto.application.port.PersistenceException
+import net.ninebolt.ketto.application.port.ReturnState
 import net.ninebolt.ketto.domain.MatchId
 import net.ninebolt.ketto.domain.Participant
 import net.ninebolt.ketto.domain.fixtures.newParticipant
@@ -15,6 +16,7 @@ import org.bukkit.attribute.Attribute
 import org.bukkit.inventory.EquipmentSlot
 import org.bukkit.potion.PotionEffect
 import org.bukkit.potion.PotionEffectType
+import org.bukkit.util.Vector
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -22,6 +24,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
 
@@ -53,6 +56,8 @@ class PaperEquipmentTest {
         return ref
     }
 
+    private fun restore(ref: BackupRef, onExactRestore: () -> Unit = {}) = env.equipment.restore(ref, onExactRestore)
+
     @Test
     fun `backup fails when a participant is offline`() {
         assertFailsWith<PersistenceException> {
@@ -64,7 +69,7 @@ class PaperEquipmentTest {
     fun `restore fails when nothing is stored for the backup`() {
         val p = env.player("Alice")
         val ref = BackupRef.new(MatchId.new(), p.uuid, "Alice")
-        assertFailsWith<PersistenceException> { env.equipment.restore(ref) }
+        assertFailsWith<PersistenceException> { restore(ref) }
     }
 
     @Test
@@ -72,14 +77,14 @@ class PaperEquipmentTest {
         val p = env.player("Alice")
         val ref = env.equipment.backupBeforeMatch(MatchId.new(), listOf(Participant.new(p.uuid, "Alice"))).single()
         env.disconnectWithoutQuitHandler(p)
-        assertFailsWith<PersistenceException> { env.equipment.restore(ref) }
+        assertFailsWith<PersistenceException> { restore(ref) }
     }
 
     @Test
     fun `restore applies the persisted backup when no snapshot is pending`() {
         val p = env.player("Alice")
         val ref = storeBackup(p)
-        env.equipment.restore(ref)
+        restore(ref)
         assertEquals(Material.DIAMOND, p.inventory.getItem(0)?.type)
         assertEquals(Material.DIAMOND_CHESTPLATE, p.inventory.getItem(EquipmentSlot.CHEST).type)
     }
@@ -93,7 +98,7 @@ class PaperEquipmentTest {
 
         p.gameMode = GameMode.SURVIVAL
         p.allowFlight = false
-        env.equipment.restore(ref)
+        restore(ref)
 
         assertEquals(GameMode.CREATIVE, p.gameMode)
         assertTrue(p.allowFlight)
@@ -107,7 +112,7 @@ class PaperEquipmentTest {
         val ref = env.equipment.backupBeforeMatch(MatchId.new(), listOf(Participant.new(p.uuid, "Alice"))).single()
 
         p.allowFlight = false
-        env.equipment.restore(ref)
+        restore(ref)
 
         assertEquals(GameMode.SURVIVAL, p.gameMode)
         assertTrue(p.allowFlight)
@@ -123,9 +128,50 @@ class PaperEquipmentTest {
 
         maxHealth.baseValue = 20.0
         p.health = 5.0
-        env.equipment.restore(ref)
+        restore(ref)
 
         assertEquals(20.0, p.health)
+    }
+
+    @Test
+    fun `restore completes clamped health after max health attributes settle`() {
+        val p = env.player("Alice")
+        val maxHealth = p.getAttribute(Attribute.MAX_HEALTH)!!
+        maxHealth.baseValue = 30.0
+        p.health = 30.0
+        val ref = env.equipment.backupBeforeMatch(MatchId.new(), listOf(Participant.new(p.uuid, "Alice"))).single()
+
+        maxHealth.baseValue = 20.0
+        p.health = 5.0
+        var exactRestoreCompleted = false
+        restore(ref) { exactRestoreCompleted = true }
+        assertEquals(20.0, p.health)
+        assertFalse(exactRestoreCompleted)
+
+        maxHealth.baseValue = 30.0
+        env.tick()
+
+        assertEquals(30.0, p.health)
+        assertTrue(exactRestoreCompleted)
+    }
+
+    @Test
+    fun `deferred health correction does not complete after the player disconnects`() {
+        val p = env.player("Alice")
+        val maxHealth = p.getAttribute(Attribute.MAX_HEALTH)!!
+        maxHealth.baseValue = 30.0
+        p.health = 30.0
+        val ref = env.equipment.backupBeforeMatch(MatchId.new(), listOf(Participant.new(p.uuid, "Alice"))).single()
+
+        maxHealth.baseValue = 20.0
+        p.health = 5.0
+        var exactRestoreCompleted = false
+        restore(ref) { exactRestoreCompleted = true }
+        env.disconnectWithoutQuitHandler(p)
+        maxHealth.baseValue = 30.0
+        env.tick()
+
+        assertFalse(exactRestoreCompleted)
     }
 
     @Test
@@ -135,14 +181,16 @@ class PaperEquipmentTest {
         val ref = env.equipment.backupBeforeMatch(MatchId.new(), listOf(Participant.new(p.uuid, "Alice"))).single()
 
         p.clearActivePotionEffects()
-        env.timeMillis += 10_000
-        env.equipment.restore(ref)
+        env.gameTimeTicks += 200
+        restore(ref)
 
         val speed = p.activePotionEffects.single()
         assertEquals(PotionEffectType.SPEED, speed.type)
         assertEquals(6000 - 200, speed.duration)
         assertEquals(1, speed.amplifier)
         assertTrue(speed.isAmbient)
+        assertFalse(speed.hasParticles())
+        assertTrue(speed.hasIcon())
     }
 
     @Test
@@ -152,8 +200,34 @@ class PaperEquipmentTest {
         val ref = env.equipment.backupBeforeMatch(MatchId.new(), listOf(Participant.new(p.uuid, "Alice"))).single()
 
         p.clearActivePotionEffects()
-        env.timeMillis += 10_000
-        env.equipment.restore(ref)
+        env.gameTimeTicks += 200
+        restore(ref)
+
+        assertTrue(p.activePotionEffects.isEmpty())
+    }
+
+    @Test
+    fun `restore drops absorption when its effect expired during the match`() {
+        val p = env.player("Alice")
+        p.addPotionEffect(PotionEffect(PotionEffectType.ABSORPTION, 100, 1))
+        p.absorptionAmount = 6.0
+        val ref = env.equipment.backupBeforeMatch(MatchId.new(), listOf(Participant.new(p.uuid, "Alice"))).single()
+
+        p.clearActivePotionEffects()
+        p.absorptionAmount = 0.0
+        env.gameTimeTicks += 200
+        restore(ref)
+
+        assertEquals(0.0, p.absorptionAmount)
+    }
+
+    @Test
+    fun `restore removes effects acquired during the match`() {
+        val p = env.player("Alice")
+        val ref = env.equipment.backupBeforeMatch(MatchId.new(), listOf(Participant.new(p.uuid, "Alice"))).single()
+
+        p.addPotionEffect(PotionEffect(PotionEffectType.JUMP_BOOST, 600, 0))
+        restore(ref)
 
         assertTrue(p.activePotionEffects.isEmpty())
     }
@@ -167,10 +241,94 @@ class PaperEquipmentTest {
 
         p.level = 0
         p.exp = 0.9f
-        env.equipment.restore(ref)
+        restore(ref)
 
         assertEquals(7, p.level)
         assertEquals(0.4f, p.exp)
+    }
+
+    @Test
+    fun `restore reapplies the exact captured player state`() {
+        val p = env.player("Alice")
+        captureExactState(p)
+        val ref = env.equipment.backupBeforeMatch(MatchId.new(), listOf(Participant.new(p.uuid, "Alice"))).single()
+
+        mutateCapturedState(p)
+        val returnState = restore(ref)
+
+        assertExactState(p, returnState)
+    }
+
+    private fun captureExactState(p: ArenaPlayerMock) {
+        p.gameMode = GameMode.SURVIVAL
+        p.allowFlight = true
+        p.isFlying = true
+        p.flySpeed = 0.2f
+        p.walkSpeed = 0.15f
+        p.health = 13.5
+        p.absorptionAmount = 6.0
+        p.foodLevel = 13
+        p.saturation = 2.5f
+        p.exhaustion = 1.25f
+        p.totalExperience = 123
+        p.level = 7
+        p.exp = 0.4f
+        p.inventory.heldItemSlot = 4
+        p.velocity = Vector(0.3, 0.4, -0.5)
+        p.fallDistance = 2.5f
+        p.remainingAir = 123
+        p.fireTicks = 40
+        p.freezeTicks = 60
+        p.arrowsInBody = 2
+        p.beeStingersInBody = 1
+    }
+
+    private fun mutateCapturedState(p: ArenaPlayerMock) {
+        p.isFlying = false
+        p.allowFlight = false
+        p.flySpeed = 0.1f
+        p.walkSpeed = 0.2f
+        p.health = 20.0
+        p.absorptionAmount = 0.0
+        p.foodLevel = 20
+        p.saturation = 5.0f
+        p.exhaustion = 0.0f
+        p.totalExperience = 0
+        p.level = 0
+        p.exp = 0.0f
+        p.inventory.heldItemSlot = 0
+        p.velocity = Vector(0.0, 0.0, 0.0)
+        p.fallDistance = 0.0f
+        p.remainingAir = 300
+        p.fireTicks = 0
+        p.freezeTicks = 0
+        p.arrowsInBody = 0
+        p.beeStingersInBody = 0
+    }
+
+    private fun assertExactState(p: ArenaPlayerMock, returnState: ReturnState) {
+        assertTrue(p.allowFlight)
+        assertTrue(p.isFlying)
+        assertEquals(0.2f, p.flySpeed)
+        assertEquals(0.15f, p.walkSpeed)
+        assertEquals(13.5, p.health)
+        assertEquals(6.0, p.absorptionAmount)
+        assertEquals(13, p.foodLevel)
+        assertEquals(2.5f, p.saturation)
+        assertEquals(1.25f, p.exhaustion)
+        assertEquals(123, p.totalExperience)
+        assertEquals(7, p.level)
+        assertEquals(0.4f, p.exp)
+        assertEquals(4, p.inventory.heldItemSlot)
+        assertEquals(123, p.remainingAir)
+        assertEquals(40, p.fireTicks)
+        assertEquals(60, p.freezeTicks)
+        assertEquals(2, p.arrowsInBody)
+        assertEquals(1, p.beeStingersInBody)
+        assertEquals(0.3, returnState.movement.velocityX)
+        assertEquals(0.4, returnState.movement.velocityY)
+        assertEquals(-0.5, returnState.movement.velocityZ)
+        assertEquals(2.5f, returnState.movement.fallDistance)
     }
 
     @Test
@@ -179,7 +337,7 @@ class PaperEquipmentTest {
         p.teleport(org.bukkit.Location(p.world, 1.5, 64.0, 2.5, 90.0f, 10.0f))
         val ref = env.equipment.backupBeforeMatch(MatchId.new(), listOf(Participant.new(p.uuid, "Alice"))).single()
 
-        val position = env.equipment.restore(ref)
+        val position = restore(ref).position
 
         assertEquals("world", position.world)
         assertEquals(1.5, position.x)
@@ -237,7 +395,7 @@ class PaperEquipmentTest {
         grid.result = env.item(Material.STICK)
         p.setItemOnCursor(env.item(Material.IRON_SWORD))
 
-        env.equipment.restore(ref)
+        restore(ref)
 
         assertEquals(Material.DIAMOND, p.inventory.getItem(0)?.type)
         assertTrue(p.itemOnCursor.isEmpty)

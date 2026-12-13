@@ -3,21 +3,39 @@
 A 1-on-1 arena PvP plugin for Paper servers.
 
 Two players join a match by clicking a join sign. The plugin backs up their
-inventories, game modes, and flight permissions, clears their potion effects,
-applies the arena kit, teleports them to the arena spawns, and runs rounds
-until one player reaches `required-wins` wins. When the match ends, each
-player's inventory, game mode, and flight permission are restored, potion
-effects are cleared again, and players return to the lobby. Potion effects
-are not backed up, so effects active before the match are not restored.
+pre-match state, clears their potion effects, applies the arena kit,
+teleports them to the arena spawns, and runs rounds until one player reaches
+`required-wins` wins. When the match ends, each player's pre-match state is
+restored and players return to where they joined from.
 
 ## Features
 
 - Multiple arenas, each with two spawn points and a custom kit
 - Join signs protected from destruction while registered, even when their supporting block is removed
 - First-to-`required-wins` rounds with round countdowns and a scoreboard
-- Inventory, game mode, and flight backup/restore with recovery for interrupted matches
+- Exact pre-match state restoration with recovery for interrupted matches
 - Per-player win/lose stats (`/ketto stats`)
 - Messages localized to each player's client locale
+
+## State restoration
+
+At match start, ketto backs up the inventory (including armor, offhand, and
+selected hotbar slot), game mode, flight permission/state and fly/walk speeds,
+health and absorption, hunger/saturation/exhaustion, XP level/progress/total,
+active potion effects, return position, velocity and fall distance, remaining
+air, fire/freeze ticks, and stuck arrows/bee stingers.
+
+Leaving the arena restores that state, including after a disconnect, server
+restart, or crash. Potion durations keep ticking while the match runs but not
+while the server is offline; effects that would have expired are not restored,
+and expired absorption effects do not restore their extra hearts. Effects
+gained during the match are removed. If the backed-up return position cannot
+be applied, ketto falls back to the lobby.
+
+Items on the cursor or crafting grid are preserved as items rather than UI
+layout: they are moved into the inventory before backup, with overflow dropped
+at the player. ketto does not roll back statistics/advancements, item
+cooldowns, custom scoreboards, or state owned by other plugins.
 
 ## Requirements
 

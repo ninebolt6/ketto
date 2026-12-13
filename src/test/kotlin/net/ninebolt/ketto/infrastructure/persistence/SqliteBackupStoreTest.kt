@@ -36,6 +36,44 @@ class SqliteBackupStoreTest {
     }
 
     @Test
+    fun `backup payload round trips the complete player state`() = withStore(folder) { store ->
+        val backups = SqliteBackupStore(store)
+        val p = newParticipant("Alice")
+        val ref = BackupRef.new(MatchId.new(), p.id, p.name)
+        val expected = persistedBackup(ref, PaperInventorySnapshot()).copy(
+            flying = true,
+            flySpeed = 0.2f,
+            walkSpeed = 0.15f,
+            health = 13.5,
+            absorptionAmount = 6.0,
+            foodLevel = 13,
+            saturation = 2.5f,
+            exhaustion = 1.25f,
+            xpLevel = 7,
+            xpProgress = 0.4f,
+            totalExperience = 123,
+            potionEffects = listOf(
+                PersistedPotionEffect("minecraft:speed", 300, 1, ambient = true, particles = false, icon = true),
+            ),
+            capturedAtTick = 456L,
+            velocityX = 0.3,
+            velocityY = 0.4,
+            velocityZ = -0.5,
+            fallDistance = 2.5f,
+            remainingAir = 123,
+            fireTicks = 40,
+            freezeTicks = 60,
+            arrowsInBody = 2,
+            beeStingersInBody = 1,
+            selectedSlot = 4,
+        )
+
+        backups.saveBackups(listOf(expected))
+
+        assertEquals(expected, backups.backupFor(ref))
+    }
+
+    @Test
     fun `same name backups coexist because backup_id is the identity`() = withStore(folder) { store ->
         val backups = SqliteBackupStore(store)
         val first = newParticipant("Alice")
