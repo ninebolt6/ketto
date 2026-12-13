@@ -72,7 +72,7 @@ class PaperPresentationTest {
         val sign = env.signBlock(1, 64, 1)
         val warnings = captureLog()
 
-        env.presentation.updateSign(arena, BlockPosition.new("missing-world", 1, 64, 1), ArenaState.Kind.ONEMORE)
+        env.display.updateSign(arena, BlockPosition.new("missing-world", 1, 64, 1), ArenaState.Kind.ONEMORE)
 
         assertTrue(warnings.any { "missing-world" in it })
         assertEquals(Component.empty(), (sign.state as Sign).getSide(Side.FRONT).line(0))
@@ -85,7 +85,7 @@ class PaperPresentationTest {
         val block = env.plainBlock()
         val warnings = captureLog()
 
-        env.presentation.updateSign(arena, BlockPosition.new("world", 9, 64, 9), ArenaState.Kind.ONEMORE)
+        env.display.updateSign(arena, BlockPosition.new("world", 9, 64, 9), ArenaState.Kind.ONEMORE)
 
         assertFalse(block.state is Sign)
         assertTrue(warnings.none { "not loaded" in it })
@@ -120,7 +120,7 @@ class PaperPresentationTest {
         env.presentation.roundStart(ids)
         env.presentation.roundWon(ids, 1, p1.name)
         env.presentation.championFirework(p2.uuid)
-        env.presentation.clearScoreboard(p2.uuid)
+        env.display.clearScoreboard(p2.uuid)
         env.presentation.roundEndSound(WorldPosition.new("missing-world", 0.0, 64.0, 0.0))
 
         assertEquals(5, p1.drainMessages().size)
@@ -132,7 +132,7 @@ class PaperPresentationTest {
         val match = env.participation.findMatchIn("arena1")!!
         env.disconnectWithoutQuitHandler(p2)
 
-        env.presentation.updateScoreboard(match)
+        env.display.updateScoreboard(match)
 
         assertSame(env.boards.last(), p1.scoreboard)
     }

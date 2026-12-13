@@ -1,7 +1,7 @@
 package net.ninebolt.ketto.application
 
 import net.ninebolt.ketto.application.port.ArenaSignRepository
-import net.ninebolt.ketto.application.port.PresentationPort
+import net.ninebolt.ketto.application.port.DisplayPort
 import net.ninebolt.ketto.domain.Arena
 import net.ninebolt.ketto.domain.ArenaMatch
 import net.ninebolt.ketto.domain.ArenaState
@@ -10,7 +10,7 @@ import net.ninebolt.ketto.domain.BlockPosition
 class ArenaSignService(
     private val sessions: ArenaSessions,
     private val signRepository: ArenaSignRepository,
-    private val presentationPort: PresentationPort,
+    private val displayPort: DisplayPort,
 ) {
     fun findSignOwner(position: BlockPosition): Arena.Id? = signRepository.findSignOwner(position)
 
@@ -19,14 +19,14 @@ class ArenaSignService(
         val owner = signRepository.findSignOwner(position)
         if (owner != null && owner != arena.id) return false
         signRepository.setSign(arena.id, position)
-        presentationPort.updateSign(arena, position, match.state.kind)
+        displayPort.updateSign(arena, position, match.state.kind)
         return true
     }
 
     fun refreshSign(arena: Arena.Id, state: ArenaState) {
         val position = signRepository.findSignLocation(arena) ?: return
         val resolved = sessions.findArena(arena) ?: return
-        presentationPort.updateSign(resolved, position, state.kind)
+        displayPort.updateSign(resolved, position, state.kind)
     }
 
     // A superseded match snapshot must not overwrite the live sign

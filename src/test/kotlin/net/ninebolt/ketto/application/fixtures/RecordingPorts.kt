@@ -1,5 +1,6 @@
 package net.ninebolt.ketto.application.fixtures
 
+import net.ninebolt.ketto.application.port.DisplayPort
 import net.ninebolt.ketto.application.port.PresentationPort
 import net.ninebolt.ketto.domain.Arena
 import net.ninebolt.ketto.domain.ArenaMatch
@@ -11,7 +12,9 @@ import java.util.logging.LogRecord
 import java.util.logging.Logger
 import kotlin.uuid.Uuid
 
-class RecordingPresentation : PresentationPort {
+class RecordingPresentation :
+    PresentationPort,
+    DisplayPort {
     data class Countdown(val ids: List<Uuid>, val seconds: Int)
 
     val countdownTicks = mutableListOf<Countdown>()

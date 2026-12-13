@@ -2,6 +2,7 @@ package net.ninebolt.ketto.application
 
 import net.ninebolt.ketto.application.port.BackupRef
 import net.ninebolt.ketto.application.port.Cancellation
+import net.ninebolt.ketto.application.port.DisplayPort
 import net.ninebolt.ketto.application.port.KitPort
 import net.ninebolt.ketto.application.port.PersistenceException
 import net.ninebolt.ketto.application.port.PlayerHandle
@@ -31,6 +32,7 @@ class MatchProgressionService(
     private val worldPort: WorldPort,
     private val schedulerPort: SchedulerPort,
     private val presentationPort: PresentationPort,
+    private val displayPort: DisplayPort,
     private val recovery: InventoryRecoveryService,
     private val logger: Logger,
 ) {
@@ -78,7 +80,7 @@ class MatchProgressionService(
 
             val ids = match.participants.map { it.id }
             presentationPort.roundWon(ids, outcome.round, outcome.winner.name)
-            presentationPort.updateScoreboard(match)
+            displayPort.updateScoreboard(match)
 
             val loserHandle = playerPort.findHandle(outcome.loser.id)
             if (death) {
@@ -205,7 +207,7 @@ class MatchProgressionService(
                     return@runCountdown true
                 }
                 presentationPort.matchStart(participantIds)
-                presentationPort.updateScoreboard(began.match)
+                displayPort.updateScoreboard(began.match)
                 signService.refreshSign(began.match)
             } catch (e: Exception) {
                 // Mid-swap failure: abort restores the players from the backups already taken
@@ -298,7 +300,7 @@ class MatchProgressionService(
         if (output == null) {
             stripQuietly(handle)
             handle.clearPotionEffects()
-            presentationPort.clearScoreboard(handle.id)
+            displayPort.clearScoreboard(handle.id)
             logger.severe(
                 "Could not restore the inventory for ${handle.name} (${handle.id}); " +
                     "match items removed, any retained backup restores on next login",
