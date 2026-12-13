@@ -1,0 +1,138 @@
+package net.ninebolt.ketto.application
+
+import net.ninebolt.ketto.application.port.Cancellation
+import net.ninebolt.ketto.application.port.PlayerPort
+import net.ninebolt.ketto.application.port.PresentationPort
+import net.ninebolt.ketto.application.port.SchedulerPort
+import net.ninebolt.ketto.domain.Arena
+import net.ninebolt.ketto.domain.ArenaState
+import kotlin.uuid.Uuid
+
+class ChallengeService(
+    private val sessions: ArenaSessions,
+    private val playerPort: PlayerPort,
+    private val participation: MatchParticipationService,
+    private val schedulerPort: SchedulerPort,
+    private val presentationPort: PresentationPort,
+    private val timeoutSeconds: Long,
+) {
+    private data class Pending(
+        val challengerId: Uuid,
+        val challengerName: String,
+        val targetId: Uuid,
+        val targetName: String,
+        val arenaId: Arena.Id,
+        val expiry: Cancellation,
+    )
+
+    private val byTarget = mutableMapOf<Uuid, Pending>()
+
+    fun challenge(challengerId: Uuid, challengerName: String, targetName: String, arenaName: String?): ChallengeOutput {
+        if (sessions.isJoined(challengerId)) return ChallengeOutput.ChallengerInMatch
+        val target = playerPort.findVisibleOnline(challengerId, targetName) ?: return ChallengeOutput.TargetNotOnline
+        if (target.id == challengerId) return ChallengeOutput.SelfChallenge
+        if (sessions.isJoined(target.id)) return ChallengeOutput.TargetInMatch
+        if (byTarget.containsKey(target.id)) return ChallengeOutput.TargetAlreadyChallenged
+        if (byTarget.values.any { it.challengerId == challengerId }) return ChallengeOutput.ChallengerAlreadyPending
+        val arenaId = when (val resolution = resolveArena(arenaName)) {
+            is ArenaResolution.Found -> resolution.id
+            is ArenaResolution.Missing -> return resolution.output
+        }
+
+        val expiry = schedulerPort.schedule(timeoutSeconds * TICKS_PER_SECOND) {
+            val current = byTarget.remove(target.id) ?: return@schedule
+            presentationPort.challengeExpired(
+                current.challengerId,
+                current.challengerName,
+                target.id,
+                current.targetName,
+            )
+        }
+        byTarget[target.id] = Pending(challengerId, challengerName, target.id, target.name, arenaId, expiry)
+        return ChallengeOutput.Sent(target.name, arenaId.name, timeoutSeconds)
+    }
+
+    fun accept(targetId: Uuid, targetName: String): AcceptOutput {
+        val pending = byTarget[targetId] ?: return AcceptOutput.NoChallenge
+        val error = participation.joinConsentedPair(
+            pending.challengerId,
+            pending.challengerName,
+            targetId,
+            targetName,
+            pending.arenaId,
+        )
+        if (error != null) return AcceptOutput.Failed(error)
+        cancel(pending)
+        return AcceptOutput.Started(pending.challengerId, pending.challengerName, targetName, pending.arenaId.name)
+    }
+
+    fun deny(targetId: Uuid): DenyOutput {
+        val pending = byTarget[targetId] ?: return DenyOutput.NoChallenge
+        cancel(pending)
+        return DenyOutput.Denied(pending.challengerId, pending.challengerName)
+    }
+
+    fun cancelInvolving(playerId: Uuid) {
+        byTarget.values.filter { it.challengerId == playerId || it.targetId == playerId }.forEach(::cancel)
+    }
+
+    private fun cancel(pending: Pending) {
+        byTarget.remove(pending.targetId)
+        pending.expiry.cancel()
+    }
+
+    private fun resolveArena(arenaName: String?): ArenaResolution {
+        if (arenaName != null) {
+            val id = sessions.findArenaId(arenaName) ?: return ArenaResolution.Missing(ChallengeOutput.ArenaNotFound)
+            if (sessions.findEnabledArena(id) == null) return ArenaResolution.Missing(ChallengeOutput.ArenaNotEnabled)
+            if (!joinable(id)) return ArenaResolution.Missing(ChallengeOutput.ArenaBusy)
+            return ArenaResolution.Found(id)
+        }
+        val candidates = sessions.arenaIds().filter { sessions.findEnabledArena(it) != null && joinable(it) }
+        if (candidates.isEmpty()) return ArenaResolution.Missing(ChallengeOutput.NoArenaAvailable)
+        if (candidates.size > 1) return ArenaResolution.Missing(ChallengeOutput.ArenaUnspecified)
+        return ArenaResolution.Found(candidates.first())
+    }
+
+    private fun joinable(id: Arena.Id): Boolean = sessions.findMatch(id)?.state is ArenaState.Waiting
+
+    private sealed interface ArenaResolution {
+        data class Found(val id: Arena.Id) : ArenaResolution
+        data class Missing(val output: ChallengeOutput) : ArenaResolution
+    }
+
+    private companion object {
+        const val TICKS_PER_SECOND = 20L
+    }
+}
+
+sealed interface ChallengeOutput {
+    data class Sent(val targetName: String, val arenaName: String, val expirySeconds: Long) : ChallengeOutput
+    data object ChallengerInMatch : ChallengeOutput
+    data object TargetNotOnline : ChallengeOutput
+    data object SelfChallenge : ChallengeOutput
+    data object TargetInMatch : ChallengeOutput
+    data object TargetAlreadyChallenged : ChallengeOutput
+    data object ChallengerAlreadyPending : ChallengeOutput
+    data object ArenaNotFound : ChallengeOutput
+    data object ArenaNotEnabled : ChallengeOutput
+    data object ArenaBusy : ChallengeOutput
+    data object ArenaUnspecified : ChallengeOutput
+    data object NoArenaAvailable : ChallengeOutput
+}
+
+sealed interface AcceptOutput {
+    data class Started(
+        val challengerId: Uuid,
+        val challengerName: String,
+        val targetName: String,
+        val arenaName: String,
+    ) : AcceptOutput
+    data class Failed(val cause: JoinPairError) : AcceptOutput
+    data object NoChallenge : AcceptOutput
+}
+
+sealed interface DenyOutput {
+    data class Denied(val challengerId: Uuid, val challengerName: String) : DenyOutput
+    data object NoChallenge : DenyOutput
+}

@@ -7,21 +7,35 @@ internal class PluginSettings private constructor(
     val requiredWins: Int,
     val serverLanguage: LanguageCode,
     val playerLanguage: LanguageSetting,
+    val challengeTimeoutSeconds: Long,
 ) {
     companion object {
         private const val DEFAULT_REQUIRED_WINS = 3
+        private const val DEFAULT_CHALLENGE_TIMEOUT_SECONDS = 60L
         private val DEFAULT_SERVER_LANGUAGE = LanguageCode.of("en")
 
         fun load(config: FileConfiguration, logger: Logger): PluginSettings = PluginSettings(
             requiredWins = positiveInt(config, "required-wins", DEFAULT_REQUIRED_WINS, logger),
             serverLanguage = serverLanguage(config, logger),
             playerLanguage = playerLanguage(config, logger),
+            challengeTimeoutSeconds = positiveLong(
+                config,
+                "challenge-timeout-seconds",
+                DEFAULT_CHALLENGE_TIMEOUT_SECONDS,
+                logger,
+            ),
         )
 
         private fun positiveInt(config: FileConfiguration, key: String, fallback: Int, logger: Logger): Int {
             val valid = config.isInt(key) && config.getInt(key) >= 1
             warnIfPresent(config, key, valid, fallback, logger)
             return if (valid) config.getInt(key) else fallback
+        }
+
+        private fun positiveLong(config: FileConfiguration, key: String, fallback: Long, logger: Logger): Long {
+            val valid = (config.isInt(key) || config.isLong(key)) && config.getLong(key) >= 1
+            warnIfPresent(config, key, valid, fallback, logger)
+            return if (valid) config.getLong(key) else fallback
         }
 
         private fun serverLanguage(config: FileConfiguration, logger: Logger): LanguageCode {

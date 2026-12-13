@@ -35,6 +35,58 @@ class MatchParticipationServiceTest {
     }
 
     @Test
+    fun `joinConsentedPair enters both players and starts the countdown`() {
+        val app = TestApp()
+        app.newArena()
+        val p1 = app.players.add("Alice")
+        val p2 = app.players.add("Bob")
+
+        assertNull(app.participation.joinConsentedPair(p1.id, p1.name, p2.id, p2.name, arenaId("arena1")))
+        assertEquals(ArenaState.Kind.COUNTDOWN, app.state())
+        assertEquals(arenaId("arena1"), app.sessions.findArenaIdOf(p1.id))
+        assertEquals(arenaId("arena1"), app.sessions.findArenaIdOf(p2.id))
+        assertEquals(1, app.scheduler.timers.size)
+    }
+
+    @Test
+    fun `joinConsentedPair leaves a waiting stranger unpaired`() {
+        val app = TestApp()
+        app.newArena()
+        val stranger = app.players.add("Carol")
+        assertEquals(JoinOutput.JoinedWaiting, app.participation.join(stranger.id, stranger.name, arenaId("arena1")))
+
+        val p1 = app.players.add("Alice")
+        val p2 = app.players.add("Bob")
+        assertEquals(
+            JoinPairError.Busy,
+            app.participation.joinConsentedPair(p1.id, p1.name, p2.id, p2.name, arenaId("arena1")),
+        )
+        assertEquals(ArenaState.Kind.ONEMORE, app.state())
+        assertEquals(1, app.participation.findMatchIn("arena1")!!.participants.size)
+        assertNull(app.sessions.findArenaIdOf(p1.id))
+    }
+
+    @Test
+    fun `joinConsentedPair rejects when either player is already joined`() {
+        val app = TestApp()
+        app.newArena("a1")
+        app.newArena("a2")
+        val p1 = app.players.add("Alice")
+        val p2 = app.players.add("Bob")
+        assertEquals(JoinOutput.JoinedWaiting, app.participation.join(p1.id, p1.name, arenaId("a1")))
+
+        assertEquals(
+            JoinPairError.AlreadyJoined,
+            app.participation.joinConsentedPair(p1.id, p1.name, p2.id, p2.name, arenaId("a2")),
+        )
+        assertEquals(
+            JoinPairError.AlreadyJoined,
+            app.participation.joinConsentedPair(p2.id, p2.name, p1.id, p1.name, arenaId("a2")),
+        )
+        assertEquals(ArenaState.Kind.WAITING, app.participation.findMatchIn("a2")!!.state.kind)
+    }
+
+    @Test
     fun `join unknown arena id reports not found`() {
         val app = TestApp()
         app.newArena()
@@ -154,6 +206,31 @@ class MatchParticipationServiceTest {
         assertEquals(2, app.equipment.discarded.size)
         assertTrue(app.equipment.storedBackups.isEmpty())
         assertEquals(1, app.presentation.fireworks.size)
+    }
+
+    @Test
+    fun `quit from a consent-locked countdown releases both sides`() {
+        val app = TestApp()
+        app.newArena()
+        val p1 = app.players.add("Alice")
+        val p2 = app.players.add("Bob")
+        assertNull(app.participation.joinConsentedPair(p1.id, p1.name, p2.id, p2.name, arenaId("arena1")))
+
+        app.players.disconnect(p1)
+        app.players.quittingScope(p1) {
+            app.participation.quit(p1.id)
+        }
+
+        assertEquals(ArenaState.Kind.WAITING, app.state())
+        assertNull(app.sessions.findArenaIdOf(p1.id))
+        assertNull(app.sessions.findArenaIdOf(p2.id))
+        assertTrue(app.statsRepository.stats.isEmpty())
+        assertTrue(app.equipment.restored.isEmpty())
+
+        val stranger = app.players.add("Carol")
+        assertEquals(JoinOutput.JoinedWaiting, app.participation.join(stranger.id, stranger.name, arenaId("arena1")))
+        assertEquals(ArenaState.Kind.ONEMORE, app.state())
+        assertEquals(1, app.participation.findMatchIn("arena1")!!.participants.size)
     }
 
     @Test

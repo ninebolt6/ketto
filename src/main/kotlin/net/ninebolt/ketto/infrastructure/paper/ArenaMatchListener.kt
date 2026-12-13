@@ -1,5 +1,6 @@
 package net.ninebolt.ketto.infrastructure.paper
 
+import net.ninebolt.ketto.application.ChallengeService
 import net.ninebolt.ketto.application.MatchParticipationService
 import net.ninebolt.ketto.domain.DamageAdmission
 import net.ninebolt.ketto.domain.DamagePolicy
@@ -22,6 +23,7 @@ import kotlin.uuid.toKotlinUuid
 
 class ArenaMatchListener(
     private val participation: MatchParticipationService,
+    private val challenges: ChallengeService,
     private val lookup: PaperPlayerLookup,
     private val messenger: Messenger,
 ) : Listener {
@@ -72,6 +74,7 @@ class ArenaMatchListener(
         lookup.scopeQuitting(event.player) {
             participation.quit(event.player.uniqueId.toKotlinUuid())
         }
+        challenges.cancelInvolving(event.player.uniqueId.toKotlinUuid())
     }
 
     @EventHandler

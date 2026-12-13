@@ -41,13 +41,18 @@ Drop the jar into `plugins/` and restart the server.
 ```
 
 Players then right-click the sign to join. First click waits for an opponent;
-a second player starts the countdown.
+a second player starts the countdown. Players can also challenge a chosen
+opponent directly with `/ketto challenge <player> [arena]`; the challenged
+player answers with `/ketto accept` or `/ketto deny`, and an unanswered
+challenge expires after `challenge-timeout-seconds`.
 
 ## Commands
 
 | Command                                 | Permission    | Description                                        |
 | --------------------------------------- | ------------- | -------------------------------------------------- |
 | `/ketto stats [player]`                 | everyone      | Show your own or another player's stats            |
+| `/ketto challenge <player> [arena]`     | everyone      | Challenge a player; arena optional when only one is joinable |
+| `/ketto accept` / `/ketto deny`         | everyone      | Answer a pending challenge                         |
 | `/ketto leave`                          | everyone      | Leave while waiting for an opponent                |
 | `/ketto arena <arena>`                  | everyone      | Show arena state and current matchup               |
 | `/ketto lobby set`                      | `ketto.admin` | Save your position as the lobby                    |
@@ -69,11 +74,13 @@ Arena names containing spaces can be used by quoting them, e.g. `/ketto arena "m
 player-language: auto
 server-language: en
 required-wins: 3
+challenge-timeout-seconds: 60
 ```
 
 - `player-language`: `auto` renders chat in each player's client locale; a language code such as `ja` or `en` fixes it server-wide
 - `server-language`: language of shared surfaces (signs, scoreboard, console) and the fallback when a player's locale has no translation or a key is missing
 - `required-wins`: rounds needed to win a match
+- `challenge-timeout-seconds`: seconds before an unanswered `/ketto challenge` expires
 
 Additional languages can be added as `messages/<lang>.yaml`. The bundled language files are copied there on first startup and then treated as local customizations; plugin updates only append new keys. To pick up corrected bundled wording, merge that key manually or remove the file after backing up any custom edits, then restart the server.
 

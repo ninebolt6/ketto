@@ -50,6 +50,12 @@ data class ArenaMatch private constructor(
         else -> Transition(this, JoinOutcome.Rejected)
     }
 
+    fun joinConsentedPair(first: Participant, second: Participant): Transition<JoinOutcome> = if (state is ArenaState.Waiting) {
+        Transition(advance(ArenaState.Countdown.consented(first, second)), JoinOutcome.MatchReady)
+    } else {
+        Transition(this, JoinOutcome.Rejected)
+    }
+
     fun leaveWaiting(id: Uuid): Transition<LeaveOutcome> {
         val s = state as? ArenaState.OneMore ?: return Transition(this, LeaveOutcome.NotWaiting)
         if (s.participant.id != id) return Transition(this, LeaveOutcome.NotWaiting)
@@ -65,7 +71,13 @@ data class ArenaMatch private constructor(
             return Transition(finished(), ForfeitOutcome.MatchEnded(winner, participant))
         }
         val next: ArenaState = when (s) {
-            is ArenaState.Countdown -> ArenaState.OneMore(if (s.first.id == id) s.second else s.first)
+            is ArenaState.Countdown ->
+                if (s.consentLocked) {
+                    ArenaState.Waiting
+                } else {
+                    ArenaState.OneMore(if (s.first.id == id) s.second else s.first)
+                }
+
             else -> ArenaState.Waiting
         }
         return Transition(advance(next), ForfeitOutcome.WaitingExit(participant))

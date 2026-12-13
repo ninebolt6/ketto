@@ -5,6 +5,7 @@ import net.ninebolt.ketto.application.ArenaAdministrationService
 import net.ninebolt.ketto.application.ArenaLifecycleService
 import net.ninebolt.ketto.application.ArenaSessions
 import net.ninebolt.ketto.application.ArenaSignService
+import net.ninebolt.ketto.application.ChallengeService
 import net.ninebolt.ketto.application.InventoryRecoveryService
 import net.ninebolt.ketto.application.LobbyService
 import net.ninebolt.ketto.application.MatchParticipationService
@@ -22,6 +23,7 @@ import net.ninebolt.ketto.infrastructure.paper.PaperPresentation
 import net.ninebolt.ketto.infrastructure.paper.PaperScheduler
 import net.ninebolt.ketto.infrastructure.paper.PaperWorlds
 import net.ninebolt.ketto.infrastructure.paper.PluginSettings
+import net.ninebolt.ketto.infrastructure.paper.command.ArenaCommand
 import net.ninebolt.ketto.infrastructure.paper.command.KettoCommand
 import net.ninebolt.ketto.infrastructure.paper.message.LanguageFiles
 import net.ninebolt.ketto.infrastructure.paper.message.Messenger
@@ -54,7 +56,7 @@ open class KettoPlugin : JavaPlugin() {
         // the store is created outside the module so it can be closed if wiring fails midway
         val store = SqliteStore(dataFolder, logger)
         try {
-            module = PluginModule(this, store, settings.requiredWins, messenger)
+            module = PluginModule(this, store, settings.requiredWins, settings.challengeTimeoutSeconds, messenger)
             module.registerCommands()
             module.registerListeners()
         } catch (e: Throwable) {
@@ -78,6 +80,7 @@ private class PluginModule(
     private val plugin: KettoPlugin,
     val store: SqliteStore,
     requiredWins: Int,
+    challengeTimeoutSeconds: Long,
     private val messenger: Messenger,
 ) {
     private val arenaRepository = SqliteArenaRepository(store, plugin.logger)
@@ -94,6 +97,7 @@ private class PluginModule(
     )
     private val presentation = PaperPresentation(server = plugin.server, messenger = messenger)
     private val display = PaperDisplay(server = plugin.server, messenger = messenger, logger = plugin.logger)
+    private val scheduler = PaperScheduler(plugin)
 
     private val sessions = ArenaSessions(requiredWins)
     private val signService = ArenaSignService(
@@ -120,7 +124,7 @@ private class PluginModule(
         kitPort = equipment,
         playerPort = players,
         worldPort = PaperWorlds(plugin.server),
-        schedulerPort = PaperScheduler(plugin),
+        schedulerPort = scheduler,
         presentationPort = presentation,
         displayPort = display,
         recovery = recovery,
@@ -132,6 +136,14 @@ private class PluginModule(
         recovery = recovery,
         progression = progression,
         signService = signService,
+    )
+    private val challenges = ChallengeService(
+        sessions = sessions,
+        playerPort = players,
+        participation = participation,
+        schedulerPort = scheduler,
+        presentationPort = presentation,
+        timeoutSeconds = challengeTimeoutSeconds,
     )
     val lifecycle = ArenaLifecycleService(
         sessions = sessions,
@@ -156,12 +168,19 @@ private class PluginModule(
     }
 
     fun registerCommands() {
+        val arenaCommand = ArenaCommand(
+            administration = administration,
+            participation = participation,
+            signService = signService,
+            lobbyService = lobbyService,
+            messenger = messenger,
+        )
         val commands = KettoCommand(
             participation = participation,
             administration = administration,
             statsService = statsService,
-            signService = signService,
-            lobbyService = lobbyService,
+            challenges = challenges,
+            arenaCommand = arenaCommand,
             messenger = messenger,
         )
         plugin.lifecycleManager.registerEventHandler(LifecycleEvents.COMMANDS) { event ->
@@ -171,7 +190,7 @@ private class PluginModule(
 
     fun registerListeners() {
         val manager = plugin.server.pluginManager
-        manager.registerEvents(ArenaMatchListener(participation, lookup, messenger), plugin)
+        manager.registerEvents(ArenaMatchListener(participation, challenges, lookup, messenger), plugin)
         manager.registerEvents(ArenaGuardListener(participation), plugin)
         manager.registerEvents(ArenaTeleportListener(participation, lookup), plugin)
         manager.registerEvents(ArenaSignListener(participation, signService, messenger), plugin)
