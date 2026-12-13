@@ -14,6 +14,7 @@ import net.ninebolt.ketto.infrastructure.paper.ArenaGuardListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaMatchListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaSignListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaTeleportListener
+import net.ninebolt.ketto.infrastructure.paper.PaperDisplay
 import net.ninebolt.ketto.infrastructure.paper.PaperEquipment
 import net.ninebolt.ketto.infrastructure.paper.PaperPlayerLookup
 import net.ninebolt.ketto.infrastructure.paper.PaperPlayers
@@ -91,19 +92,20 @@ private class PluginModule(
         kitStore = SqliteKitStore(store),
         lookup = lookup,
     )
-    private val presentation = PaperPresentation(server = plugin.server, messenger = messenger, logger = plugin.logger)
+    private val presentation = PaperPresentation(server = plugin.server, messenger = messenger)
+    private val display = PaperDisplay(server = plugin.server, messenger = messenger, logger = plugin.logger)
 
     private val sessions = ArenaSessions(requiredWins)
     private val signService = ArenaSignService(
         sessions = sessions,
         signRepository = signRepository,
-        presentationPort = presentation,
+        displayPort = display,
     )
     private val recovery = InventoryRecoveryService(
         backupPort = equipment,
         playerPort = players,
         lobbyRepository = lobbyRepository,
-        presentationPort = presentation,
+        displayPort = display,
         logger = plugin.logger,
     )
     private val statsService = PlayerStatsService(
@@ -120,6 +122,7 @@ private class PluginModule(
         worldPort = PaperWorlds(plugin.server),
         schedulerPort = PaperScheduler(plugin),
         presentationPort = presentation,
+        displayPort = display,
         recovery = recovery,
         logger = plugin.logger,
     )

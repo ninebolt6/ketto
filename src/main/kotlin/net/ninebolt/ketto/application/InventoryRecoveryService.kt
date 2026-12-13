@@ -1,12 +1,12 @@
 package net.ninebolt.ketto.application
 
 import net.ninebolt.ketto.application.port.BackupRef
+import net.ninebolt.ketto.application.port.DisplayPort
 import net.ninebolt.ketto.application.port.InventoryBackupPort
 import net.ninebolt.ketto.application.port.LobbyRepository
 import net.ninebolt.ketto.application.port.PersistenceException
 import net.ninebolt.ketto.application.port.PlayerHandle
 import net.ninebolt.ketto.application.port.PlayerPort
-import net.ninebolt.ketto.application.port.PresentationPort
 import net.ninebolt.ketto.domain.MatchId
 import net.ninebolt.ketto.domain.Participant
 import net.ninebolt.ketto.domain.WorldPosition
@@ -19,7 +19,7 @@ class InventoryRecoveryService(
     private val backupPort: InventoryBackupPort,
     private val playerPort: PlayerPort,
     private val lobbyRepository: LobbyRepository,
-    private val presentationPort: PresentationPort,
+    private val displayPort: DisplayPort,
     private val logger: Logger,
 ) {
     fun backupBeforeMatch(participants: List<Participant>) {
@@ -31,7 +31,7 @@ class InventoryRecoveryService(
     fun restoreNow(handle: PlayerHandle, ref: BackupRef): RestoreOutput? {
         if (backupPort.findPending(handle.id) != ref) return null
         handle.clearPotionEffects()
-        presentationPort.clearScoreboard(handle.id)
+        displayPort.clearScoreboard(handle.id)
         val position = try {
             backupPort.restore(ref)
         } catch (e: PersistenceException) {
@@ -57,7 +57,7 @@ class InventoryRecoveryService(
 
     private fun restorePayload(handle: PlayerHandle, ref: BackupRef): Boolean {
         handle.clearPotionEffects()
-        presentationPort.clearScoreboard(handle.id)
+        displayPort.clearScoreboard(handle.id)
         return try {
             backupPort.restore(ref)
             true
