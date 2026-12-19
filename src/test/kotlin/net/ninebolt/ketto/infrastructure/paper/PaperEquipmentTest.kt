@@ -22,6 +22,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
 
@@ -252,6 +253,26 @@ class PaperEquipmentTest {
         env.kitStore.saveArenaKit(arena.name, PaperInventorySnapshot(items = listOf(env.item(Material.DIAMOND_SWORD))))
         env.equipment.applyKit(arena, p.uuid)
         assertEquals(Material.DIAMOND_SWORD, p.inventory.getItem(0)?.type)
+    }
+
+    @Test
+    fun `apply kit tags items and armor without changing the stored template`() {
+        val arena = env.newArena()
+        val p = env.player("Alice")
+        val template = PaperInventorySnapshot(
+            armor = listOf(null, null, env.item(Material.DIAMOND_CHESTPLATE), null),
+            items = listOf(env.item(Material.DIAMOND_SWORD)),
+        )
+        env.kitStore.saveArenaKit(arena.name, template)
+
+        env.equipment.applyKit(arena, p.uuid)
+
+        assertEquals(arena.name, KitOwnership.arenaOf(p.inventory.getItem(0)))
+        val armor = p.inventory.armorContents.filterNotNull().single()
+        assertEquals(arena.name, KitOwnership.arenaOf(armor))
+        val stored = env.kitStore.loadArenaKit(arena.name)
+        assertNull(KitOwnership.arenaOf(stored.items[0]))
+        assertNull(KitOwnership.arenaOf(stored.armor[2]))
     }
 
     @Test
