@@ -21,13 +21,20 @@ internal fun persistedBackup(ref: BackupRef, snapshot: PaperInventorySnapshot): 
     snapshot,
     GameMode.SURVIVAL,
     allowFlight = false,
+    flying = false,
+    flySpeed = 0.1f,
+    walkSpeed = 0.2f,
     health = 20.0,
     foodLevel = 20,
+    saturation = 5.0f,
+    exhaustion = 0.0f,
     xpLevel = 0,
     xpProgress = 0f,
+    totalExperience = 0,
     potionEffects = emptyList(),
     capturedAtMillis = 0L,
     returnPosition = PersistedPosition("world", 0.0, 64.0, 0.0, 0f, 0f),
+    selectedSlot = 0,
 )
 
 internal fun enabledArena(name: String): Arena = Arena.Enabled.restored(
