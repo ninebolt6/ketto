@@ -20,6 +20,7 @@ class FakeEquipment(var players: FakePlayers? = null) :
     val savedKits = mutableListOf<Pair<Arena.Id, Uuid>>()
     val forgottenKits = mutableListOf<Arena.Id>()
     val stripped = mutableListOf<Uuid>()
+    val discardedResidues = mutableListOf<Arena.Id>()
     var backupCalls = 0
     var applyCalls = 0
     var failOnBackup: PersistenceException? = null
@@ -87,5 +88,9 @@ class FakeEquipment(var players: FakePlayers? = null) :
 
     override fun stripKit(playerId: Uuid) {
         stripped += playerId
+    }
+
+    override fun discardArenaKitResidue(arena: Arena.Id) {
+        discardedResidues += arena
     }
 }
