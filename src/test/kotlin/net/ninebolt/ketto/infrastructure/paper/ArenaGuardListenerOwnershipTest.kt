@@ -383,15 +383,16 @@ class ArenaGuardListenerOwnershipTest {
     }
 
     @Test
-    fun `tagged arrow pickups are cancelled outside a match`() {
+    fun `tagged trident pickups are cancelled and removed`() {
         val arena = env.newArena()
         val outsider = env.player("Outsider")
-        val arrow = env.spawn(EntityType.ARROW) as AbstractArrow
-        KitOwnership.inherit(arrow, tagged(Material.ARROW, arena))
-        val event = PlayerPickupArrowEvent(outsider, taggedItemEntity(Material.ARROW, arena), arrow)
+        val trident = env.spawn(EntityType.TRIDENT) as AbstractArrow
+        KitOwnership.inherit(trident, tagged(Material.TRIDENT, arena))
+        val event = PlayerPickupArrowEvent(outsider, taggedItemEntity(Material.TRIDENT, arena), trident)
 
         env.fire(event)
 
         assertTrue(event.isCancelled)
+        assertTrue(trident.isDead)
     }
 }
