@@ -8,6 +8,8 @@ import net.ninebolt.ketto.domain.fixtures.newParticipant
 import net.ninebolt.ketto.infrastructure.paper.fixtures.ArenaPlayerMock
 import net.ninebolt.ketto.infrastructure.paper.fixtures.TestEnv
 import net.ninebolt.ketto.infrastructure.paper.fixtures.uuid
+import net.ninebolt.ketto.infrastructure.persistence.PersistedPosition
+import net.ninebolt.ketto.infrastructure.persistence.PersistedPotionEffect
 import net.ninebolt.ketto.infrastructure.persistence.fixtures.persistedBackup
 import org.bukkit.GameMode
 import org.bukkit.Material
@@ -74,6 +76,47 @@ class PaperEquipmentTest {
         val ref = env.equipment.backupBeforeMatch(MatchId.new(), listOf(Participant.new(p.uuid, "Alice"))).single()
         env.disconnectWithoutQuitHandler(p)
         assertFailsWith<PersistenceException> { env.equipment.restore(ref) }
+    }
+
+    @Test
+    fun `restore validates persisted potion effects before changing the player`() {
+        val p = env.player("Alice")
+        val ref = BackupRef.new(MatchId.new(), p.uuid, "Alice")
+        val snapshot = PaperInventorySnapshot(items = listOf(env.item(Material.DIAMOND)))
+        val backup = persistedBackup(ref, snapshot).copy(
+            potionEffects = listOf(
+                PersistedPotionEffect(
+                    type = "missing_effect",
+                    durationTicks = -1,
+                    amplifier = 0,
+                    ambient = false,
+                    particles = true,
+                    icon = true,
+                ),
+            ),
+        )
+        env.backupStore.saveBackups(listOf(backup))
+        p.inventory.setItem(0, env.item(Material.IRON_SWORD))
+
+        assertFailsWith<PersistenceException> { env.equipment.restore(ref) }
+
+        assertEquals(Material.IRON_SWORD, p.inventory.getItem(0)?.type)
+    }
+
+    @Test
+    fun `restore validates the persisted return position before changing the player`() {
+        val p = env.player("Alice")
+        val ref = BackupRef.new(MatchId.new(), p.uuid, "Alice")
+        val snapshot = PaperInventorySnapshot(items = listOf(env.item(Material.DIAMOND)))
+        val backup = persistedBackup(ref, snapshot).copy(
+            returnPosition = PersistedPosition(" ", 0.0, 64.0, 0.0, 0f, 0f),
+        )
+        env.backupStore.saveBackups(listOf(backup))
+        p.inventory.setItem(0, env.item(Material.IRON_SWORD))
+
+        assertFailsWith<PersistenceException> { env.equipment.restore(ref) }
+
+        assertEquals(Material.IRON_SWORD, p.inventory.getItem(0)?.type)
     }
 
     @Test
