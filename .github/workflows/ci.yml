@@ -32,9 +32,25 @@ jobs:
           distribution: temurin
           java-version: ${{ matrix.java }}
 
+      - name: Locate Gradle cache
+        id: gradle-home
+        run: echo "path=${GRADLE_USER_HOME:-$HOME/.gradle}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Gradle cache
+        id: gradle-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ${{ steps.gradle-home.outputs.path }}/caches
+            ${{ steps.gradle-home.outputs.path }}/wrapper
+          key: ketto-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/*.gradle*', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            ketto-gradle-v1-${{ runner.os }}-${{ runner.arch }}-
+            setup-java-${{ runner.os }}-x64-gradle-
+
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
         with:
-          cache-provider: basic
+          cache-provider: external
 
       - name: Build
         run: ./gradlew build --warning-mode all ${{ matrix.gradle-args }}
@@ -79,9 +95,25 @@ jobs:
           distribution: temurin
           java-version: ${{ matrix.java }}
 
+      - name: Locate Gradle cache
+        id: gradle-home
+        run: echo "path=${GRADLE_USER_HOME:-$HOME/.gradle}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Gradle cache
+        id: gradle-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ${{ steps.gradle-home.outputs.path }}/caches
+            ${{ steps.gradle-home.outputs.path }}/wrapper
+          key: ketto-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/*.gradle*', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            ketto-gradle-v1-${{ runner.os }}-${{ runner.arch }}-
+            setup-java-${{ runner.os }}-x64-gradle-
+
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
         with:
-          cache-provider: basic
+          cache-provider: external
 
       - name: Restore Paper downloads
         id: paper-cache
@@ -124,6 +156,15 @@ jobs:
         with:
           path: ~/.gradle/caches/run-task-jars/paper
           key: ${{ steps.paper-cache.outputs.cache-primary-key }}
+
+      - name: Save Gradle cache
+        if: matrix.java == '21' && matrix.shard == '1' && steps.gradle-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ${{ steps.gradle-home.outputs.path }}/caches
+            ${{ steps.gradle-home.outputs.path }}/wrapper
+          key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
 
       - name: Upload E2E diagnostics
         if: failure()
