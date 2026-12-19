@@ -91,7 +91,7 @@ private class PluginModule(
         runNextTick = { task ->
             // Paper rejects new tasks once the plugin is disabled
             if (plugin.isEnabled) {
-                plugin.server.scheduler.runTask(plugin, Runnable { task() })
+                plugin.server.scheduler.runTaskLater(plugin, Runnable { task() }, 1)
             }
         },
     )
