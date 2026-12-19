@@ -8,6 +8,8 @@ import net.ninebolt.ketto.domain.fixtures.newParticipant
 import net.ninebolt.ketto.infrastructure.paper.fixtures.ArenaPlayerMock
 import net.ninebolt.ketto.infrastructure.paper.fixtures.TestEnv
 import net.ninebolt.ketto.infrastructure.paper.fixtures.uuid
+import net.ninebolt.ketto.infrastructure.persistence.PersistedPosition
+import net.ninebolt.ketto.infrastructure.persistence.PersistedPotionEffect
 import net.ninebolt.ketto.infrastructure.persistence.fixtures.persistedBackup
 import org.bukkit.GameMode
 import org.bukkit.Material
@@ -22,6 +24,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
 
@@ -73,6 +76,47 @@ class PaperEquipmentTest {
         val ref = env.equipment.backupBeforeMatch(MatchId.new(), listOf(Participant.new(p.uuid, "Alice"))).single()
         env.disconnectWithoutQuitHandler(p)
         assertFailsWith<PersistenceException> { env.equipment.restore(ref) }
+    }
+
+    @Test
+    fun `restore validates persisted potion effects before changing the player`() {
+        val p = env.player("Alice")
+        val ref = BackupRef.new(MatchId.new(), p.uuid, "Alice")
+        val snapshot = PaperInventorySnapshot(items = listOf(env.item(Material.DIAMOND)))
+        val backup = persistedBackup(ref, snapshot).copy(
+            potionEffects = listOf(
+                PersistedPotionEffect(
+                    type = "missing_effect",
+                    durationTicks = -1,
+                    amplifier = 0,
+                    ambient = false,
+                    particles = true,
+                    icon = true,
+                ),
+            ),
+        )
+        env.backupStore.saveBackups(listOf(backup))
+        p.inventory.setItem(0, env.item(Material.IRON_SWORD))
+
+        assertFailsWith<PersistenceException> { env.equipment.restore(ref) }
+
+        assertEquals(Material.IRON_SWORD, p.inventory.getItem(0)?.type)
+    }
+
+    @Test
+    fun `restore validates the persisted return position before changing the player`() {
+        val p = env.player("Alice")
+        val ref = BackupRef.new(MatchId.new(), p.uuid, "Alice")
+        val snapshot = PaperInventorySnapshot(items = listOf(env.item(Material.DIAMOND)))
+        val backup = persistedBackup(ref, snapshot).copy(
+            returnPosition = PersistedPosition(" ", 0.0, 64.0, 0.0, 0f, 0f),
+        )
+        env.backupStore.saveBackups(listOf(backup))
+        p.inventory.setItem(0, env.item(Material.IRON_SWORD))
+
+        assertFailsWith<PersistenceException> { env.equipment.restore(ref) }
+
+        assertEquals(Material.IRON_SWORD, p.inventory.getItem(0)?.type)
     }
 
     @Test
@@ -174,6 +218,52 @@ class PaperEquipmentTest {
     }
 
     @Test
+    fun `restore reapplies the exact scalar player state`() {
+        val p = env.player("Alice")
+        p.gameMode = GameMode.SURVIVAL
+        p.allowFlight = true
+        p.isFlying = true
+        p.flySpeed = 0.2f
+        p.walkSpeed = 0.15f
+        p.health = 13.5
+        p.foodLevel = 13
+        p.saturation = 2.5f
+        p.exhaustion = 1.25f
+        p.totalExperience = 123
+        p.level = 7
+        p.exp = 0.4f
+        p.inventory.heldItemSlot = 4
+        val ref = env.equipment.backupBeforeMatch(MatchId.new(), listOf(Participant.new(p.uuid, "Alice"))).single()
+
+        p.isFlying = false
+        p.allowFlight = false
+        p.flySpeed = 0.1f
+        p.walkSpeed = 0.2f
+        p.health = 20.0
+        p.foodLevel = 20
+        p.saturation = 5.0f
+        p.exhaustion = 0.0f
+        p.totalExperience = 0
+        p.level = 0
+        p.exp = 0.0f
+        p.inventory.heldItemSlot = 0
+        env.equipment.restore(ref)
+
+        assertTrue(p.allowFlight)
+        assertTrue(p.isFlying)
+        assertEquals(0.2f, p.flySpeed)
+        assertEquals(0.15f, p.walkSpeed)
+        assertEquals(13.5, p.health)
+        assertEquals(13, p.foodLevel)
+        assertEquals(2.5f, p.saturation)
+        assertEquals(1.25f, p.exhaustion)
+        assertEquals(123, p.totalExperience)
+        assertEquals(7, p.level)
+        assertEquals(0.4f, p.exp)
+        assertEquals(4, p.inventory.heldItemSlot)
+    }
+
+    @Test
     fun `restore returns the captured pre match position`() {
         val p = env.player("Alice")
         p.teleport(org.bukkit.Location(p.world, 1.5, 64.0, 2.5, 90.0f, 10.0f))
@@ -206,6 +296,26 @@ class PaperEquipmentTest {
         env.kitStore.saveArenaKit(arena.name, PaperInventorySnapshot(items = listOf(env.item(Material.DIAMOND_SWORD))))
         env.equipment.applyKit(arena, p.uuid)
         assertEquals(Material.DIAMOND_SWORD, p.inventory.getItem(0)?.type)
+    }
+
+    @Test
+    fun `apply kit tags items and armor without changing the stored template`() {
+        val arena = env.newArena()
+        val p = env.player("Alice")
+        val template = PaperInventorySnapshot(
+            armor = listOf(null, null, env.item(Material.DIAMOND_CHESTPLATE), null),
+            items = listOf(env.item(Material.DIAMOND_SWORD)),
+        )
+        env.kitStore.saveArenaKit(arena.name, template)
+
+        env.equipment.applyKit(arena, p.uuid)
+
+        assertEquals(arena.name, KitOwnership.arenaOf(p.inventory.getItem(0)))
+        val armor = p.inventory.armorContents.filterNotNull().single()
+        assertEquals(arena.name, KitOwnership.arenaOf(armor))
+        val stored = env.kitStore.loadArenaKit(arena.name)
+        assertNull(KitOwnership.arenaOf(stored.items[0]))
+        assertNull(KitOwnership.arenaOf(stored.armor[2]))
     }
 
     @Test

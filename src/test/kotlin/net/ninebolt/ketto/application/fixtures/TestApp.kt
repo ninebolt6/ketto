@@ -1,16 +1,9 @@
 package net.ninebolt.ketto.application.fixtures
 
-import net.ninebolt.ketto.application.ArenaAdministrationService
-import net.ninebolt.ketto.application.ArenaLifecycleService
-import net.ninebolt.ketto.application.ArenaSessions
-import net.ninebolt.ketto.application.ArenaSignService
-import net.ninebolt.ketto.application.ChallengeService
-import net.ninebolt.ketto.application.InventoryRecoveryService
 import net.ninebolt.ketto.application.JoinOutput
-import net.ninebolt.ketto.application.LobbyService
-import net.ninebolt.ketto.application.MatchParticipationService
-import net.ninebolt.ketto.application.MatchProgressionService
-import net.ninebolt.ketto.application.PlayerStatsService
+import net.ninebolt.ketto.application.KettoServices
+import net.ninebolt.ketto.application.RepositoryPorts
+import net.ninebolt.ketto.application.RuntimePorts
 import net.ninebolt.ketto.domain.Arena
 import net.ninebolt.ketto.domain.ArenaState
 import net.ninebolt.ketto.domain.WorldPosition
@@ -19,7 +12,6 @@ import kotlin.test.assertEquals
 
 class TestApp(val requiredWins: Int = 3, val challengeTimeoutSeconds: Long = 60) {
     val logger = RecordingLogger()
-    val sessions = ArenaSessions(requiredWins)
     val arenaRepository = InMemoryArenaRepository()
     val statsRepository = InMemoryPlayerStatsRepository()
     val players = FakePlayers()
@@ -27,38 +19,37 @@ class TestApp(val requiredWins: Int = 3, val challengeTimeoutSeconds: Long = 60)
     val equipment = FakeEquipment(players)
     val scheduler = FakeScheduler()
     val presentation = RecordingPresentation()
-    val recovery = InventoryRecoveryService(equipment, players, arenaRepository, presentation, logger)
-    val signService = ArenaSignService(sessions, arenaRepository, presentation)
-    val statsService = PlayerStatsService(statsRepository, players, logger)
-    val progression = MatchProgressionService(
-        sessions, signService, statsService, equipment, players, worlds, scheduler,
-        presentation, presentation, recovery, logger,
+    private val services = KettoServices(
+        requiredWins = requiredWins,
+        challengeTimeoutSeconds = challengeTimeoutSeconds,
+        repositories = RepositoryPorts(
+            arena = arenaRepository,
+            sign = arenaRepository,
+            lobby = arenaRepository,
+            stats = statsRepository,
+        ),
+        runtime = RuntimePorts(
+            backup = equipment,
+            kit = equipment,
+            player = players,
+            world = worlds,
+            scheduler = scheduler,
+            presentation = presentation,
+            display = presentation,
+        ),
+        logger = logger,
     )
-    val participation = MatchParticipationService(
-        sessions,
-        players,
-        recovery,
-        progression,
-        signService,
-    )
-    val challenges = ChallengeService(
-        sessions,
-        players,
-        participation,
-        scheduler,
-        presentation,
-        challengeTimeoutSeconds,
-    )
-    val lifecycle = ArenaLifecycleService(sessions, arenaRepository, signService, recovery, progression, logger)
-    val administration = ArenaAdministrationService(
-        sessions,
-        arenaRepository,
-        arenaRepository,
-        equipment,
-        progression,
-        signService,
-    )
-    val lobbyService = LobbyService(arenaRepository)
+
+    val sessions = services.sessions
+    val recovery = services.recovery
+    val signService = services.signService
+    val statsService = services.statsService
+    val progression = services.progression
+    val participation = services.participation
+    val challenges = services.challenges
+    val lifecycle = services.lifecycle
+    val administration = services.administration
+    val lobbyService = services.lobbyService
 
     init {
         players.postRespawn = { participation.respawned(it.id) }

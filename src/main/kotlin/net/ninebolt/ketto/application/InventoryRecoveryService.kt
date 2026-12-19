@@ -14,6 +14,7 @@ import java.util.logging.Level
 import java.util.logging.Logger
 import kotlin.uuid.Uuid
 
+// Deferred callbacks are validated by comparing the still-pending BackupRef
 class InventoryRecoveryService(
     private val backupPort: InventoryBackupPort,
     private val playerPort: PlayerPort,
@@ -29,18 +30,7 @@ class InventoryRecoveryService(
 
     fun restoreNow(handle: PlayerHandle, ref: BackupRef): RestoreOutput? {
         if (handle.dead || backupPort.findPending(handle.id) != ref) return null
-        handle.clearPotionEffects()
-        displayPort.clearScoreboard(handle.id)
-        val position = try {
-            backupPort.restore(ref)
-        } catch (e: PersistenceException) {
-            logger.log(
-                Level.SEVERE,
-                "Could not restore inventory for ${handle.name} (${handle.id}); backup retained",
-                e,
-            )
-            return null
-        }
+        val position = restorePayload(handle, ref) ?: return null
         try {
             backupPort.discard(ref)
         } catch (e: PersistenceException) {
@@ -52,6 +42,21 @@ class InventoryRecoveryService(
             )
         }
         return RestoreOutput(position)
+    }
+
+    private fun restorePayload(handle: PlayerHandle, ref: BackupRef): WorldPosition? {
+        handle.clearPotionEffects()
+        displayPort.clearScoreboard(handle.id)
+        return try {
+            backupPort.restore(ref)
+        } catch (e: PersistenceException) {
+            logger.log(
+                Level.SEVERE,
+                "Could not restore inventory for ${handle.name} (${handle.id}); backup retained",
+                e,
+            )
+            null
+        }
     }
 
     fun teleportBack(handle: PlayerHandle, position: WorldPosition?) {

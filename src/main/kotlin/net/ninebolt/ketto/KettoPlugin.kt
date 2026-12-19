@@ -1,16 +1,9 @@
 package net.ninebolt.ketto
 
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents
-import net.ninebolt.ketto.application.ArenaAdministrationService
-import net.ninebolt.ketto.application.ArenaLifecycleService
-import net.ninebolt.ketto.application.ArenaSessions
-import net.ninebolt.ketto.application.ArenaSignService
-import net.ninebolt.ketto.application.ChallengeService
-import net.ninebolt.ketto.application.InventoryRecoveryService
-import net.ninebolt.ketto.application.LobbyService
-import net.ninebolt.ketto.application.MatchParticipationService
-import net.ninebolt.ketto.application.MatchProgressionService
-import net.ninebolt.ketto.application.PlayerStatsService
+import net.ninebolt.ketto.application.KettoServices
+import net.ninebolt.ketto.application.RepositoryPorts
+import net.ninebolt.ketto.application.RuntimePorts
 import net.ninebolt.ketto.infrastructure.paper.ArenaGuardListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaMatchListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaSignListener
@@ -99,69 +92,27 @@ private class PluginModule(
     private val display = PaperDisplay(server = plugin.server, messenger = messenger, logger = plugin.logger)
     private val scheduler = PaperScheduler(plugin)
 
-    private val sessions = ArenaSessions(requiredWins)
-    private val signService = ArenaSignService(
-        sessions = sessions,
-        signRepository = signRepository,
-        displayPort = display,
-    )
-    private val recovery = InventoryRecoveryService(
-        backupPort = equipment,
-        playerPort = players,
-        lobbyRepository = lobbyRepository,
-        displayPort = display,
+    private val services = KettoServices(
+        requiredWins = requiredWins,
+        challengeTimeoutSeconds = challengeTimeoutSeconds,
+        repositories = RepositoryPorts(
+            arena = arenaRepository,
+            sign = signRepository,
+            lobby = lobbyRepository,
+            stats = statsRepository,
+        ),
+        runtime = RuntimePorts(
+            backup = equipment,
+            kit = equipment,
+            player = players,
+            world = PaperWorlds(plugin.server),
+            scheduler = scheduler,
+            presentation = presentation,
+            display = display,
+        ),
         logger = plugin.logger,
     )
-    private val statsService = PlayerStatsService(
-        statsRepository = statsRepository,
-        playerPort = players,
-        logger = plugin.logger,
-    )
-    private val progression = MatchProgressionService(
-        sessions = sessions,
-        signService = signService,
-        statsService = statsService,
-        kitPort = equipment,
-        playerPort = players,
-        worldPort = PaperWorlds(plugin.server),
-        schedulerPort = scheduler,
-        presentationPort = presentation,
-        displayPort = display,
-        recovery = recovery,
-        logger = plugin.logger,
-    )
-    private val participation = MatchParticipationService(
-        sessions = sessions,
-        playerPort = players,
-        recovery = recovery,
-        progression = progression,
-        signService = signService,
-    )
-    private val challenges = ChallengeService(
-        sessions = sessions,
-        playerPort = players,
-        participation = participation,
-        schedulerPort = scheduler,
-        presentationPort = presentation,
-        timeoutSeconds = challengeTimeoutSeconds,
-    )
-    val lifecycle = ArenaLifecycleService(
-        sessions = sessions,
-        arenaRepository = arenaRepository,
-        recovery = recovery,
-        progression = progression,
-        signService = signService,
-        logger = plugin.logger,
-    )
-    private val administration = ArenaAdministrationService(
-        sessions = sessions,
-        arenaRepository = arenaRepository,
-        signRepository = signRepository,
-        kitPort = equipment,
-        progression = progression,
-        signService = signService,
-    )
-    private val lobbyService = LobbyService(lobbyRepository = lobbyRepository)
+    val lifecycle = services.lifecycle
 
     init {
         lifecycle.load()
@@ -169,17 +120,17 @@ private class PluginModule(
 
     fun registerCommands() {
         val arenaCommand = ArenaCommand(
-            administration = administration,
-            participation = participation,
-            signService = signService,
-            lobbyService = lobbyService,
+            administration = services.administration,
+            participation = services.participation,
+            signService = services.signService,
+            lobbyService = services.lobbyService,
             messenger = messenger,
         )
         val commands = KettoCommand(
-            participation = participation,
-            administration = administration,
-            statsService = statsService,
-            challenges = challenges,
+            participation = services.participation,
+            administration = services.administration,
+            statsService = services.statsService,
+            challenges = services.challenges,
             arenaCommand = arenaCommand,
             messenger = messenger,
         )
@@ -191,11 +142,11 @@ private class PluginModule(
     fun registerListeners() {
         val manager = plugin.server.pluginManager
         manager.registerEvents(
-            ArenaMatchListener(participation, progression, challenges, lookup, messenger),
+            ArenaMatchListener(services.participation, services.progression, services.challenges, lookup, messenger),
             plugin,
         )
-        manager.registerEvents(ArenaGuardListener(participation), plugin)
-        manager.registerEvents(ArenaTeleportListener(participation, lookup), plugin)
-        manager.registerEvents(ArenaSignListener(participation, signService, messenger), plugin)
+        manager.registerEvents(ArenaGuardListener(services.participation), plugin)
+        manager.registerEvents(ArenaTeleportListener(services.participation, lookup), plugin)
+        manager.registerEvents(ArenaSignListener(services.participation, services.signService, messenger), plugin)
     }
 }

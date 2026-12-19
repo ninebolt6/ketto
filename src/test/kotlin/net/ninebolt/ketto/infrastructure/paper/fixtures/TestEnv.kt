@@ -8,17 +8,10 @@ import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents
 import io.papermc.paper.threadedregions.scheduler.AsyncScheduler
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask
 import net.kyori.adventure.text.Component
-import net.ninebolt.ketto.application.ArenaAdministrationService
-import net.ninebolt.ketto.application.ArenaLifecycleService
-import net.ninebolt.ketto.application.ArenaSessions
-import net.ninebolt.ketto.application.ArenaSignService
-import net.ninebolt.ketto.application.ChallengeService
-import net.ninebolt.ketto.application.InventoryRecoveryService
 import net.ninebolt.ketto.application.JoinOutput
-import net.ninebolt.ketto.application.LobbyService
-import net.ninebolt.ketto.application.MatchParticipationService
-import net.ninebolt.ketto.application.MatchProgressionService
-import net.ninebolt.ketto.application.PlayerStatsService
+import net.ninebolt.ketto.application.KettoServices
+import net.ninebolt.ketto.application.RepositoryPorts
+import net.ninebolt.ketto.application.RuntimePorts
 import net.ninebolt.ketto.application.port.PlayerStatsRepository
 import net.ninebolt.ketto.domain.Arena
 import net.ninebolt.ketto.domain.WorldPosition
@@ -128,31 +121,57 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
     val schedulerPort = PaperScheduler(plugin)
     var timeMillis = System.currentTimeMillis()
 
-    private class Deps(
+    private inner class Deps(
         val store: SqliteStore,
         val backupStore: SqliteBackupStore,
-        val kitStore: SqliteKitStore,
-        val arenaRepository: SqliteArenaRepository,
-        val lobbyRepository: SqliteLobbyRepository,
-        val signRepository: SqliteArenaSignRepository,
         val statsRepository: PlayerStatsRepository,
-        val equipment: PaperEquipment,
-        val presentation: PaperPresentation,
-        val display: PaperDisplay,
-        val sessions: ArenaSessions,
-        val recovery: InventoryRecoveryService,
-        val progression: MatchProgressionService,
-        val participation: MatchParticipationService,
-        val lifecycle: ArenaLifecycleService,
-        val administration: ArenaAdministrationService,
-        val signService: ArenaSignService,
-        val challenges: ChallengeService,
-        val command: KettoCommand,
-    )
+    ) {
+        val kitStore = SqliteKitStore(store)
+        val arenaRepository = SqliteArenaRepository(store)
+        val lobbyRepository = SqliteLobbyRepository(store)
+        val signRepository = SqliteArenaSignRepository(store)
+        val equipment = PaperEquipment(backupStore, kitStore, lookup) { timeMillis }
+        val presentation = PaperPresentation(server, messenger)
+        val display = PaperDisplay(server, messenger, logger)
+        val services = KettoServices(
+            requiredWins = requiredWins,
+            challengeTimeoutSeconds = CHALLENGE_TIMEOUT_TICKS,
+            repositories = RepositoryPorts(
+                arena = arenaRepository,
+                sign = signRepository,
+                lobby = lobbyRepository,
+                stats = statsRepository,
+            ),
+            runtime = RuntimePorts(
+                backup = equipment,
+                kit = equipment,
+                player = playerPort,
+                world = PaperWorlds(server),
+                scheduler = schedulerPort,
+                presentation = presentation,
+                display = display,
+            ),
+            logger = logger,
+        )
+        val command = KettoCommand(
+            services.participation,
+            services.administration,
+            services.statsService,
+            services.challenges,
+            ArenaCommand(
+                services.administration,
+                services.participation,
+                services.signService,
+                services.lobbyService,
+                messenger,
+            ),
+            messenger,
+        )
+    }
 
     private var deps = run {
         val store = SqliteStore(folder, Logger.getLogger("ketto-test"))
-        makeDeps(store, SqliteBackupStore(store), SqlitePlayerStatsRepository(store))
+        Deps(store, SqliteBackupStore(store), SqlitePlayerStatsRepository(store))
     }
 
     init {
@@ -169,67 +188,19 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
     val equipment get() = deps.equipment
     val presentation get() = deps.presentation
     val display get() = deps.display
-    val sessions get() = deps.sessions
-    val recovery get() = deps.recovery
-    val participation get() = deps.participation
-    val lifecycle get() = deps.lifecycle
-    val administration get() = deps.administration
-    val signService get() = deps.signService
-
-    private fun makeDeps(
-        store: SqliteStore,
-        backupStore: SqliteBackupStore,
-        statsRepository: PlayerStatsRepository,
-    ): Deps {
-        val kitStore = SqliteKitStore(store)
-        val arenaRepository = SqliteArenaRepository(store)
-        val lobbyRepository = SqliteLobbyRepository(store)
-        val signRepository = SqliteArenaSignRepository(store)
-        val equipment = PaperEquipment(backupStore, kitStore, lookup) { timeMillis }
-        val presentation = PaperPresentation(server, messenger)
-        val display = PaperDisplay(server, messenger, logger)
-        val sessions = ArenaSessions(requiredWins)
-        val signService = ArenaSignService(sessions, signRepository, display)
-        val recovery = InventoryRecoveryService(equipment, playerPort, lobbyRepository, display, logger)
-        val statsService = PlayerStatsService(statsRepository, playerPort, logger)
-        val progression = MatchProgressionService(
-            sessions, signService, statsService,
-            equipment, playerPort, PaperWorlds(server), schedulerPort, presentation, display, recovery, logger,
-        )
-        val participation = MatchParticipationService(sessions, playerPort, recovery, progression, signService)
-        val lifecycle = ArenaLifecycleService(sessions, arenaRepository, signService, recovery, progression, logger)
-        val administration =
-            ArenaAdministrationService(sessions, arenaRepository, signRepository, equipment, progression, signService)
-        val lobbyService = LobbyService(lobbyRepository)
-        val challenges = ChallengeService(
-            sessions,
-            playerPort,
-            participation,
-            schedulerPort,
-            presentation,
-            CHALLENGE_TIMEOUT_TICKS,
-        )
-        return Deps(
-            store, backupStore, kitStore, arenaRepository, lobbyRepository, signRepository, statsRepository,
-            equipment, presentation, display, sessions, recovery, progression, participation, lifecycle, administration,
-            signService, challenges,
-            KettoCommand(
-                participation,
-                administration,
-                statsService,
-                challenges,
-                ArenaCommand(administration, participation, signService, lobbyService, messenger),
-                messenger,
-            ),
-        )
-    }
+    val sessions get() = deps.services.sessions
+    val recovery get() = deps.services.recovery
+    val participation get() = deps.services.participation
+    val lifecycle get() = deps.services.lifecycle
+    val administration get() = deps.services.administration
+    val signService get() = deps.services.signService
 
     fun rebuildWith(
         newStore: SqliteStore = deps.store,
         backupStore: SqliteBackupStore = SqliteBackupStore(newStore),
         statsRepository: PlayerStatsRepository = SqlitePlayerStatsRepository(newStore),
     ) {
-        deps = makeDeps(newStore, backupStore, statsRepository)
+        deps = Deps(newStore, backupStore, statsRepository)
         registerListeners()
     }
 
@@ -237,7 +208,7 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
     private fun registerListeners() {
         HandlerList.unregisterAll(plugin)
         server.pluginManager.registerEvents(
-            ArenaMatchListener(participation, deps.progression, deps.challenges, lookup, messenger),
+            ArenaMatchListener(participation, deps.services.progression, deps.services.challenges, lookup, messenger),
             plugin,
         )
         server.pluginManager.registerEvents(ArenaGuardListener(participation), plugin)
