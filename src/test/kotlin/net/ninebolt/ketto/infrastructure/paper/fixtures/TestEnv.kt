@@ -324,8 +324,15 @@ private class ScoreboardStub : ScoreboardMock() {
 class ArenaPlayerMock(server: ServerMock, name: String, uuid: UUID) : PlayerMock(server, name, uuid) {
     // getTargetBlockExact is unimplemented in MockBukkit, so this stub returns the looked-at block
     var targetBlock: Block? = null
+    private var beeStingers = 0
 
     override fun getTargetBlockExact(maxDistance: Int): Block? = targetBlock
+
+    override fun getBeeStingersInBody(): Int = beeStingers
+
+    override fun setBeeStingersInBody(count: Int) {
+        beeStingers = count
+    }
 
     override fun respawn(): PlayerRespawnEvent {
         val event = super.respawn()
