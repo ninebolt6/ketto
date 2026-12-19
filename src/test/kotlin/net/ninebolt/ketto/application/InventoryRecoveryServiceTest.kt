@@ -7,6 +7,7 @@ import net.ninebolt.ketto.domain.ArenaState
 import net.ninebolt.ketto.domain.DefeatCause
 import net.ninebolt.ketto.domain.MatchId
 import net.ninebolt.ketto.domain.Participant
+import net.ninebolt.ketto.domain.PlayerMovement
 import net.ninebolt.ketto.domain.WorldPosition
 import net.ninebolt.ketto.domain.fixtures.arenaId
 import org.junit.jupiter.api.Test
@@ -45,6 +46,40 @@ class InventoryRecoveryServiceTest {
         assertEquals(1, app.equipment.restored.size)
         assertNull(app.recovery.findPending(p.id))
         assertEquals(listOf(app.equipment.returnPosition), p.teleports)
+    }
+
+    @Test
+    fun `pending login recovery applies the backed up movement`() {
+        val app = TestApp()
+        val p = app.players.add("Alice")
+        val movement = PlayerMovement(0.3, 0.4, -0.5, 2.5f)
+        app.equipment.returnMovement = movement
+        app.equipment.seedBackup(backupRef(p.id, p.name))
+
+        app.participation.restorePending(p.id)
+
+        assertEquals(listOf(movement), p.movements)
+    }
+
+    @Test
+    fun `failed return teleport falls back to the lobby without applying movement`() {
+        val app = TestApp()
+        val p = app.players.add("Alice")
+        val lobby = WorldPosition.new("world", 9.0, 64.0, 9.0)
+        app.arenaRepository.lobbyPosition = lobby
+        app.equipment.returnMovement = PlayerMovement(0.3, 0.4, -0.5, 2.5f)
+        app.equipment.seedBackup(backupRef(p.id, p.name))
+        p.teleportSucceeds = false
+        var teleportAttempts = 0
+        p.onTeleport = {
+            teleportAttempts++
+            p.teleportSucceeds = teleportAttempts > 1
+        }
+
+        app.participation.restorePending(p.id)
+
+        assertEquals(listOf(app.equipment.returnPosition, lobby), p.teleports)
+        assertTrue(p.movements.isEmpty())
     }
 
     @Test

@@ -2,6 +2,7 @@ package net.ninebolt.ketto.application.fixtures
 
 import net.ninebolt.ketto.application.port.PlayerHandle
 import net.ninebolt.ketto.application.port.PlayerPort
+import net.ninebolt.ketto.domain.PlayerMovement
 import net.ninebolt.ketto.domain.WorldPosition
 import kotlin.uuid.Uuid
 
@@ -15,7 +16,9 @@ class FakePlayers : PlayerPort {
         var quitting = false
         var positionValue: WorldPosition = WorldPosition.new("world", 0.0, 64.0, 0.0)
         val teleports = mutableListOf<WorldPosition>()
+        val movements = mutableListOf<PlayerMovement>()
         val events = mutableListOf<String>()
+        var teleportSucceeds = true
         var potionEffectsCleared = 0
         var onTeleport: (() -> Unit)? = null
         var onRespawn: (() -> Unit)? = null
@@ -41,10 +44,15 @@ class FakePlayers : PlayerPort {
             if (!dead) events += "extinguish"
         }
 
-        override fun teleport(position: WorldPosition) {
+        override fun teleport(position: WorldPosition): Boolean {
             teleports += position
             events += "teleport"
             onTeleport?.invoke()
+            return teleportSucceeds
+        }
+
+        override fun restoreMovement(movement: PlayerMovement) {
+            movements += movement
         }
     }
 

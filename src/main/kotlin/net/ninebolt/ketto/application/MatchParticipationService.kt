@@ -120,7 +120,7 @@ class MatchParticipationService(
         val handle = playerPort.findHandle(playerId) ?: return
         // A login can arrive dead; revive first so the restore lands on a live player
         handle.respawn()
-        recovery.restoreNow(handle, ref)?.let { recovery.teleportBack(handle, it.returnPosition) }
+        recovery.restoreNow(handle, ref)?.let { recovery.teleportBack(handle, it.returnState) }
     }
 
     fun defeat(playerId: Uuid, cause: DefeatCause): Boolean {

@@ -35,6 +35,15 @@ internal fun persistedBackup(ref: BackupRef, snapshot: PaperInventorySnapshot): 
     potionEffects = emptyList(),
     capturedAtMillis = 0L,
     returnPosition = PersistedPosition("world", 0.0, 64.0, 0.0, 0f, 0f),
+    velocityX = 0.0,
+    velocityY = 0.0,
+    velocityZ = 0.0,
+    fallDistance = 0.0f,
+    remainingAir = 300,
+    fireTicks = 0,
+    freezeTicks = 0,
+    arrowsInBody = 0,
+    beeStingersInBody = 0,
     selectedSlot = 0,
 )
 
