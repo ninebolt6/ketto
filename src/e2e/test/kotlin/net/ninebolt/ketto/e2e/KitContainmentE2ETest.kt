@@ -56,6 +56,7 @@ class KitContainmentE2ETest {
         carol.walkTo(arrowSpot.x, arrowSpot.z)
         server.waitTicks(10)
         server.awaitNoItem(carol, "minecraft:arrow")
+        server.standAt(carol, StandingSpot(arrowSpot.x + 8.0, 64.0, arrowSpot.z))
 
         duel.alice.selectHotbar(2)
         server.awaitItem(duel.alice, "weapon.mainhand", "minecraft:trident")
@@ -74,6 +75,7 @@ class KitContainmentE2ETest {
 
         server.waitTicks(100)
         server.awaitNoItem(duel.alice, "minecraft:trident")
+        server.awaitNoEntity("minecraft:trident")
 
         duel.alice.selectHotbar(3)
         server.awaitItem(duel.alice, "weapon.mainhand", "minecraft:diamond_sword")

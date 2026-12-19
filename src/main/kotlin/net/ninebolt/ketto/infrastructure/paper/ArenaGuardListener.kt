@@ -354,9 +354,12 @@ class ArenaGuardListener(
 
     @EventHandler
     fun onPickupArrow(event: PlayerPickupArrowEvent) {
-        if (KitOwnership.arenaOf(event.arrow) != null ||
-            participation.findRestrictions(event.player)?.itemPickupCancelled == true
-        ) {
+        if (KitOwnership.arenaOf(event.arrow) != null) {
+            event.isCancelled = true
+            event.arrow.remove()
+            return
+        }
+        if (participation.findRestrictions(event.player)?.itemPickupCancelled == true) {
             event.isCancelled = true
         }
     }
