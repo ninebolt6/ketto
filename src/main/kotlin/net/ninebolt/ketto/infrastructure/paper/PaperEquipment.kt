@@ -21,6 +21,7 @@ import org.bukkit.event.inventory.InventoryType
 import org.bukkit.inventory.CraftingInventory
 import org.bukkit.inventory.ItemStack
 import org.bukkit.potion.PotionEffect
+import org.bukkit.potion.PotionEffectType
 import kotlin.uuid.Uuid
 
 class PaperEquipment(
@@ -87,22 +88,14 @@ class PaperEquipment(
             ?: throw PersistenceException("No stored backup ${backup.backupId} for ${backup.playerName}")
         val player = lookup.find(backup.playerId)
             ?: throw PersistenceException("Player ${backup.playerName} is not available for restore")
+        val potionEffects = restorablePotionEffects(persisted, backup)
+        val returnPosition = restoredReturnPosition(persisted, backup)
+
         discardTransientItems(player)
         persisted.snapshot.apply(player.inventory)
         player.gameMode = persisted.gameMode
         player.allowFlight = persisted.allowFlight
-        persisted.potionEffects.forEach { effect ->
-            val remainingTicks = remainingTicks(effect, persisted.capturedAtMillis)
-            if (remainingTicks != 0) {
-                val type = Registry.POTION_EFFECT_TYPE.get(NamespacedKey.minecraft(effect.type))
-                    ?: throw PersistenceException(
-                        "Unknown potion effect type ${effect.type} in backup ${backup.backupId}",
-                    )
-                player.addPotionEffect(
-                    PotionEffect(type, remainingTicks, effect.amplifier, effect.ambient, effect.particles, effect.icon),
-                )
-            }
-        }
+        potionEffects.forEach { player.addPotionEffect(it) }
         if (!player.isDead) {
             val maxHealth = player.getAttribute(Attribute.MAX_HEALTH)?.value ?: 20.0
             player.health = minOf(persisted.health, maxHealth)
@@ -110,7 +103,43 @@ class PaperEquipment(
         player.foodLevel = persisted.foodLevel
         player.level = persisted.xpLevel
         player.exp = persisted.xpProgress
-        return WorldPosition.new(
+        return returnPosition
+    }
+
+    private fun restorablePotionEffects(
+        persisted: PersistedBackup,
+        backup: BackupRef,
+    ): List<PotionEffect> = persisted.potionEffects.mapNotNull {
+        restorablePotionEffect(it, persisted.capturedAtMillis, backup)
+    }
+
+    private fun restorablePotionEffect(
+        effect: PersistedPotionEffect,
+        capturedAtMillis: Long,
+        backup: BackupRef,
+    ): PotionEffect? {
+        val remainingTicks = remainingTicks(effect, capturedAtMillis)
+        if (remainingTicks == 0) return null
+        val type = potionEffectType(effect, backup)
+        return try {
+            PotionEffect(type, remainingTicks, effect.amplifier, effect.ambient, effect.particles, effect.icon)
+        } catch (e: IllegalArgumentException) {
+            throw PersistenceException("Invalid potion effect ${effect.type} in backup ${backup.backupId}", e)
+        }
+    }
+
+    private fun potionEffectType(effect: PersistedPotionEffect, backup: BackupRef): PotionEffectType {
+        val key = try {
+            NamespacedKey.minecraft(effect.type)
+        } catch (e: IllegalArgumentException) {
+            throw PersistenceException("Invalid potion effect type ${effect.type} in backup ${backup.backupId}", e)
+        }
+        return Registry.POTION_EFFECT_TYPE.get(key)
+            ?: throw PersistenceException("Unknown potion effect type ${effect.type} in backup ${backup.backupId}")
+    }
+
+    private fun restoredReturnPosition(persisted: PersistedBackup, backup: BackupRef): WorldPosition = try {
+        WorldPosition.new(
             persisted.returnPosition.world,
             persisted.returnPosition.x,
             persisted.returnPosition.y,
@@ -118,6 +147,8 @@ class PaperEquipment(
             persisted.returnPosition.yaw,
             persisted.returnPosition.pitch,
         )
+    } catch (e: IllegalArgumentException) {
+        throw PersistenceException("Invalid return position in backup ${backup.backupId}", e)
     }
 
     private fun remainingTicks(effect: PersistedPotionEffect, capturedAtMillis: Long): Int {
