@@ -9,12 +9,14 @@ import net.ninebolt.ketto.e2e.fixtures.awaitFlight
 import net.ninebolt.ketto.e2e.fixtures.awaitFoodState
 import net.ninebolt.ketto.e2e.fixtures.awaitGameMode
 import net.ninebolt.ketto.e2e.fixtures.awaitHealth
-import net.ninebolt.ketto.e2e.fixtures.awaitHealthBelow
+import net.ninebolt.ketto.e2e.fixtures.awaitHealthAbove
+import net.ninebolt.ketto.e2e.fixtures.awaitMaxHealth
 import net.ninebolt.ketto.e2e.fixtures.awaitNoPotionEffect
 import net.ninebolt.ketto.e2e.fixtures.awaitPosition
 import net.ninebolt.ketto.e2e.fixtures.awaitSign
 import net.ninebolt.ketto.e2e.fixtures.awaitXpState
 import net.ninebolt.ketto.e2e.fixtures.commandExpect
+import net.ninebolt.ketto.e2e.fixtures.equipMaxHealthChestplate
 import net.ninebolt.ketto.e2e.fixtures.markArenaWorldMissing
 import net.ninebolt.ketto.e2e.fixtures.playerExhaustion
 import net.ninebolt.ketto.e2e.fixtures.playerFoodLevel
@@ -81,8 +83,10 @@ class MatchE2ETest {
     @Test
     fun `match start heals players and match end restores pre match vitals`(server: PaperServer) {
         val duel = DuelScenario(server)
-        server.command("damage Alice 19 minecraft:generic")
-        server.awaitHealthBelow(duel.alice, 20.0)
+        server.equipMaxHealthChestplate(duel.alice)
+        server.awaitMaxHealth(duel.alice, 30.0)
+        server.command("effect give Alice minecraft:instant_health 1 1")
+        server.awaitHealthAbove(duel.alice, 20.0)
 
         duel.joinAndStart()
         server.awaitHealth(duel.alice, 20.0)
@@ -90,7 +94,8 @@ class MatchE2ETest {
         duel.aliceDefeatsBob()
         duel.awaitRestored(duel.alice, "minecraft:bread", count = 3)
         duel.awaitRestored(duel.bob, "minecraft:apple", count = 5)
-        server.awaitHealthBelow(duel.alice, 20.0)
+        server.awaitMaxHealth(duel.alice, 30.0)
+        server.awaitHealthAbove(duel.alice, 20.0)
     }
 
     @Test
@@ -111,40 +116,40 @@ class MatchE2ETest {
     fun `match end restores scalar player state and the pre match position`(server: PaperServer) {
         val duel = DuelScenario(server)
         server.standAt(duel.bob, StandingSpot(2.5, 64.0, 2.5), facing = duel.sign)
-        server.command("effect give Bob minecraft:hunger 1 40")
+        server.command("effect give Alice minecraft:hunger 1 40")
         server.waitTicks(100)
-        server.command("effect give Bob minecraft:absorption 300 1")
-        server.command("damage Bob 2 minecraft:generic")
-        server.awaitAbsorption(duel.bob, 6.0)
-        server.command("experience add Bob 7 levels")
-        server.command("experience add Bob 11 points")
+        server.command("effect give Alice minecraft:absorption 300 1")
+        server.command("damage Alice 2 minecraft:generic")
+        server.awaitAbsorption(duel.alice, 6.0)
+        server.command("experience add Alice 7 levels")
+        server.command("experience add Alice 11 points")
         duel.joinAlice()
         server.waitTicks(2)
-        val foodLevel = server.playerFoodLevel(duel.bob)
-        val saturation = server.playerSaturation(duel.bob)
-        val exhaustion = server.playerExhaustion(duel.bob)
-        val xpLevel = server.playerXpLevel(duel.bob)
-        val xpProgress = server.playerXpProgress(duel.bob)
-        val totalExperience = server.playerTotalExperience(duel.bob)
+        val foodLevel = server.playerFoodLevel(duel.alice)
+        val saturation = server.playerSaturation(duel.alice)
+        val exhaustion = server.playerExhaustion(duel.alice)
+        val xpLevel = server.playerXpLevel(duel.alice)
+        val xpProgress = server.playerXpProgress(duel.alice)
+        val totalExperience = server.playerTotalExperience(duel.alice)
         check(foodLevel < 20 || saturation < 5.0) {
-            "hunger setup did not change Bob: food=$foodLevel saturation=$saturation"
+            "hunger setup did not change Alice: food=$foodLevel saturation=$saturation"
         }
         check(xpLevel == 7 && xpProgress > 0.0) {
-            "XP setup did not change Bob: level=$xpLevel progress=$xpProgress"
+            "XP setup did not change Alice: level=$xpLevel progress=$xpProgress"
         }
 
         duel.startWithBob()
-        server.command("experience set Bob 0 levels")
-        server.awaitAbsorption(duel.bob, 0.0)
-        server.command("effect give Bob minecraft:saturation 1 10")
+        server.command("experience set Alice 0 levels")
+        server.awaitAbsorption(duel.alice, 0.0)
+        server.command("effect give Alice minecraft:saturation 1 10")
         server.waitTicks(5)
         duel.aliceDefeatsBob()
 
-        server.awaitXpState(duel.bob, xpLevel, xpProgress, totalExperience)
+        server.awaitXpState(duel.alice, xpLevel, xpProgress, totalExperience)
         server.awaitPosition(duel.bob, StandingSpot(2.5, 64.0, 2.5))
-        server.awaitAbsorption(duel.bob, 6.0)
-        server.awaitNoPotionEffect(duel.bob, "saturation")
-        server.awaitFoodState(duel.bob, foodLevel, saturation, exhaustion)
+        server.awaitAbsorption(duel.alice, 6.0)
+        server.awaitNoPotionEffect(duel.alice, "saturation")
+        server.awaitFoodState(duel.alice, foodLevel, saturation, exhaustion)
     }
 
     @Test
@@ -184,6 +189,10 @@ class MatchE2ETest {
     @Test
     fun `graceful stop returns players to the lobby on reconnect`(server: PaperServer) {
         val duel = DuelScenario(server)
+        server.equipMaxHealthChestplate(duel.alice)
+        server.awaitMaxHealth(duel.alice, 30.0)
+        server.command("effect give Alice minecraft:instant_health 1 1")
+        server.awaitHealthAbove(duel.alice, 20.0)
         duel.joinAndStart()
 
         server.stop()
@@ -192,5 +201,7 @@ class MatchE2ETest {
 
         duel.awaitRestored(duel.alice, "minecraft:bread", count = 3)
         duel.awaitRestored(duel.bob, "minecraft:apple", count = 5)
+        server.awaitMaxHealth(duel.alice, 30.0)
+        server.awaitHealthAbove(duel.alice, 20.0)
     }
 }

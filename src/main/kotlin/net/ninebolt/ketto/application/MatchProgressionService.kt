@@ -132,9 +132,15 @@ class MatchProgressionService(
         }
 
         stepSafely("release the winner of arena ${arenaId.name}") {
-            runNowOrAfterRespawn(winner.id, winnerRef) { h ->
+            val releaseWinner = { h: PlayerHandle ->
                 release(h, winnerRef)
                 if (cause != DefeatCause.FORFEIT) presentationPort.championFirework(winner.id)
+            }
+            if (cause == DefeatCause.DEATH) {
+                playerPort.findHandle(winner.id)?.let(::stripQuietly)
+                runDeferred(winner.id, winnerRef, releaseWinner)
+            } else {
+                runNowOrAfterRespawn(winner.id, winnerRef, releaseWinner)
             }
         }
 
@@ -375,6 +381,10 @@ class MatchProgressionService(
 
     // A killed participant must wait for the respawn tick even if the handle still reports alive
     private fun runAfterRespawn(playerId: Uuid, ref: BackupRef?, action: (PlayerHandle) -> Unit) {
+        runDeferred(playerId, ref, action)
+    }
+
+    private fun runDeferred(playerId: Uuid, ref: BackupRef?, action: (PlayerHandle) -> Unit) {
         if (ref != null) scheduleWithRef(playerId, ref, action) else scheduleDeferred(playerId, { true }, action)
     }
 

@@ -30,6 +30,8 @@ class FakeEquipment(var players: FakePlayers? = null) :
     var failOnRestore = false
     var failOnPendingRefs: PersistenceException? = null
     var failOnFindPending: PersistenceException? = null
+    var deferExactRestore = false
+    val exactRestoreCallbacks = mutableListOf<() -> Unit>()
 
     override fun backupBeforeMatch(match: MatchId, participants: List<Participant>): List<BackupRef> {
         backupCalls++
@@ -42,10 +44,15 @@ class FakeEquipment(var players: FakePlayers? = null) :
     var returnPosition: WorldPosition = WorldPosition.new("world", 0.0, 64.0, 0.0)
     var returnMovement: PlayerMovement = PlayerMovement(0.0, 0.0, 0.0, 0.0f)
 
-    override fun restore(backup: BackupRef): ReturnState {
+    override fun restore(backup: BackupRef, onExactRestore: () -> Unit): ReturnState {
         if (failOnRestore) throw PersistenceException("restore failed")
         restored += backup
         players?.players?.get(backup.playerId)?.events?.add("restore")
+        if (deferExactRestore) {
+            exactRestoreCallbacks += onExactRestore
+        } else {
+            onExactRestore()
+        }
         return ReturnState(returnPosition, returnMovement)
     }
 

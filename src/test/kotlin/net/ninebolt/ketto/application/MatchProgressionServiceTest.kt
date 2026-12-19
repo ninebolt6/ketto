@@ -138,6 +138,17 @@ class MatchProgressionServiceTest {
     }
 
     @Test
+    fun `final defeat by death strips the winner kit before the deferred restore`() {
+        val app = TestApp(requiredWins = 1)
+        val (p1, p2) = app.startMatch()
+
+        assertTrue(app.participation.defeat(p2.id, DefeatCause.DEATH))
+
+        assertTrue(app.equipment.stripped.contains(p1.id))
+        assertTrue(app.equipment.restored.none { it.playerId == p1.id })
+    }
+
+    @Test
     fun `a winner who rejoins before the deferred tick is not restored twice`() {
         val app = TestApp(requiredWins = 1)
         val (p1, p2) = app.startMatch()
@@ -335,15 +346,16 @@ class MatchProgressionServiceTest {
         val (p1, p2) = app.startMatch()
         p2.dead = true
         assertTrue(app.participation.defeat(p2.id, DefeatCause.DEATH))
-        assertEquals(listOf(p1.id), app.equipment.restored.map { it.playerId })
+        assertTrue(app.equipment.restored.isEmpty())
 
         val arena2 = app.newArena("arena2")
         p2.dead = false
         app.participation.join(p2.id, p2.name, arena2)
-        val restored = app.equipment.restored.size
+        assertEquals(1, app.equipment.restored.count { it.playerId == p2.id })
         app.scheduler.runOneShots()
 
-        assertEquals(restored, app.equipment.restored.size)
+        assertEquals(1, app.equipment.restored.count { it.playerId == p2.id })
+        assertEquals(1, app.equipment.restored.count { it.playerId == p1.id })
         assertEquals(arena2, app.sessions.findArenaIdOf(p2.id))
     }
 
