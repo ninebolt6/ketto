@@ -3,7 +3,6 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>InstanceOfCheckForException:SqliteMigrations.kt:SqliteMigrations$e !is Exception</ID>
-    <ID>LongMethod:KettoCommand.kt:KettoCommand$private fun arenaNode</ID>
     <ID>LongParameterList:MatchProgressionService.kt:MatchProgressionService</ID>
     <ID>LongParameterList:WorldPosition.kt:WorldPosition.Companion$fun new: WorldPosition</ID>
     <ID>ReturnCount:ArenaAdministrationService.kt:ArenaAdministrationService$fun create: CreateError?</ID>
