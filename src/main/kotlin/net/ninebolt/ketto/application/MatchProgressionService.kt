@@ -175,7 +175,7 @@ class MatchProgressionService(
         }
     }
 
-    private fun discardKitResidue(arenaId: Arena.Id) {
+    internal fun discardKitResidue(arenaId: Arena.Id) {
         stepSafely("discard kit residue of arena ${arenaId.name}") {
             kitPort.discardArenaKitResidue(arenaId)
         }
