@@ -142,7 +142,7 @@ private class PluginModule(
     fun registerListeners() {
         val manager = plugin.server.pluginManager
         manager.registerEvents(
-            ArenaMatchListener(services.participation, services.challenges, lookup, messenger),
+            ArenaMatchListener(services.participation, services.progression, services.challenges, lookup, messenger),
             plugin,
         )
         manager.registerEvents(ArenaGuardListener(services.participation), plugin)

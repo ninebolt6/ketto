@@ -28,10 +28,41 @@ class InventoryRecoveryServiceTest {
         app.equipment.seedBackup(backupRef(p.id, p.name))
 
         app.participation.restorePending(p.id)
+        app.scheduler.runOneShots()
 
-        assertEquals(listOf("respawn", "restore", "teleport"), p.events)
+        assertEquals(listOf("respawn", "extinguish", "restore", "teleport"), p.events)
         assertEquals(listOf(app.equipment.returnPosition), p.teleports)
         assertNull(app.recovery.findPending(p.id))
+    }
+
+    @Test
+    fun `restoreNow leaves a dead player's backup unconsumed`() {
+        val app = TestApp()
+        val p = app.players.add("Alice")
+        p.dead = true
+        val ref = backupRef(p.id, p.name)
+        app.equipment.seedBackup(ref)
+
+        assertNull(app.recovery.restoreNow(p, ref))
+
+        assertTrue(app.equipment.restored.isEmpty())
+        assertEquals(ref, app.recovery.findPending(p.id))
+    }
+
+    @Test
+    fun `reload sweep does not reconsume a dead player's restored backup`() {
+        val app = TestApp()
+        val (_, p2) = app.startMatch()
+        p2.dead = true
+        app.lifecycle.shutdown()
+
+        app.lifecycle.load()
+        assertTrue(app.equipment.restored.none { it.playerId == p2.id })
+
+        p2.respawn()
+        assertEquals(1, app.equipment.restored.count { it.playerId == p2.id })
+        app.lifecycle.load()
+        assertEquals(1, app.equipment.restored.count { it.playerId == p2.id })
     }
 
     @Test
@@ -59,7 +90,7 @@ class InventoryRecoveryServiceTest {
     }
 
     @Test
-    fun `quit right after match end still restores via quitting scope`() {
+    fun `dead loser who quits before respawn restores once after rejoin`() {
         val app = TestApp(requiredWins = 1)
         val (_, p2) = app.startMatch()
         p2.dead = true
@@ -72,7 +103,13 @@ class InventoryRecoveryServiceTest {
         app.players.quittingScope(p2) {
             app.participation.quit(p2.id)
         }
-        assertEquals(2, app.equipment.restored.size)
+        assertEquals(1, app.equipment.restored.size)
+        assertEquals(pending, app.recovery.findPending(p2.id))
+
+        p2.online = true
+        app.participation.restorePending(p2.id)
+        app.scheduler.runOneShots()
+        assertEquals(1, app.equipment.restored.count { it.playerId == p2.id })
         assertTrue(app.equipment.storedBackups.isEmpty())
     }
 
@@ -225,15 +262,20 @@ class InventoryRecoveryServiceTest {
     }
 
     @Test
-    fun `shutdown keeps records for dead players and restores online ones`() {
+    fun `shutdown leaves dead player backups unconsumed until respawn`() {
         val app = TestApp()
         val (p1, p2) = app.startMatch()
         p2.dead = true
         app.lifecycle.shutdown()
         assertTrue(app.equipment.restored.any { it.playerId == p1.id })
-        assertTrue(app.equipment.restored.any { it.playerId == p2.id })
+        assertTrue(app.equipment.restored.none { it.playerId == p2.id })
         assertEquals(1, app.equipment.storedBackups.size)
         assertNotNull(app.recovery.findPending(p2.id))
+
+        p2.respawn()
+
+        assertEquals(1, app.equipment.restored.count { it.playerId == p2.id })
+        assertTrue(app.equipment.storedBackups.isEmpty())
     }
 
     @Test
@@ -304,12 +346,15 @@ class InventoryRecoveryServiceTest {
     }
 
     @Test
-    fun `shutdown retains dead player record when restore fails`() {
+    fun `dead player record is retained when post-respawn restore fails`() {
         val app = TestApp()
         val (_, p2) = app.startMatch()
         p2.dead = true
         app.equipment.failOnRestore = true
         app.lifecycle.shutdown()
+
+        p2.respawn()
+
         assertTrue(app.logger.reports.any { it.message.contains("Could not restore inventory") })
         assertNotNull(app.recovery.findPending(p2.id))
     }

@@ -90,6 +90,15 @@ class PaperServer(val directory: Path) : AutoCloseable {
         pluginDirectory.resolve("config.yml").writeText(yaml)
     }
 
+    fun configureServer(properties: Map<String, String>) {
+        check(process?.isAlive != true) { "Stop the server before configuring Paper" }
+        val file = directory.resolve("server.properties")
+        val current = Properties()
+        Files.newInputStream(file).use { current.load(it) }
+        current.putAll(properties)
+        Files.newOutputStream(file).use { current.store(it, null) }
+    }
+
     fun start(timeout: Duration = Duration.ofMinutes(3)) {
         check(process?.isAlive != true) { "Paper is already running" }
         startOffset = if (log.exists()) log.readText().length else 0

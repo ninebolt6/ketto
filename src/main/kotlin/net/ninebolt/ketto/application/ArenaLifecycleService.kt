@@ -30,6 +30,7 @@ class ArenaLifecycleService(
                 logger.log(Level.WARNING, "Could not update sign for arena ${arena.id.name}; continuing startup", e)
             }
         }
+        recovery.restoreAllOnline()
     }
 
     fun shutdown() {

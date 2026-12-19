@@ -76,11 +76,11 @@ class DuelScenario(val server: PaperServer, extraConfig: String = "") {
         startWithBob()
     }
 
-    fun aliceDefeatsBob() {
+    fun aliceDefeatsBob(attackIntervalTicks: Int = 20) {
         val victory = alice.markMessages()
         repeat(12) { _ ->
             alice.attack(bob)
-            server.waitTicks(20)
+            server.waitTicks(attackIntervalTicks)
             if (alice.messagesSince(victory).any { message -> message.contains("Alice won the match") }) {
                 alice.awaitMessage(after = victory) { it.contains("Alice won the match") }
                 return

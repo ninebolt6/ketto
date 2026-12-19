@@ -1,5 +1,6 @@
 package net.ninebolt.ketto.infrastructure.paper.fixtures
 
+import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.spyk
@@ -39,6 +40,7 @@ import net.ninebolt.ketto.infrastructure.persistence.SqliteKitStore
 import net.ninebolt.ketto.infrastructure.persistence.SqliteLobbyRepository
 import net.ninebolt.ketto.infrastructure.persistence.SqlitePlayerStatsRepository
 import net.ninebolt.ketto.infrastructure.persistence.SqliteStore
+import org.bukkit.Bukkit
 import org.bukkit.Location
 import org.bukkit.Material
 import org.bukkit.block.Block
@@ -46,6 +48,7 @@ import org.bukkit.configuration.serialization.ConfigurationSerialization
 import org.bukkit.entity.Player
 import org.bukkit.event.Event
 import org.bukkit.event.HandlerList
+import org.bukkit.event.player.PlayerRespawnEvent
 import org.bukkit.inventory.ItemStack
 import org.bukkit.scoreboard.Criteria
 import org.bukkit.scoreboard.Objective
@@ -205,7 +208,7 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
     private fun registerListeners() {
         HandlerList.unregisterAll(plugin)
         server.pluginManager.registerEvents(
-            ArenaMatchListener(participation, deps.services.challenges, lookup, messenger),
+            ArenaMatchListener(participation, deps.services.progression, deps.services.challenges, lookup, messenger),
             plugin,
         )
         server.pluginManager.registerEvents(ArenaGuardListener(participation), plugin)
@@ -323,6 +326,21 @@ class ArenaPlayerMock(server: ServerMock, name: String, uuid: UUID) : PlayerMock
     var targetBlock: Block? = null
 
     override fun getTargetBlockExact(maxDistance: Int): Block? = targetBlock
+
+    override fun respawn(): PlayerRespawnEvent {
+        val event = super.respawn()
+        Bukkit.getPluginManager().callEvent(
+            PlayerPostRespawnEvent(
+                this,
+                event.respawnLocation,
+                event.isBedSpawn,
+                event.isAnchorSpawn,
+                event.isMissingRespawnBlock,
+                event.respawnReason,
+            ),
+        )
+        return event
+    }
 
     private val testSpigot = object : Player.Spigot() {
         var respawnCount = 0

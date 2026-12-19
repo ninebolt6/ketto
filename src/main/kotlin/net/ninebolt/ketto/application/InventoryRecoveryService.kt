@@ -29,7 +29,7 @@ class InventoryRecoveryService(
     fun findPending(playerId: Uuid): BackupRef? = backupPort.findPending(playerId)
 
     fun restoreNow(handle: PlayerHandle, ref: BackupRef): RestoreOutput? {
-        if (backupPort.findPending(handle.id) != ref) return null
+        if (handle.dead || backupPort.findPending(handle.id) != ref) return null
         val position = restorePayload(handle, ref) ?: return null
         try {
             backupPort.discard(ref)
@@ -81,8 +81,7 @@ class InventoryRecoveryService(
         handle.teleport(position)
     }
 
-    // Shutdown runs no future ticks, so restores are synchronous; dead players cannot be teleported
-    // and keep their record for next login
+    // Shutdown runs no future ticks; dead players keep their record until their respawn completes
     fun restoreAllOnline() {
         val refs = try {
             backupPort.pendingRefs()
@@ -92,9 +91,7 @@ class InventoryRecoveryService(
         }
         refs.forEach { ref ->
             val handle = playerPort.findHandle(ref.playerId) ?: return@forEach
-            if (handle.dead) {
-                restorePayload(handle, ref)
-            } else {
+            if (!handle.dead) {
                 val output = restoreNow(handle, ref)
                 if (output != null) teleportBack(handle, output.returnPosition)
             }
