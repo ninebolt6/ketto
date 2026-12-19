@@ -137,6 +137,7 @@ class MatchProgressionService(
                 if (cause != DefeatCause.FORFEIT) presentationPort.championFirework(winner.id)
             }
             if (cause == DefeatCause.DEATH) {
+                playerPort.findHandle(winner.id)?.let(::stripQuietly)
                 runDeferred(winner.id, winnerRef, releaseWinner)
             } else {
                 runNowOrAfterRespawn(winner.id, winnerRef, releaseWinner)

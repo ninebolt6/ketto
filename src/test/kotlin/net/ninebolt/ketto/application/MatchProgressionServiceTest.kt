@@ -138,6 +138,17 @@ class MatchProgressionServiceTest {
     }
 
     @Test
+    fun `final defeat by death strips the winner kit before the deferred restore`() {
+        val app = TestApp(requiredWins = 1)
+        val (p1, p2) = app.startMatch()
+
+        assertTrue(app.participation.defeat(p2.id, DefeatCause.DEATH))
+
+        assertTrue(app.equipment.stripped.contains(p1.id))
+        assertTrue(app.equipment.restored.none { it.playerId == p1.id })
+    }
+
+    @Test
     fun `a winner who rejoins before the deferred tick is not restored twice`() {
         val app = TestApp(requiredWins = 1)
         val (p1, p2) = app.startMatch()
