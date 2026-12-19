@@ -13,10 +13,16 @@ internal object BackupPayloadCodec {
         InventoryPayloadCodec.writeSnapshot(yaml, backup.snapshot)
         yaml["game-mode"] = backup.gameMode.name
         yaml["allow-flight"] = backup.allowFlight
+        yaml["flying"] = backup.flying
+        yaml["fly-speed"] = backup.flySpeed.toDouble()
+        yaml["walk-speed"] = backup.walkSpeed.toDouble()
         yaml["health"] = backup.health
         yaml["food-level"] = backup.foodLevel
+        yaml["saturation"] = backup.saturation.toDouble()
+        yaml["exhaustion"] = backup.exhaustion.toDouble()
         yaml["xp-level"] = backup.xpLevel
         yaml["xp-progress"] = backup.xpProgress.toDouble()
+        yaml["total-experience"] = backup.totalExperience
         yaml["captured-at"] = backup.capturedAtMillis
         yaml["potion-effects"] = backup.potionEffects.map {
             mapOf(
@@ -36,6 +42,7 @@ internal object BackupPayloadCodec {
             yaml["return-position.yaw"] = it.yaw.toDouble()
             yaml["return-position.pitch"] = it.pitch.toDouble()
         }
+        yaml["selected-slot"] = backup.selectedSlot
         return yaml.saveToString()
     }
 
@@ -47,13 +54,20 @@ internal object BackupPayloadCodec {
                 snapshot = InventoryPayloadCodec.readSnapshot(yaml),
                 gameMode = decodeGameMode(yaml["game-mode"]),
                 allowFlight = decodeBoolean("flight permission", yaml["allow-flight"]),
+                flying = decodeBoolean("flying state", yaml["flying"]),
+                flySpeed = decodeFloat("fly speed", yaml["fly-speed"]),
+                walkSpeed = decodeFloat("walk speed", yaml["walk-speed"]),
                 health = decodeDouble("health", yaml["health"]),
                 foodLevel = decodeInt("food level", yaml["food-level"]),
+                saturation = decodeFloat("saturation", yaml["saturation"]),
+                exhaustion = decodeFloat("exhaustion", yaml["exhaustion"]),
                 xpLevel = decodeInt("xp level", yaml["xp-level"]),
-                xpProgress = decodeDouble("xp progress", yaml["xp-progress"]).toFloat(),
+                xpProgress = decodeFloat("xp progress", yaml["xp-progress"]),
+                totalExperience = decodeInt("total experience", yaml["total-experience"]),
                 potionEffects = decodePotionEffects(yaml.getMapList("potion-effects")),
                 capturedAtMillis = decodeLong("capture time", yaml["captured-at"]),
                 returnPosition = decodePosition(yaml.getConfigurationSection("return-position")),
+                selectedSlot = decodeSelectedSlot(yaml["selected-slot"]),
             )
         } catch (e: Exception) {
             throw PersistenceException("Could not decode backup payload", e)
@@ -86,6 +100,16 @@ internal object BackupPayloadCodec {
         is Int -> value.toDouble()
         else -> throw IllegalArgumentException("Unexpected backup $name: $value")
     }
+
+    private fun decodeFloat(name: String, value: Any?): Float = decodeDouble(name, value).toFloat()
+
+    private fun decodeSelectedSlot(value: Any?): Int {
+        val slot = decodeInt("selected slot", value)
+        require(slot in 0..LAST_HOTBAR_SLOT) { "Unexpected backup selected slot: $slot" }
+        return slot
+    }
+
+    private const val LAST_HOTBAR_SLOT = 8
 
     private fun decodePotionEffects(rows: List<Map<*, *>>): List<PersistedPotionEffect> = rows.map { row ->
         PersistedPotionEffect(

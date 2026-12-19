@@ -53,10 +53,16 @@ class PaperEquipment(
                 PaperInventorySnapshot.capture(player.inventory),
                 player.gameMode,
                 player.allowFlight,
+                player.isFlying,
+                player.flySpeed,
+                player.walkSpeed,
                 player.health,
                 player.foodLevel,
+                player.saturation,
+                player.exhaustion,
                 player.level,
                 player.exp,
+                player.totalExperience,
                 player.activePotionEffects.map {
                     PersistedPotionEffect(
                         type = it.type.key.key,
@@ -76,6 +82,7 @@ class PaperEquipment(
                     yaw = player.location.yaw,
                     pitch = player.location.pitch,
                 ),
+                player.inventory.heldItemSlot,
             )
         }
         backupStore.saveBackups(captured)
@@ -89,8 +96,12 @@ class PaperEquipment(
             ?: throw PersistenceException("Player ${backup.playerName} is not available for restore")
         discardTransientItems(player)
         persisted.snapshot.apply(player.inventory)
+        player.inventory.heldItemSlot = persisted.selectedSlot
         player.gameMode = persisted.gameMode
         player.allowFlight = persisted.allowFlight
+        player.flySpeed = persisted.flySpeed
+        player.walkSpeed = persisted.walkSpeed
+        player.isFlying = persisted.flying
         persisted.potionEffects.forEach { effect ->
             val remainingTicks = remainingTicks(effect, persisted.capturedAtMillis)
             if (remainingTicks != 0) {
@@ -108,6 +119,9 @@ class PaperEquipment(
             player.health = minOf(persisted.health, maxHealth)
         }
         player.foodLevel = persisted.foodLevel
+        player.saturation = persisted.saturation
+        player.exhaustion = persisted.exhaustion
+        player.totalExperience = persisted.totalExperience
         player.level = persisted.xpLevel
         player.exp = persisted.xpProgress
         return WorldPosition.new(
