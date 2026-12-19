@@ -179,7 +179,10 @@ class ArenaGuardListener(
         }
     }
 
-    private fun taggedBucketInHand(event: PlayerBucketEmptyEvent): Boolean = KitOwnership.arenaOf(event.player.inventory.getItem(event.hand)) != null
+    private fun taggedBucketInHand(event: PlayerBucketEmptyEvent): Boolean {
+        val handItem = event.player.inventory.getItem(event.hand)
+        return KitOwnership.arenaOf(handItem) != null
+    }
 
     @EventHandler
     fun onBucketFill(event: PlayerBucketFillEvent) {
