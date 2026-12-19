@@ -17,6 +17,7 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent
 import org.bukkit.event.entity.EntityDamageEvent
 import org.bukkit.event.entity.PlayerDeathEvent
 import org.bukkit.event.player.PlayerCommandPreprocessEvent
+import org.bukkit.event.player.PlayerGameModeChangeEvent
 import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.event.player.PlayerMoveEvent
 import org.bukkit.event.player.PlayerQuitEvent
@@ -47,6 +48,14 @@ class ArenaMatchListener(
     @EventHandler(priority = EventPriority.HIGH)
     fun onPostRespawn(event: PlayerPostRespawnEvent) {
         participation.respawned(event.player.uniqueId.toKotlinUuid())
+    }
+
+    @EventHandler(priority = EventPriority.HIGH)
+    fun onGameModeChange(event: PlayerGameModeChangeEvent) {
+        if (event.cause != PlayerGameModeChangeEvent.Cause.HARDCORE_DEATH) return
+        if (participation.consumeHardcoreSpectatorOverride(event.player.uniqueId.toKotlinUuid())) {
+            event.isCancelled = true
+        }
     }
 
     @EventHandler(priority = EventPriority.HIGH)

@@ -38,6 +38,7 @@ class MatchProgressionService(
 ) {
     private val timers = mutableMapOf<Arena.Id, Cancellation>()
     private val championFireworksAfterRespawn = mutableSetOf<Uuid>()
+    private val hardcoreSpectatorOverrides = mutableSetOf<Uuid>()
 
     fun requestRespawn(playerId: Uuid) {
         schedulerPort.schedule(0) {
@@ -162,9 +163,15 @@ class MatchProgressionService(
     fun releaseAfterRespawn(playerId: Uuid) {
         val handle = playerPort.findHandle(playerId)?.takeIf { it.online && !it.dead } ?: return
         val championFirework = championFireworksAfterRespawn.remove(playerId)
-        pendingOrNull(playerId)?.let { release(handle, it) }
+        val restored = pendingOrNull(playerId)?.let { release(handle, it) } == true
+        if (restored) {
+            hardcoreSpectatorOverrides += playerId
+            schedulerPort.schedule(0) { hardcoreSpectatorOverrides -= playerId }
+        }
         if (championFirework) presentationPort.championFirework(playerId)
     }
+
+    fun consumeHardcoreSpectatorOverride(playerId: Uuid): Boolean = hardcoreSpectatorOverrides.remove(playerId)
 
     // Stats failures are reported per participant so one failure never blocks the other's record
     private fun recordResult(winner: Participant, loser: Participant) {
@@ -305,10 +312,11 @@ class MatchProgressionService(
         kitPort.applyKit(arenaId, participant.id)
     }
 
-    private fun release(handle: PlayerHandle, ref: BackupRef?) {
+    private fun release(handle: PlayerHandle, ref: BackupRef?): Boolean {
         handle.extinguishFire()
         val output = ref?.let { restoreQuietly(handle, it) }
-        if (output == null) {
+        val restored = output != null
+        if (!restored) {
             stripQuietly(handle)
             handle.clearPotionEffects()
             displayPort.clearScoreboard(handle.id)
@@ -318,6 +326,7 @@ class MatchProgressionService(
             )
         }
         recovery.teleportBack(handle, output?.returnPosition)
+        return restored
     }
 
     private fun restoreQuietly(handle: PlayerHandle, ref: BackupRef): RestoreOutput? = try {

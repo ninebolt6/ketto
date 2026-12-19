@@ -156,6 +156,21 @@ class MatchProgressionServiceTest {
     }
 
     @Test
+    fun `respawn restoration allows one hardcore spectator override`() {
+        val app = TestApp(requiredWins = 1)
+        val (_, p2) = app.startMatch()
+        p2.dead = true
+
+        assertTrue(app.participation.defeat(p2.id, DefeatCause.DEATH))
+        assertFalse(app.participation.consumeHardcoreSpectatorOverride(p2.id))
+
+        p2.respawn()
+
+        assertTrue(app.participation.consumeHardcoreSpectatorOverride(p2.id))
+        assertFalse(app.participation.consumeHardcoreSpectatorOverride(p2.id))
+    }
+
+    @Test
     fun `a winner who rejoins before the deferred tick is not restored twice`() {
         val app = TestApp(requiredWins = 1)
         val (p1, p2) = app.startMatch()
