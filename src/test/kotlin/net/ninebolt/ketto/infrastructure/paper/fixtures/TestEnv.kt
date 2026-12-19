@@ -145,9 +145,7 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
         val participation: MatchParticipationService,
         val lifecycle: ArenaLifecycleService,
         val administration: ArenaAdministrationService,
-        val statsService: PlayerStatsService,
         val signService: ArenaSignService,
-        val lobbyService: LobbyService,
         val challenges: ChallengeService,
         val command: KettoCommand,
     )
@@ -173,15 +171,10 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
     val display get() = deps.display
     val sessions get() = deps.sessions
     val recovery get() = deps.recovery
-    val progression get() = deps.progression
     val participation get() = deps.participation
     val lifecycle get() = deps.lifecycle
     val administration get() = deps.administration
-    val statsService get() = deps.statsService
     val signService get() = deps.signService
-    val lobbyService get() = deps.lobbyService
-    val challenges get() = deps.challenges
-    val command get() = deps.command
 
     private fun makeDeps(
         store: SqliteStore,
@@ -219,7 +212,7 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
         return Deps(
             store, backupStore, kitStore, arenaRepository, lobbyRepository, signRepository, statsRepository,
             equipment, presentation, display, sessions, recovery, progression, participation, lifecycle, administration,
-            statsService, signService, lobbyService, challenges,
+            signService, challenges,
             KettoCommand(
                 participation,
                 administration,
@@ -244,7 +237,7 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
     private fun registerListeners() {
         HandlerList.unregisterAll(plugin)
         server.pluginManager.registerEvents(
-            ArenaMatchListener(participation, progression, challenges, lookup, messenger),
+            ArenaMatchListener(participation, deps.progression, deps.challenges, lookup, messenger),
             plugin,
         )
         server.pluginManager.registerEvents(ArenaGuardListener(participation), plugin)
