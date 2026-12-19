@@ -33,7 +33,7 @@ internal fun persistedBackup(ref: BackupRef, snapshot: PaperInventorySnapshot): 
     xpProgress = 0f,
     totalExperience = 0,
     potionEffects = emptyList(),
-    capturedAtMillis = 0L,
+    capturedAtTick = 0L,
     returnPosition = PersistedPosition("world", 0.0, 64.0, 0.0, 0f, 0f),
     velocityX = 0.0,
     velocityY = 0.0,

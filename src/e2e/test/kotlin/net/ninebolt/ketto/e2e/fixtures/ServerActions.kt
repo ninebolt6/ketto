@@ -8,12 +8,13 @@ data class StandingSpot(val x: Double, val y: Double, val z: Double)
 
 data class SignBlock(val x: Int, val y: Int, val z: Int)
 
+fun PaperServer.gameTime(): Long {
+    val response = command("time query gametime")
+    return checkNotNull(Regex("\\d+").find(response)) { response }.value.toLong()
+}
+
 fun PaperServer.waitTicks(ticks: Int) {
     require(ticks >= 0)
-    fun gameTime(): Long {
-        val response = command("time query gametime")
-        return checkNotNull(Regex("\\d+").find(response)) { response }.value.toLong()
-    }
     val start = gameTime()
     await("$ticks game ticks", Duration.ofSeconds(20 + ticks / 10L)) { gameTime() - start >= ticks }
 }
@@ -118,11 +119,21 @@ fun PaperServer.playerSaturation(bot: Bot): Double = entityDataDouble(bot, "food
 
 fun PaperServer.playerExhaustion(bot: Bot): Double = entityDataDouble(bot, "foodExhaustionLevel")
 
+fun PaperServer.playerSelectedSlot(bot: Bot): Int = entityDataInt(bot, "SelectedItemSlot")
+
 fun PaperServer.playerXpLevel(bot: Bot): Int = entityDataInt(bot, "XpLevel")
 
 fun PaperServer.playerXpProgress(bot: Bot): Double = entityDataDouble(bot, "XpP")
 
 fun PaperServer.playerTotalExperience(bot: Bot): Int = entityDataInt(bot, "XpTotal")
+
+fun PaperServer.firstPotionDuration(bot: Bot): Int = entityDataInt(bot, "active_effects[0].duration")
+
+fun PaperServer.awaitSelectedSlot(bot: Bot, expected: Int) {
+    await("${bot.name} selected hotbar slot is $expected") {
+        playerSelectedSlot(bot) == expected
+    }
+}
 
 fun PaperServer.awaitFoodState(bot: Bot, foodLevel: Int, saturation: Double, exhaustion: Double) {
     await("${bot.name} food state is $foodLevel/$saturation/$exhaustion") {
@@ -140,6 +151,12 @@ fun PaperServer.awaitXpState(bot: Bot, level: Int, progress: Double, total: Int)
     }
 }
 
+fun PaperServer.awaitNoPotionEffect(bot: Bot, effect: String) {
+    await("${bot.name} has no $effect effect") {
+        !command("data get entity ${bot.name} active_effects").contains("minecraft:$effect")
+    }
+}
+
 fun PaperServer.awaitAbsorption(bot: Bot, expected: Double) {
     await("${bot.name} absorption is $expected") {
         val response = command("data get entity ${bot.name} AbsorptionAmount")
@@ -150,14 +167,7 @@ fun PaperServer.awaitAbsorption(bot: Bot, expected: Double) {
 
 fun PaperServer.awaitXpLevel(bot: Bot, expected: Int) {
     await("${bot.name} xp level is $expected") {
-        val response = command("data get entity ${bot.name} XpLevel")
-        checkNotNull(Regex("(-?\\d+)").find(response)) { response }.value.toInt() == expected
-    }
-}
-
-fun PaperServer.awaitNoPotionEffect(bot: Bot, effect: String) {
-    await("${bot.name} has no $effect effect") {
-        !command("data get entity ${bot.name} active_effects").contains("minecraft:$effect")
+        playerXpLevel(bot) == expected
     }
 }
 

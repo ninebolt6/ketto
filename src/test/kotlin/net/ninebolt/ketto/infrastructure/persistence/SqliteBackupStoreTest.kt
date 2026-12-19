@@ -36,7 +36,7 @@ class SqliteBackupStoreTest {
     }
 
     @Test
-    fun `backup payload round trips the scalar player state`() = withStore(folder) { store ->
+    fun `backup payload round trips the complete player state`() = withStore(folder) { store ->
         val backups = SqliteBackupStore(store)
         val p = newParticipant("Alice")
         val ref = BackupRef.new(MatchId.new(), p.id, p.name)
@@ -55,6 +55,7 @@ class SqliteBackupStoreTest {
             potionEffects = listOf(
                 PersistedPotionEffect("minecraft:speed", 300, 1, ambient = true, particles = false, icon = true),
             ),
+            capturedAtTick = 456L,
             velocityX = 0.3,
             velocityY = 0.4,
             velocityZ = -0.5,

@@ -24,7 +24,7 @@ internal object BackupPayloadCodec {
         yaml["xp-level"] = backup.xpLevel
         yaml["xp-progress"] = backup.xpProgress.toDouble()
         yaml["total-experience"] = backup.totalExperience
-        yaml["captured-at"] = backup.capturedAtMillis
+        yaml["captured-at-tick"] = backup.capturedAtTick
         yaml["potion-effects"] = backup.potionEffects.map {
             mapOf(
                 "type" to it.type,
@@ -76,7 +76,7 @@ internal object BackupPayloadCodec {
                 xpProgress = decodeFloat("xp progress", yaml["xp-progress"]),
                 totalExperience = decodeInt("total experience", yaml["total-experience"]),
                 potionEffects = decodePotionEffects(yaml.getMapList("potion-effects")),
-                capturedAtMillis = decodeLong("capture time", yaml["captured-at"]),
+                capturedAtTick = decodeLong("capture tick", yaml["captured-at-tick"]),
                 returnPosition = decodePosition(yaml.getConfigurationSection("return-position")),
                 velocityX = decodeDouble("velocity x", yaml["velocity-x"]),
                 velocityY = decodeDouble("velocity y", yaml["velocity-y"]),
@@ -129,8 +129,6 @@ internal object BackupPayloadCodec {
         return slot
     }
 
-    private const val LAST_HOTBAR_SLOT = 8
-
     private fun decodePotionEffects(rows: List<Map<*, *>>): List<PersistedPotionEffect> = rows.map { row ->
         PersistedPotionEffect(
             type = row["type"] as? String
@@ -149,6 +147,8 @@ internal object BackupPayloadCodec {
                 ?: throw IllegalArgumentException("Unexpected backup potion effect icon flag: ${row["icon"]}"),
         )
     }
+
+    private const val LAST_HOTBAR_SLOT = 8
 
     private fun decodePosition(section: ConfigurationSection?): PersistedPosition {
         val position = requireNotNull(section) { "Missing backup return position" }

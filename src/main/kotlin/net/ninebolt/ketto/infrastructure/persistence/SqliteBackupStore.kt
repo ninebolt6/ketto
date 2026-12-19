@@ -14,7 +14,7 @@ class SqliteBackupStore(
     private val logger: Logger = Logger.getLogger(SqliteBackupStore::class.java.name),
 ) {
 
-    fun saveBackups(backups: List<PersistedBackup>) {
+    fun saveBackups(backups: List<PersistedBackup>, clockTick: BackupClockTick? = null) {
         store.atomic {
             backups.forEach { backup ->
                 store.exec(
@@ -27,8 +27,33 @@ class SqliteBackupStore(
                     BackupPayloadCodec.encode(backup),
                 )
             }
+            clockTick?.let { upsertClockTick(it) }
         }
     }
+
+    fun recordClockTick(clockTick: BackupClockTick) {
+        upsertClockTick(clockTick)
+    }
+
+    private fun upsertClockTick(clockTick: BackupClockTick) {
+        store.exec(
+            "INSERT INTO backup_clock(id, game_tick, restore_tick) VALUES(1, ?, ?) " +
+                "ON CONFLICT(id) DO UPDATE SET " +
+                "game_tick = excluded.game_tick, restore_tick = MAX(restore_tick, excluded.restore_tick)",
+            clockTick.gameTick,
+            clockTick.restoreTick,
+        )
+    }
+
+    fun backupClockTick(): BackupClockTick? = store.queryOne(
+        "SELECT game_tick, restore_tick FROM backup_clock WHERE id = 1",
+    ) {
+        BackupClockTick(gameTick = it.getLong("game_tick"), restoreTick = it.getLong("restore_tick"))
+    }
+
+    fun hasPending(): Boolean = store.queryOne(
+        "SELECT 1 AS pending FROM backups LIMIT 1",
+    ) { true } == true
 
     // strict: returning null would let the next match's INSERT OR REPLACE silently overwrite the row and its payload
     fun findPending(playerId: Uuid): BackupRef? = store.queryOne(
@@ -87,7 +112,7 @@ data class PersistedBackup(
     val xpProgress: Float,
     val totalExperience: Int,
     val potionEffects: List<PersistedPotionEffect>,
-    val capturedAtMillis: Long,
+    val capturedAtTick: Long,
     val returnPosition: PersistedPosition,
     val velocityX: Double,
     val velocityY: Double,
