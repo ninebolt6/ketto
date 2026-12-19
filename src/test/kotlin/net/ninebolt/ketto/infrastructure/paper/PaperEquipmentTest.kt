@@ -2,16 +2,22 @@ package net.ninebolt.ketto.infrastructure.paper
 
 import net.ninebolt.ketto.application.port.BackupRef
 import net.ninebolt.ketto.application.port.PersistenceException
+import net.ninebolt.ketto.domain.Arena
 import net.ninebolt.ketto.domain.MatchId
 import net.ninebolt.ketto.domain.Participant
 import net.ninebolt.ketto.domain.fixtures.newParticipant
 import net.ninebolt.ketto.infrastructure.paper.fixtures.ArenaPlayerMock
 import net.ninebolt.ketto.infrastructure.paper.fixtures.TestEnv
+import net.ninebolt.ketto.infrastructure.paper.fixtures.spawn
 import net.ninebolt.ketto.infrastructure.paper.fixtures.uuid
 import net.ninebolt.ketto.infrastructure.persistence.fixtures.persistedBackup
 import org.bukkit.GameMode
+import org.bukkit.Location
 import org.bukkit.Material
 import org.bukkit.attribute.Attribute
+import org.bukkit.entity.AbstractArrow
+import org.bukkit.entity.EntityType
+import org.bukkit.entity.Item
 import org.bukkit.inventory.EquipmentSlot
 import org.bukkit.potion.PotionEffect
 import org.bukkit.potion.PotionEffectType
@@ -22,6 +28,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
@@ -177,7 +184,7 @@ class PaperEquipmentTest {
     @Test
     fun `restore returns the captured pre match position`() {
         val p = env.player("Alice")
-        p.teleport(org.bukkit.Location(p.world, 1.5, 64.0, 2.5, 90.0f, 10.0f))
+        p.teleport(Location(p.world, 1.5, 64.0, 2.5, 90.0f, 10.0f))
         val ref = env.equipment.backupBeforeMatch(MatchId.new(), listOf(Participant.new(p.uuid, "Alice"))).single()
 
         val position = env.equipment.restore(ref)
@@ -227,6 +234,37 @@ class PaperEquipmentTest {
         val stored = env.kitStore.loadArenaKit(arena.name)
         assertNull(KitOwnership.arenaOf(stored.items[0]))
         assertNull(KitOwnership.arenaOf(stored.armor[2]))
+    }
+
+    @Test
+    fun `discard arena kit residue removes only tagged world items and projectiles`() {
+        val arena = env.newArena()
+        val otherArena = env.newArena("arena2")
+        val world = env.world()
+        val location = Location(world, 0.0, 64.0, 0.0)
+        fun placedItem(arena: Arena.Id?): Item {
+            val entity = world.dropItem(location, env.item(Material.DIAMOND_SWORD))
+            if (arena != null) {
+                entity.itemStack = KitOwnership.tag(env.item(Material.DIAMOND_SWORD), arena)!!
+            }
+            return entity
+        }
+
+        val residue = placedItem(arena)
+        val otherResidue = placedItem(otherArena)
+        val untagged = placedItem(null)
+        val projectile = env.spawn(EntityType.ARROW) as AbstractArrow
+        KitOwnership.inherit(projectile, KitOwnership.tag(env.item(Material.ARROW), arena))
+        val otherProjectile = env.spawn(EntityType.ARROW) as AbstractArrow
+        KitOwnership.inherit(otherProjectile, KitOwnership.tag(env.item(Material.ARROW), otherArena))
+
+        env.equipment.discardArenaKitResidue(arena)
+
+        assertTrue(residue.isDead)
+        assertTrue(projectile.isDead)
+        assertFalse(otherResidue.isDead)
+        assertFalse(otherProjectile.isDead)
+        assertFalse(untagged.isDead)
     }
 
     @Test

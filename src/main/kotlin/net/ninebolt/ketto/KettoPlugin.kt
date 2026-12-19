@@ -94,6 +94,7 @@ private class PluginModule(
         backupStore = SqliteBackupStore(store, plugin.logger),
         kitStore = SqliteKitStore(store),
         lookup = lookup,
+        server = plugin.server,
     )
     private val presentation = PaperPresentation(server = plugin.server, messenger = messenger)
     private val display = PaperDisplay(server = plugin.server, messenger = messenger, logger = plugin.logger)
