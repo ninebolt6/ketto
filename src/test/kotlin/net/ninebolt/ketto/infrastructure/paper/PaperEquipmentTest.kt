@@ -13,6 +13,7 @@ import net.ninebolt.ketto.infrastructure.persistence.fixtures.persistedBackup
 import org.bukkit.GameMode
 import org.bukkit.Material
 import org.bukkit.attribute.Attribute
+import org.bukkit.attribute.AttributeInstance
 import org.bukkit.inventory.EquipmentSlot
 import org.bukkit.potion.PotionEffect
 import org.bukkit.potion.PotionEffectType
@@ -21,6 +22,8 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import org.mockbukkit.mockbukkit.attribute.AttributeInstanceMock
+import org.mockbukkit.mockbukkit.entity.LivingEntityMock
 import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -156,6 +159,28 @@ class PaperEquipmentTest {
     }
 
     @Test
+    fun `restore completes clamped absorption after max absorption attributes settle`() {
+        val p = env.player("Alice")
+        val maxAbsorption = registerMaxAbsorption(p)
+        maxAbsorption.baseValue = 8.0
+        p.absorptionAmount = 6.0
+        val ref = env.equipment.backupBeforeMatch(MatchId.new(), listOf(Participant.new(p.uuid, "Alice"))).single()
+
+        maxAbsorption.baseValue = 0.0
+        p.absorptionAmount = 0.0
+        var exactRestoreCompleted = false
+        restore(ref) { exactRestoreCompleted = true }
+        assertEquals(0.0, p.absorptionAmount)
+        assertFalse(exactRestoreCompleted)
+
+        maxAbsorption.baseValue = 8.0
+        env.tick()
+
+        assertEquals(6.0, p.absorptionAmount)
+        assertTrue(exactRestoreCompleted)
+    }
+
+    @Test
     fun `deferred health correction does not complete after the player disconnects`() {
         val p = env.player("Alice")
         val maxHealth = p.getAttribute(Attribute.MAX_HEALTH)!!
@@ -257,6 +282,16 @@ class PaperEquipmentTest {
         val returnState = restore(ref)
 
         assertExactState(p, returnState)
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun registerMaxAbsorption(p: ArenaPlayerMock): AttributeInstance {
+        val attributesField = LivingEntityMock::class.java.getDeclaredField("attributes")
+        attributesField.isAccessible = true
+        val attributes = attributesField.get(p) as MutableMap<Attribute, AttributeInstance>
+        val attribute = AttributeInstanceMock(Attribute.MAX_ABSORPTION, 0.0)
+        attributes[Attribute.MAX_ABSORPTION] = attribute
+        return attribute
     }
 
     private fun captureExactState(p: ArenaPlayerMock) {
