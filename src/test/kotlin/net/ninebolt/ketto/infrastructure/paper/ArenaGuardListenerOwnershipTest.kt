@@ -109,13 +109,14 @@ class ArenaGuardListenerOwnershipTest {
         env.fire(hanging)
         assertTrue(hanging.isCancelled)
 
+        outsider.inventory.setItemInMainHand(tagged(Material.WATER_BUCKET, arena))
         val bucket = PlayerBucketEmptyEvent(
             outsider,
             block,
             block,
             BlockFace.UP,
             Material.WATER_BUCKET,
-            tagged(Material.WATER_BUCKET, arena),
+            env.item(Material.BUCKET),
             EquipmentSlot.HAND,
         )
         env.fire(bucket)
