@@ -1,5 +1,6 @@
 package net.ninebolt.ketto.infrastructure.paper
 
+import com.destroystokyo.paper.event.player.PlayerLaunchProjectileEvent
 import net.ninebolt.ketto.domain.Arena
 import net.ninebolt.ketto.domain.fixtures.arenaId
 import net.ninebolt.ketto.infrastructure.paper.fixtures.TestEnv
@@ -11,16 +12,20 @@ import net.ninebolt.ketto.infrastructure.paper.fixtures.spawn
 import net.ninebolt.ketto.infrastructure.paper.fixtures.twoPlayerIngame
 import org.bukkit.Material
 import org.bukkit.block.BlockFace
+import org.bukkit.entity.AbstractArrow
 import org.bukkit.entity.ArmorStand
 import org.bukkit.entity.EntityType
 import org.bukkit.entity.Item
 import org.bukkit.entity.ItemFrame
 import org.bukkit.entity.Player
+import org.bukkit.entity.Projectile
 import org.bukkit.entity.Zombie
 import org.bukkit.event.entity.EntityPickupItemEvent
 import org.bukkit.event.entity.EntityPlaceEvent
+import org.bukkit.event.entity.EntityShootBowEvent
 import org.bukkit.event.entity.ItemSpawnEvent
 import org.bukkit.event.entity.PlayerLeashEntityEvent
+import org.bukkit.event.entity.ProjectileLaunchEvent
 import org.bukkit.event.hanging.HangingPlaceEvent
 import org.bukkit.event.inventory.ClickType
 import org.bukkit.event.inventory.InventoryAction
@@ -34,6 +39,7 @@ import org.bukkit.event.player.PlayerAttemptPickupItemEvent
 import org.bukkit.event.player.PlayerBucketEmptyEvent
 import org.bukkit.event.player.PlayerDropItemEvent
 import org.bukkit.event.player.PlayerInteractEntityEvent
+import org.bukkit.event.player.PlayerPickupArrowEvent
 import org.bukkit.inventory.EquipmentSlot
 import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.ItemStack
@@ -43,6 +49,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.mockbukkit.mockbukkit.inventory.InventoryViewMock
 import java.io.File
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -284,5 +291,97 @@ class ArenaGuardListenerOwnershipTest {
         val attempt = PlayerAttemptPickupItemEvent(outsider, taggedItemEntity(Material.DIAMOND_SWORD, arena), 0)
         env.fire(attempt)
         assertTrue(attempt.isCancelled)
+    }
+
+    @Test
+    fun `player launch projectile inherits ownership`() {
+        val arena = arenaId("arena1")
+        val (player, _) = env.twoPlayerIngame()
+        val projectile = env.spawn(EntityType.SNOWBALL) as Projectile
+        val event = PlayerLaunchProjectileEvent(player, tagged(Material.SNOWBALL, arena), projectile)
+
+        env.fire(event)
+
+        assertEquals(arena.name, KitOwnership.arenaOf(projectile))
+        assertFalse(projectile.isDead)
+    }
+
+    @Test
+    fun `bow shots inherit ownership and forbid arrow pickup`() {
+        val arena = arenaId("arena1")
+        val (player, _) = env.twoPlayerIngame()
+        val projectile = env.spawn(EntityType.ARROW) as AbstractArrow
+        val event = EntityShootBowEvent(
+            player,
+            tagged(Material.BOW, arena),
+            env.item(Material.ARROW),
+            projectile,
+            EquipmentSlot.HAND,
+            1.0f,
+            false,
+        )
+
+        env.fire(event)
+
+        assertEquals(arena.name, KitOwnership.arenaOf(projectile))
+        assertEquals(AbstractArrow.PickupStatus.DISALLOWED, projectile.pickupStatus)
+        assertFalse(projectile.isDead)
+    }
+
+    @Test
+    fun `participant projectiles are marked and forbid arrow pickup`() {
+        val (participant, _) = env.twoPlayerIngame()
+        val arrow = env.spawn(EntityType.ARROW) as AbstractArrow
+        arrow.shooter = participant
+
+        env.fire(ProjectileLaunchEvent(arrow))
+
+        assertEquals("arena1", KitOwnership.arenaOf(arrow))
+        assertEquals(AbstractArrow.PickupStatus.DISALLOWED, arrow.pickupStatus)
+        assertFalse(arrow.isDead)
+    }
+
+    @Test
+    fun `tagged player launches are removed outside a match`() {
+        val arena = env.newArena()
+        val outsider = env.player("Outsider")
+        val projectile = env.spawn(EntityType.SNOWBALL) as Projectile
+        val event = PlayerLaunchProjectileEvent(outsider, tagged(Material.SNOWBALL, arena), projectile)
+
+        env.fire(event)
+
+        assertTrue(projectile.isDead)
+    }
+
+    @Test
+    fun `tagged projectiles are removed unless their shooter is in the owning arena`() {
+        val arena = arenaId("arena1")
+        val (participant, _) = env.twoPlayerIngame()
+        val outsider = env.player("Outsider")
+
+        val outsiderArrow = env.spawn(EntityType.ARROW) as AbstractArrow
+        KitOwnership.inherit(outsiderArrow, tagged(Material.ARROW, arena))
+        outsiderArrow.shooter = outsider
+        env.fire(ProjectileLaunchEvent(outsiderArrow))
+        assertTrue(outsiderArrow.isDead)
+
+        val participantArrow = env.spawn(EntityType.ARROW) as AbstractArrow
+        KitOwnership.inherit(participantArrow, tagged(Material.ARROW, arena))
+        participantArrow.shooter = participant
+        env.fire(ProjectileLaunchEvent(participantArrow))
+        assertFalse(participantArrow.isDead)
+    }
+
+    @Test
+    fun `tagged arrow pickups are cancelled outside a match`() {
+        val arena = env.newArena()
+        val outsider = env.player("Outsider")
+        val arrow = env.spawn(EntityType.ARROW) as AbstractArrow
+        KitOwnership.inherit(arrow, tagged(Material.ARROW, arena))
+        val event = PlayerPickupArrowEvent(outsider, taggedItemEntity(Material.ARROW, arena), arrow)
+
+        env.fire(event)
+
+        assertTrue(event.isCancelled)
     }
 }
