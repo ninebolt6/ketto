@@ -3,6 +3,5 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>LongMethod:ParticipantRestrictionsTest.kt:ParticipantRestrictionsTest$@Test fun `restrictions matrix matches arena states`</ID>
-    <ID>LongParameterList:TestEnv.kt:TestEnv.Deps</ID>
   </CurrentIssues>
 </SmellBaseline>
