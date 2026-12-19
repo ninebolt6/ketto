@@ -172,12 +172,14 @@ class ArenaGuardListener(
 
     @EventHandler
     fun onBucketEmpty(event: PlayerBucketEmptyEvent) {
-        if (KitOwnership.arenaOf(event.itemStack) != null ||
+        if (taggedBucketInHand(event) ||
             participation.findRestrictions(event.player)?.blockPlaceCancelled == true
         ) {
             event.isCancelled = true
         }
     }
+
+    private fun taggedBucketInHand(event: PlayerBucketEmptyEvent): Boolean = KitOwnership.arenaOf(event.player.inventory.getItem(event.hand)) != null
 
     @EventHandler
     fun onBucketFill(event: PlayerBucketFillEvent) {
