@@ -77,14 +77,7 @@ class MatchE2ETest {
         duel.joinAndStart()
         server.command("tick rate 5")
 
-        val victory = duel.alice.markMessages()
-        var attacks = 0
-        while (attacks < 12 && duel.alice.messagesSince(victory).none { it.contains("Alice won the match") }) {
-            duel.alice.attack(duel.bob)
-            server.waitTicks(10)
-            attacks += 1
-        }
-        check(duel.alice.messagesSince(victory).any { it.contains("Alice won the match") })
+        duel.aliceDefeatsBob(attackIntervalTicks = 10)
 
         duel.awaitRestored(duel.bob, "minecraft:apple", count = 5)
         server.awaitGameMode(duel.bob, "survival")
