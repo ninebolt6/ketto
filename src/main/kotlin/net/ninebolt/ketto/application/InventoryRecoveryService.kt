@@ -30,18 +30,7 @@ class InventoryRecoveryService(
 
     fun restoreNow(handle: PlayerHandle, ref: BackupRef): RestoreOutput? {
         if (backupPort.findPending(handle.id) != ref) return null
-        handle.clearPotionEffects()
-        displayPort.clearScoreboard(handle.id)
-        val position = try {
-            backupPort.restore(ref)
-        } catch (e: PersistenceException) {
-            logger.log(
-                Level.SEVERE,
-                "Could not restore inventory for ${handle.name} (${handle.id}); backup retained",
-                e,
-            )
-            return null
-        }
+        val position = restorePayload(handle, ref) ?: return null
         try {
             backupPort.discard(ref)
         } catch (e: PersistenceException) {
@@ -55,19 +44,18 @@ class InventoryRecoveryService(
         return RestoreOutput(position)
     }
 
-    private fun restorePayload(handle: PlayerHandle, ref: BackupRef): Boolean {
+    private fun restorePayload(handle: PlayerHandle, ref: BackupRef): WorldPosition? {
         handle.clearPotionEffects()
         displayPort.clearScoreboard(handle.id)
         return try {
             backupPort.restore(ref)
-            true
         } catch (e: PersistenceException) {
             logger.log(
                 Level.SEVERE,
                 "Could not restore inventory for ${handle.name} (${handle.id}); backup retained",
                 e,
             )
-            false
+            null
         }
     }
 
