@@ -7,9 +7,9 @@ import net.ninebolt.ketto.application.port.LobbyRepository
 import net.ninebolt.ketto.application.port.PersistenceException
 import net.ninebolt.ketto.application.port.PlayerHandle
 import net.ninebolt.ketto.application.port.PlayerPort
+import net.ninebolt.ketto.application.port.ReturnState
 import net.ninebolt.ketto.domain.MatchId
 import net.ninebolt.ketto.domain.Participant
-import net.ninebolt.ketto.domain.WorldPosition
 import java.util.logging.Level
 import java.util.logging.Logger
 import kotlin.uuid.Uuid
@@ -32,7 +32,7 @@ class InventoryRecoveryService(
         if (backupPort.findPending(handle.id) != ref) return null
         handle.clearPotionEffects()
         displayPort.clearScoreboard(handle.id)
-        val position = try {
+        val returnState = try {
             backupPort.restore(ref)
         } catch (e: PersistenceException) {
             logger.log(
@@ -52,7 +52,7 @@ class InventoryRecoveryService(
                 e,
             )
         }
-        return RestoreOutput(position)
+        return RestoreOutput(returnState)
     }
 
     private fun restorePayload(handle: PlayerHandle, ref: BackupRef): Boolean {
@@ -71,10 +71,13 @@ class InventoryRecoveryService(
         }
     }
 
-    fun teleportBack(handle: PlayerHandle, position: WorldPosition?) {
-        if (position != null) {
-            handle.teleport(position)
+    fun teleportBack(handle: PlayerHandle, returnState: ReturnState?) {
+        if (returnState != null && handle.teleport(returnState.position)) {
+            handle.restoreMovement(returnState.movement)
             return
+        }
+        if (returnState != null) {
+            logger.warning("Could not return ${handle.name} to their pre-match position; using the lobby")
         }
         teleportLobby(handle)
     }
@@ -90,7 +93,9 @@ class InventoryRecoveryService(
             logger.warning("Lobby is not set; skipping teleport for ${handle.name}")
             return
         }
-        handle.teleport(position)
+        if (!handle.teleport(position)) {
+            logger.warning("Could not teleport ${handle.name} to the lobby")
+        }
     }
 
     // Shutdown runs no future ticks, so restores are synchronous; dead players cannot be teleported
@@ -108,10 +113,10 @@ class InventoryRecoveryService(
                 restorePayload(handle, ref)
             } else {
                 val output = restoreNow(handle, ref)
-                if (output != null) teleportBack(handle, output.returnPosition)
+                if (output != null) teleportBack(handle, output.returnState)
             }
         }
     }
 }
 
-class RestoreOutput(val returnPosition: WorldPosition)
+class RestoreOutput(val returnState: ReturnState)

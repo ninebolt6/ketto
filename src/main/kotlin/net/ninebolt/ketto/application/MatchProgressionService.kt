@@ -306,7 +306,7 @@ class MatchProgressionService(
                     "match items removed, any retained backup restores on next login",
             )
         }
-        recovery.teleportBack(handle, output?.returnPosition)
+        recovery.teleportBack(handle, output?.returnState)
     }
 
     private fun restoreQuietly(handle: PlayerHandle, ref: BackupRef): RestoreOutput? = try {

@@ -55,6 +55,15 @@ class SqliteBackupStoreTest {
             potionEffects = listOf(
                 PersistedPotionEffect("minecraft:speed", 300, 1, ambient = true, particles = false, icon = true),
             ),
+            velocityX = 0.3,
+            velocityY = 0.4,
+            velocityZ = -0.5,
+            fallDistance = 2.5f,
+            remainingAir = 123,
+            fireTicks = 40,
+            freezeTicks = 60,
+            arrowsInBody = 2,
+            beeStingersInBody = 1,
             selectedSlot = 4,
         )
 

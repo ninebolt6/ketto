@@ -43,6 +43,15 @@ internal object BackupPayloadCodec {
             yaml["return-position.yaw"] = it.yaw.toDouble()
             yaml["return-position.pitch"] = it.pitch.toDouble()
         }
+        yaml["velocity-x"] = backup.velocityX
+        yaml["velocity-y"] = backup.velocityY
+        yaml["velocity-z"] = backup.velocityZ
+        yaml["fall-distance"] = backup.fallDistance.toDouble()
+        yaml["remaining-air"] = backup.remainingAir
+        yaml["fire-ticks"] = backup.fireTicks
+        yaml["freeze-ticks"] = backup.freezeTicks
+        yaml["arrows-in-body"] = backup.arrowsInBody
+        yaml["bee-stingers-in-body"] = backup.beeStingersInBody
         yaml["selected-slot"] = backup.selectedSlot
         return yaml.saveToString()
     }
@@ -69,6 +78,15 @@ internal object BackupPayloadCodec {
                 potionEffects = decodePotionEffects(yaml.getMapList("potion-effects")),
                 capturedAtMillis = decodeLong("capture time", yaml["captured-at"]),
                 returnPosition = decodePosition(yaml.getConfigurationSection("return-position")),
+                velocityX = decodeDouble("velocity x", yaml["velocity-x"]),
+                velocityY = decodeDouble("velocity y", yaml["velocity-y"]),
+                velocityZ = decodeDouble("velocity z", yaml["velocity-z"]),
+                fallDistance = decodeFloat("fall distance", yaml["fall-distance"]),
+                remainingAir = decodeInt("remaining air", yaml["remaining-air"]),
+                fireTicks = decodeInt("fire ticks", yaml["fire-ticks"]),
+                freezeTicks = decodeInt("freeze ticks", yaml["freeze-ticks"]),
+                arrowsInBody = decodeInt("arrows in body", yaml["arrows-in-body"]),
+                beeStingersInBody = decodeInt("bee stingers in body", yaml["bee-stingers-in-body"]),
                 selectedSlot = decodeSelectedSlot(yaml["selected-slot"]),
             )
         } catch (e: Exception) {

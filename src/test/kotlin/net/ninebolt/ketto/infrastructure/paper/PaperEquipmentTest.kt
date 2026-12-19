@@ -4,6 +4,7 @@ import net.ninebolt.ketto.application.port.BackupRef
 import net.ninebolt.ketto.application.port.PersistenceException
 import net.ninebolt.ketto.domain.MatchId
 import net.ninebolt.ketto.domain.Participant
+import net.ninebolt.ketto.domain.PlayerMovement
 import net.ninebolt.ketto.domain.fixtures.newParticipant
 import net.ninebolt.ketto.infrastructure.paper.fixtures.ArenaPlayerMock
 import net.ninebolt.ketto.infrastructure.paper.fixtures.TestEnv
@@ -15,6 +16,7 @@ import org.bukkit.attribute.Attribute
 import org.bukkit.inventory.EquipmentSlot
 import org.bukkit.potion.PotionEffect
 import org.bukkit.potion.PotionEffectType
+import org.bukkit.util.Vector
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -253,6 +255,33 @@ class PaperEquipmentTest {
     }
 
     @Test
+    fun `restore reapplies the exact physical player state`() {
+        val p = env.player("Alice")
+        p.velocity = Vector(0.3, 0.4, -0.5)
+        p.fallDistance = 2.5f
+        p.remainingAir = 123
+        p.fireTicks = 40
+        p.freezeTicks = 60
+        p.arrowsInBody = 2
+        p.beeStingersInBody = 1
+        val ref = env.equipment.backupBeforeMatch(MatchId.new(), listOf(Participant.new(p.uuid, "Alice"))).single()
+
+        p.remainingAir = 300
+        p.fireTicks = 0
+        p.freezeTicks = 0
+        p.arrowsInBody = 0
+        p.beeStingersInBody = 0
+        val returnState = env.equipment.restore(ref)
+
+        assertEquals(123, p.remainingAir)
+        assertEquals(40, p.fireTicks)
+        assertEquals(60, p.freezeTicks)
+        assertEquals(2, p.arrowsInBody)
+        assertEquals(1, p.beeStingersInBody)
+        assertEquals(PlayerMovement(0.3, 0.4, -0.5, 2.5f), returnState.movement)
+    }
+
+    @Test
     fun `restore returns the captured pre match position`() {
         val p = env.player("Alice")
         p.teleport(org.bukkit.Location(p.world, 1.5, 64.0, 2.5, 90.0f, 10.0f))
@@ -260,10 +289,10 @@ class PaperEquipmentTest {
 
         val position = env.equipment.restore(ref)
 
-        assertEquals("world", position.world)
-        assertEquals(1.5, position.x)
-        assertEquals(2.5, position.z)
-        assertEquals(90.0f, position.yaw)
+        assertEquals("world", position.position.world)
+        assertEquals(1.5, position.position.x)
+        assertEquals(2.5, position.position.z)
+        assertEquals(90.0f, position.position.yaw)
     }
 
     @Test
