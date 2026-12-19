@@ -272,6 +272,19 @@ class Bot internal constructor(
         appendLog("Dig: $x $y $z")
     }
 
+    fun dropItem(stack: Boolean = false) {
+        send(
+            ServerboundPlayerActionPacket(
+                if (stack) PlayerAction.DROP_ITEM_STACK else PlayerAction.DROP_ITEM,
+                Vector3i.from(0, 0, 0),
+                Direction.DOWN,
+                sequence.incrementAndGet(),
+            ),
+        )
+        send(ServerboundSwingPacket(Hand.MAIN_HAND))
+        appendLog("Drop item: stack=$stack")
+    }
+
     fun attack(other: Bot) {
         send(BotProtocol.attack(checkNotNull(other.entityId) { "${other.name} has not joined" }))
         send(ServerboundSwingPacket(Hand.MAIN_HAND))
