@@ -330,6 +330,15 @@ class ArenaGuardListenerOwnershipTest {
     }
 
     @Test
+    fun `marked tridents stay cancellable through pickup events`() {
+        val trident = env.spawn(EntityType.TRIDENT) as AbstractArrow
+
+        KitOwnership.mark(trident, "arena1")
+
+        assertEquals(AbstractArrow.PickupStatus.ALLOWED, trident.pickupStatus)
+    }
+
+    @Test
     fun `participant projectiles are marked and forbid arrow pickup`() {
         val (participant, _) = env.twoPlayerIngame()
         val arrow = env.spawn(EntityType.ARROW) as AbstractArrow

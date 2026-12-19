@@ -6,6 +6,7 @@ import org.bukkit.NamespacedKey
 import org.bukkit.block.Container
 import org.bukkit.entity.AbstractArrow
 import org.bukkit.entity.Projectile
+import org.bukkit.entity.Trident
 import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.meta.BlockStateMeta
 import org.bukkit.inventory.meta.BundleMeta
@@ -57,7 +58,12 @@ internal object KitOwnership {
         projectile.persistentDataContainer.set(arenaKey, PersistentDataType.STRING, arena)
         projectile.isPersistent = false
         if (projectile is AbstractArrow) {
-            projectile.pickupStatus = AbstractArrow.PickupStatus.DISALLOWED
+            // Trident pickup events fire only while pickup is allowed, and loyalty returns must remain cancellable
+            projectile.pickupStatus = if (projectile is Trident) {
+                AbstractArrow.PickupStatus.ALLOWED
+            } else {
+                AbstractArrow.PickupStatus.DISALLOWED
+            }
         }
     }
 

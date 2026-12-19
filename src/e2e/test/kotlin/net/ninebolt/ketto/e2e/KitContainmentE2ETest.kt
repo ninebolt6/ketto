@@ -28,7 +28,7 @@ class KitContainmentE2ETest {
             kitItem = "minecraft:bow",
             extraKitItems = listOf(
                 "minecraft:arrow" to 1,
-                "minecraft:trident" to 1,
+                "minecraft:trident[minecraft:enchantments={\"minecraft:loyalty\":3}]" to 1,
                 "minecraft:diamond_sword" to 1,
             ),
         )
@@ -67,8 +67,13 @@ class KitContainmentE2ETest {
 
         val tridentData = server.command("data get entity @e[type=minecraft:trident,limit=1] BukkitValues")
         assertTrue(tridentData.contains("ketto:kit_arena"), tridentData)
+        val tridentItem = server.command("data get entity @e[type=minecraft:trident,limit=1] item")
+        assertTrue(tridentItem.contains("loyalty"), tridentItem)
         val tridentPickup = server.command("data get entity @e[type=minecraft:trident,limit=1] pickup")
-        assertTrue(tridentPickup.contains("0b"), tridentPickup)
+        assertTrue(tridentPickup.contains("1b"), tridentPickup)
+
+        server.waitTicks(100)
+        server.awaitNoItem(duel.alice, "minecraft:trident")
 
         duel.alice.selectHotbar(3)
         server.awaitItem(duel.alice, "weapon.mainhand", "minecraft:diamond_sword")
