@@ -96,7 +96,7 @@ class InventoryRecoveryServiceTest {
     @Test
     fun `quit right after match end still restores via quitting scope`() {
         val app = TestApp(requiredWins = 1)
-        val (_, p2) = app.startMatch()
+        val (p1, p2) = app.startMatch()
         p2.dead = true
         app.participation.defeat(p2.id, DefeatCause.DEATH)
         assertEquals(ArenaState.Kind.WAITING, app.state())
@@ -107,6 +107,9 @@ class InventoryRecoveryServiceTest {
         app.players.quittingScope(p2) {
             app.participation.quit(p2.id)
         }
+        assertEquals(listOf(p2.id), app.equipment.restored.map { it.playerId })
+        assertNotNull(app.recovery.findPending(p1.id))
+        app.scheduler.runOneShots()
         assertEquals(2, app.equipment.restored.size)
         assertTrue(app.equipment.storedBackups.isEmpty())
     }
@@ -184,6 +187,26 @@ class InventoryRecoveryServiceTest {
         assertEquals(1, app.equipment.restored.size)
         assertTrue(app.equipment.storedBackups.containsKey(ref.backupId))
         assertTrue(app.logger.reports.any { it.message.contains("Could not discard") })
+    }
+
+    @Test
+    fun `backup record is retained until exact restore completes`() {
+        val app = TestApp()
+        val p = app.players.add("Alice")
+        val ref = backupRef(p.id, "Alice")
+        app.equipment.seedBackup(ref)
+        app.equipment.deferExactRestore = true
+
+        app.participation.restorePending(p.id)
+
+        assertEquals(1, app.equipment.restored.size)
+        assertNotNull(app.recovery.findPending(p.id))
+        assertTrue(app.equipment.storedBackups.containsKey(ref.backupId))
+
+        app.equipment.exactRestoreCallbacks.single()()
+
+        assertNull(app.recovery.findPending(p.id))
+        assertTrue(app.equipment.storedBackups.isEmpty())
     }
 
     @Test
@@ -268,6 +291,7 @@ class InventoryRecoveryServiceTest {
         assertTrue(app.equipment.restored.any { it.playerId == p1.id })
         assertTrue(app.equipment.restored.any { it.playerId == p2.id })
         assertEquals(1, app.equipment.storedBackups.size)
+        assertNull(app.recovery.findPending(p1.id))
         assertNotNull(app.recovery.findPending(p2.id))
     }
 

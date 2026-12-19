@@ -30,18 +30,32 @@ class InventoryRecoveryService(
 
     fun restoreNow(handle: PlayerHandle, ref: BackupRef): RestoreOutput? {
         if (backupPort.findPending(handle.id) != ref) return null
+        val returnState = restorePayload(handle, ref) ?: return null
+        return RestoreOutput(returnState)
+    }
+
+    private fun restorePayload(
+        handle: PlayerHandle,
+        ref: BackupRef,
+        discardOnExactRestore: Boolean = true,
+    ): ReturnState? {
         handle.clearPotionEffects()
         displayPort.clearScoreboard(handle.id)
-        val returnState = try {
-            backupPort.restore(ref)
+        return try {
+            backupPort.restore(ref) {
+                if (discardOnExactRestore) discardRestored(handle, ref)
+            }
         } catch (e: PersistenceException) {
             logger.log(
                 Level.SEVERE,
                 "Could not restore inventory for ${handle.name} (${handle.id}); backup retained",
                 e,
             )
-            return null
+            null
         }
+    }
+
+    private fun discardRestored(handle: PlayerHandle, ref: BackupRef) {
         try {
             backupPort.discard(ref)
         } catch (e: PersistenceException) {
@@ -51,23 +65,6 @@ class InventoryRecoveryService(
                 "Could not discard restored backup for ${handle.name} (${handle.id}); record retained",
                 e,
             )
-        }
-        return RestoreOutput(returnState)
-    }
-
-    private fun restorePayload(handle: PlayerHandle, ref: BackupRef): Boolean {
-        handle.clearPotionEffects()
-        displayPort.clearScoreboard(handle.id)
-        return try {
-            backupPort.restore(ref)
-            true
-        } catch (e: PersistenceException) {
-            logger.log(
-                Level.SEVERE,
-                "Could not restore inventory for ${handle.name} (${handle.id}); backup retained",
-                e,
-            )
-            false
         }
     }
 
@@ -98,8 +95,6 @@ class InventoryRecoveryService(
         }
     }
 
-    // Shutdown runs no future ticks, so restores are synchronous; dead players cannot be teleported
-    // and keep their record for next login
     fun restoreAllOnline() {
         val refs = try {
             backupPort.pendingRefs()
@@ -109,12 +104,9 @@ class InventoryRecoveryService(
         }
         refs.forEach { ref ->
             val handle = playerPort.findHandle(ref.playerId) ?: return@forEach
-            if (handle.dead) {
-                restorePayload(handle, ref)
-            } else {
-                val output = restoreNow(handle, ref)
-                if (output != null) teleportBack(handle, output.returnState)
-            }
+            // A dead player cannot receive the return teleport, so their backup remains pending for relogin
+            val returnState = restorePayload(handle, ref, discardOnExactRestore = !handle.dead)
+            if (!handle.dead && returnState != null) teleportBack(handle, returnState)
         }
     }
 }
