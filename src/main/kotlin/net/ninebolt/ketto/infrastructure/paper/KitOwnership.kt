@@ -55,6 +55,7 @@ internal object KitOwnership {
 
     fun mark(projectile: Projectile, arena: String) {
         projectile.persistentDataContainer.set(arenaKey, PersistentDataType.STRING, arena)
+        projectile.isPersistent = false
         if (projectile is AbstractArrow) {
             projectile.pickupStatus = AbstractArrow.PickupStatus.DISALLOWED
         }
