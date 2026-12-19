@@ -39,6 +39,7 @@ import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.level.Serve
 import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.level.ServerboundChunkBatchReceivedPacket
 import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.player.ServerboundMovePlayerPosRotPacket
 import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.player.ServerboundPlayerActionPacket
+import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.player.ServerboundSetCarriedItemPacket
 import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.player.ServerboundSwingPacket
 import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.player.ServerboundUseItemOnPacket
 import java.nio.file.Files
@@ -270,6 +271,11 @@ class Bot internal constructor(
         )
         send(ServerboundSwingPacket(Hand.MAIN_HAND))
         appendLog("Dig: $x $y $z")
+    }
+
+    fun selectHotbar(slot: Int) {
+        send(ServerboundSetCarriedItemPacket(slot))
+        appendLog("Select hotbar: $slot")
     }
 
     fun attack(other: Bot) {

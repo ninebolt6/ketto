@@ -5,6 +5,7 @@ import net.ninebolt.ketto.application.port.InventoryBackupPort
 import net.ninebolt.ketto.application.port.KitPort
 import net.ninebolt.ketto.application.port.PersistenceException
 import net.ninebolt.ketto.application.port.ReturnState
+import net.ninebolt.ketto.application.port.SchedulerPort
 import net.ninebolt.ketto.domain.Arena
 import net.ninebolt.ketto.domain.MatchId
 import net.ninebolt.ketto.domain.Participant
@@ -30,24 +31,28 @@ class PaperEquipment(
     private val backupStore: SqliteBackupStore,
     private val kitStore: SqliteKitStore,
     private val lookup: PaperPlayerLookup,
-    private val timeMillis: () -> Long = { System.currentTimeMillis() },
+    gameTimeTicks: () -> Long,
     private val runNextTick: (() -> Unit) -> Unit,
+    schedulerPort: SchedulerPort,
 ) : KitPort,
     InventoryBackupPort {
 
     private val kits = mutableMapOf<Arena.Id, PaperInventorySnapshot>()
+    private val backupClock = BackupGameClock(backupStore, gameTimeTicks, schedulerPort)
 
     override fun forgetKit(arena: Arena.Id) {
         kits.remove(arena)
     }
 
     override fun backupBeforeMatch(match: MatchId, participants: List<Participant>): List<BackupRef> {
-        val captured = participants.map { captureBackup(match, it, timeMillis()) }
-        backupStore.saveBackups(captured)
+        val clockTick = backupClock.snapshot()
+        val captured = participants.map { captureBackup(match, it, clockTick.restoreTick) }
+        backupStore.saveBackups(captured, clockTick)
+        backupClock.trackPendingBackups()
         return captured.map { it.ref }
     }
 
-    private fun captureBackup(match: MatchId, participant: Participant, capturedAtMillis: Long): PersistedBackup {
+    private fun captureBackup(match: MatchId, participant: Participant, capturedAtTick: Long): PersistedBackup {
         val player = lookup.find(participant.id)
             ?: throw PersistenceException(
                 "Player ${participant.name} (${participant.id}) is not available for inventory backup",
@@ -75,7 +80,7 @@ class PaperEquipment(
             xpProgress = player.exp,
             totalExperience = player.totalExperience,
             potionEffects = capturePotionEffects(player),
-            capturedAtMillis = capturedAtMillis,
+            capturedAtTick = capturedAtTick,
             returnPosition = capturePosition(player),
             velocityX = velocity.x,
             velocityY = velocity.y,
@@ -142,7 +147,7 @@ class PaperEquipment(
         player.activePotionEffects.forEach { player.removePotionEffect(it.type) }
         val restoredEffectTypes = mutableSetOf<String>()
         persisted.potionEffects.forEach { effect ->
-            val remainingTicks = remainingTicks(effect, persisted.capturedAtMillis)
+            val remainingTicks = remainingTicks(effect, persisted.capturedAtTick)
             if (remainingTicks != 0) {
                 val key = NamespacedKey.fromString(effect.type)
                     ?: throw PersistenceException(
@@ -169,6 +174,20 @@ class PaperEquipment(
         } else {
             0.0
         }
+    }
+
+    private fun restoreVitals(player: Player, persisted: PersistedBackup) {
+        player.foodLevel = persisted.foodLevel
+        player.saturation = persisted.saturation
+        player.exhaustion = persisted.exhaustion
+        player.totalExperience = persisted.totalExperience
+        player.level = persisted.xpLevel
+        player.exp = persisted.xpProgress
+        player.remainingAir = persisted.remainingAir
+        player.fireTicks = persisted.fireTicks
+        player.freezeTicks = persisted.freezeTicks
+        player.arrowsInBody = persisted.arrowsInBody
+        player.beeStingersInBody = persisted.beeStingersInBody
     }
 
     private fun restoreCappedState(
@@ -202,20 +221,6 @@ class PaperEquipment(
         }
     }
 
-    private fun restoreVitals(player: Player, persisted: PersistedBackup) {
-        player.foodLevel = persisted.foodLevel
-        player.saturation = persisted.saturation
-        player.exhaustion = persisted.exhaustion
-        player.totalExperience = persisted.totalExperience
-        player.level = persisted.xpLevel
-        player.exp = persisted.xpProgress
-        player.remainingAir = persisted.remainingAir
-        player.fireTicks = persisted.fireTicks
-        player.freezeTicks = persisted.freezeTicks
-        player.arrowsInBody = persisted.arrowsInBody
-        player.beeStingersInBody = persisted.beeStingersInBody
-    }
-
     private fun returnState(persisted: PersistedBackup): ReturnState = ReturnState(
         position = WorldPosition.new(
             persisted.returnPosition.world,
@@ -233,9 +238,11 @@ class PaperEquipment(
         ),
     )
 
-    private fun remainingTicks(effect: PersistedPotionEffect, capturedAtMillis: Long): Int {
+    private fun remainingTicks(effect: PersistedPotionEffect, capturedAtTick: Long): Int {
         if (effect.durationTicks < 0) return effect.durationTicks
-        val elapsedTicks = ((timeMillis() - capturedAtMillis) / 50).toInt()
+        val elapsedTicks = maxOf(0L, backupClock.snapshot().restoreTick - capturedAtTick)
+            .coerceAtMost(Int.MAX_VALUE.toLong())
+            .toInt()
         val remaining = effect.durationTicks - elapsedTicks
         return if (remaining > 0) remaining else 0
     }

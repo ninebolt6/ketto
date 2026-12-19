@@ -32,6 +32,7 @@ class KettoPluginTest {
     @BeforeEach
     fun setup() {
         server = MockBukkit.mock()
+        server.addSimpleWorld("world")
     }
 
     @AfterEach

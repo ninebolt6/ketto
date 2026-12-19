@@ -123,7 +123,7 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
     val lookup = PaperPlayerLookup(server)
     val playerPort = PaperPlayers(lookup, server, plugin, logger)
     val schedulerPort = PaperScheduler(plugin)
-    var timeMillis = System.currentTimeMillis()
+    var gameTimeTicks = 0L
 
     private class Deps(
         val store: SqliteStore,
@@ -193,8 +193,9 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
             backupStore,
             kitStore,
             lookup,
-            timeMillis = { timeMillis },
+            gameTimeTicks = { gameTimeTicks },
             runNextTick = { task -> server.scheduler.runTask(plugin, Runnable { task() }) },
+            schedulerPort = schedulerPort,
         )
         val presentation = PaperPresentation(server, messenger)
         val display = PaperDisplay(server, messenger, logger)
