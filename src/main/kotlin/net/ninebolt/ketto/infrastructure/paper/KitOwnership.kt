@@ -4,6 +4,8 @@ import net.ninebolt.ketto.application.port.PersistenceException
 import net.ninebolt.ketto.domain.Arena
 import org.bukkit.NamespacedKey
 import org.bukkit.block.Container
+import org.bukkit.entity.AbstractArrow
+import org.bukkit.entity.Projectile
 import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.meta.BlockStateMeta
 import org.bukkit.inventory.meta.BundleMeta
@@ -44,5 +46,23 @@ internal object KitOwnership {
     fun arenaOf(item: ItemStack?): String? {
         if (item == null || item.isEmpty) return null
         return item.itemMeta?.persistentDataContainer?.get(arenaKey, PersistentDataType.STRING)
+    }
+
+    fun arenaOf(projectile: Projectile): String? {
+        val data = projectile.persistentDataContainer
+        return data.get(arenaKey, PersistentDataType.STRING)
+    }
+
+    fun mark(projectile: Projectile, arena: String) {
+        projectile.persistentDataContainer.set(arenaKey, PersistentDataType.STRING, arena)
+        if (projectile is AbstractArrow) {
+            projectile.pickupStatus = AbstractArrow.PickupStatus.DISALLOWED
+        }
+    }
+
+    fun inherit(projectile: Projectile, vararg sources: ItemStack?): Boolean {
+        val arena = sources.firstNotNullOfOrNull(::arenaOf) ?: return false
+        mark(projectile, arena)
+        return true
     }
 }

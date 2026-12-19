@@ -39,8 +39,10 @@ import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.level.Serve
 import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.level.ServerboundChunkBatchReceivedPacket
 import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.player.ServerboundMovePlayerPosRotPacket
 import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.player.ServerboundPlayerActionPacket
+import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.player.ServerboundSetCarriedItemPacket
 import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.player.ServerboundSwingPacket
 import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.player.ServerboundUseItemOnPacket
+import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.player.ServerboundUseItemPacket
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardOpenOption
@@ -54,6 +56,8 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.io.path.createDirectories
 import kotlin.io.path.readLines
 import kotlin.math.atan2
+import kotlin.math.ceil
+import kotlin.math.max
 import kotlin.math.sqrt
 
 class Bot internal constructor(
@@ -270,6 +274,58 @@ class Bot internal constructor(
         )
         send(ServerboundSwingPacket(Hand.MAIN_HAND))
         appendLog("Dig: $x $y $z")
+    }
+
+    fun selectHotbar(slot: Int) {
+        require(slot in 0..8) { "Hotbar slot out of range: $slot" }
+        send(ServerboundSetCarriedItemPacket(slot))
+        appendLog("Select hotbar: $slot")
+    }
+
+    fun look(yaw: Float, pitch: Float) {
+        val current = checkNotNull(position) { "$name has not joined" }
+        val next = current.copy(yaw = yaw, pitch = pitch)
+        position = next
+        move(next)
+        appendLog("Look: yaw=$yaw pitch=$pitch")
+    }
+
+    fun walkTo(x: Double, z: Double, y: Double? = null) {
+        val start = checkNotNull(position) { "$name has not joined" }
+        val targetY = y ?: start.y
+        val distance = sqrt((x - start.x) * (x - start.x) + (z - start.z) * (z - start.z))
+        val steps = max(1, ceil(distance / 0.15).toInt())
+        repeat(steps) { step ->
+            val fraction = (step + 1).toDouble() / steps
+            val next = start.copy(
+                x = start.x + (x - start.x) * fraction,
+                y = start.y + (targetY - start.y) * fraction,
+                z = start.z + (z - start.z) * fraction,
+            )
+            position = next
+            move(next)
+            Thread.sleep(50)
+        }
+        appendLog("Walk to: x=$x y=$targetY z=$z")
+    }
+
+    fun useItem() {
+        val current = checkNotNull(position) { "$name has not joined" }
+        send(ServerboundUseItemPacket(Hand.MAIN_HAND, sequence.incrementAndGet(), current.yaw, current.pitch))
+        send(ServerboundSwingPacket(Hand.MAIN_HAND))
+        appendLog("Use item")
+    }
+
+    fun releaseUseItem() {
+        send(
+            ServerboundPlayerActionPacket(
+                PlayerAction.RELEASE_USE_ITEM,
+                Vector3i.from(0, 0, 0),
+                Direction.DOWN,
+                sequence.incrementAndGet(),
+            ),
+        )
+        appendLog("Release item")
     }
 
     fun dropItem(stack: Boolean = false) {
