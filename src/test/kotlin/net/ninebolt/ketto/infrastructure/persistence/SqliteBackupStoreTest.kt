@@ -45,12 +45,16 @@ class SqliteBackupStoreTest {
             flySpeed = 0.2f,
             walkSpeed = 0.15f,
             health = 13.5,
+            absorptionAmount = 6.0,
             foodLevel = 13,
             saturation = 2.5f,
             exhaustion = 1.25f,
             xpLevel = 7,
             xpProgress = 0.4f,
             totalExperience = 123,
+            potionEffects = listOf(
+                PersistedPotionEffect("minecraft:speed", 300, 1, ambient = true, particles = false, icon = true),
+            ),
             selectedSlot = 4,
         )
 

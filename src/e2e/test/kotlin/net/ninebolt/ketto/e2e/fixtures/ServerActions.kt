@@ -132,6 +132,12 @@ fun PaperServer.awaitXpLevel(bot: Bot, expected: Int) {
     }
 }
 
+fun PaperServer.awaitNoPotionEffect(bot: Bot, effect: String) {
+    await("${bot.name} has no $effect effect") {
+        !command("data get entity ${bot.name} active_effects").contains("minecraft:$effect")
+    }
+}
+
 fun PaperServer.awaitGameMode(bot: Bot, gameMode: String) {
     await("${bot.name} is $gameMode") {
         command("execute if entity @a[name=${bot.name},gamemode=$gameMode]").contains("Test passed")
