@@ -79,6 +79,36 @@ class MatchProgressionServiceTest {
     }
 
     @Test
+    fun `round end discards arena kit residue`() {
+        val app = TestApp()
+        val (_, p2) = app.startMatch()
+
+        assertTrue(app.participation.defeat(p2.id, DefeatCause.DEATH))
+
+        assertEquals(listOf(arenaId("arena1")), app.equipment.discardedResidues)
+    }
+
+    @Test
+    fun `match finish discards arena kit residue`() {
+        val app = TestApp(requiredWins = 1)
+        val (_, p2) = app.startMatch()
+
+        assertTrue(app.participation.defeat(p2.id, DefeatCause.DEATH))
+
+        assertEquals(listOf(arenaId("arena1")), app.equipment.discardedResidues)
+    }
+
+    @Test
+    fun `abort discards arena kit residue`() {
+        val app = TestApp()
+        app.startMatch()
+
+        app.progression.abort(arenaId("arena1"))
+
+        assertEquals(listOf(arenaId("arena1")), app.equipment.discardedResidues)
+    }
+
+    @Test
     fun `aborting an active match returns a dead participant to the backed up position after respawn`() {
         val app = TestApp()
         val (_, p2) = app.startMatch()

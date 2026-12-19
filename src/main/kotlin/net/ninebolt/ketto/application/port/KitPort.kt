@@ -12,4 +12,6 @@ interface KitPort {
     fun forgetKit(arena: Arena.Id)
 
     fun stripKit(playerId: Uuid)
+
+    fun discardArenaKitResidue(arena: Arena.Id)
 }

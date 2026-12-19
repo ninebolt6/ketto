@@ -15,8 +15,11 @@ import net.ninebolt.ketto.infrastructure.persistence.SqliteBackupStore
 import net.ninebolt.ketto.infrastructure.persistence.SqliteKitStore
 import org.bukkit.NamespacedKey
 import org.bukkit.Registry
+import org.bukkit.Server
 import org.bukkit.attribute.Attribute
+import org.bukkit.entity.Item
 import org.bukkit.entity.Player
+import org.bukkit.entity.Projectile
 import org.bukkit.event.inventory.InventoryType
 import org.bukkit.inventory.CraftingInventory
 import org.bukkit.inventory.ItemStack
@@ -28,6 +31,7 @@ class PaperEquipment(
     private val backupStore: SqliteBackupStore,
     private val kitStore: SqliteKitStore,
     private val lookup: PaperPlayerLookup,
+    private val server: Server,
     private val timeMillis: () -> Long = { System.currentTimeMillis() },
 ) : KitPort,
     InventoryBackupPort {
@@ -185,6 +189,19 @@ class PaperEquipment(
             ?: throw PersistenceException("Player $playerId is not available for kit apply")
         discardTransientItems(player)
         KitOwnership.tag(kit(arena), arena).apply(player.inventory)
+    }
+
+    override fun discardArenaKitResidue(arena: Arena.Id) {
+        server.worlds.forEach { world ->
+            world.entities.forEach { entity ->
+                val matches = when (entity) {
+                    is Item -> KitOwnership.matches(entity.itemStack, arena)
+                    is Projectile -> KitOwnership.matches(entity, arena)
+                    else -> false
+                }
+                if (matches) entity.remove()
+            }
+        }
     }
 
     override fun saveKit(arena: Arena.Id, playerId: Uuid) {
