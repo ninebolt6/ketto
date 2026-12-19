@@ -36,6 +36,30 @@ class SqliteBackupStoreTest {
     }
 
     @Test
+    fun `backup payload round trips the scalar player state`() = withStore(folder) { store ->
+        val backups = SqliteBackupStore(store)
+        val p = newParticipant("Alice")
+        val ref = BackupRef.new(MatchId.new(), p.id, p.name)
+        val expected = persistedBackup(ref, PaperInventorySnapshot()).copy(
+            flying = true,
+            flySpeed = 0.2f,
+            walkSpeed = 0.15f,
+            health = 13.5,
+            foodLevel = 13,
+            saturation = 2.5f,
+            exhaustion = 1.25f,
+            xpLevel = 7,
+            xpProgress = 0.4f,
+            totalExperience = 123,
+            selectedSlot = 4,
+        )
+
+        backups.saveBackups(listOf(expected))
+
+        assertEquals(expected, backups.backupFor(ref))
+    }
+
+    @Test
     fun `same name backups coexist because backup_id is the identity`() = withStore(folder) { store ->
         val backups = SqliteBackupStore(store)
         val first = newParticipant("Alice")

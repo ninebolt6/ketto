@@ -48,11 +48,14 @@ class DuelScenario(val server: PaperServer, extraConfig: String = "") {
         server.give(bob, "minecraft:apple", 5)
     }
 
-    fun joinAndStart() {
+    fun joinAlice() {
         val aliceJoin = alice.markMessages()
         alice.useBlock(sign.x, sign.y, sign.z, Direction.SOUTH)
         alice.awaitMessage(after = aliceJoin) { it.contains("Joined arena: e2e") }
         alice.awaitMessage { it.contains("Waiting for one more player") }
+    }
+
+    fun startWithBob() {
         val bobJoin = bob.markMessages()
         bob.useBlock(sign.x, sign.y, sign.z, Direction.SOUTH)
         bob.awaitMessage(after = bobJoin) { it.contains("Joined arena: e2e") }
@@ -66,6 +69,11 @@ class DuelScenario(val server: PaperServer, extraConfig: String = "") {
         server.awaitNoItem(bob, "minecraft:apple")
         server.awaitPosition(alice, firstSpawn)
         server.awaitPosition(bob, secondSpawn)
+    }
+
+    fun joinAndStart() {
+        joinAlice()
+        startWithBob()
     }
 
     fun aliceDefeatsBob() {

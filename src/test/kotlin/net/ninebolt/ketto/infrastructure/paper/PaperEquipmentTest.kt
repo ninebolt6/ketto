@@ -174,6 +174,52 @@ class PaperEquipmentTest {
     }
 
     @Test
+    fun `restore reapplies the exact scalar player state`() {
+        val p = env.player("Alice")
+        p.gameMode = GameMode.SURVIVAL
+        p.allowFlight = true
+        p.isFlying = true
+        p.flySpeed = 0.2f
+        p.walkSpeed = 0.15f
+        p.health = 13.5
+        p.foodLevel = 13
+        p.saturation = 2.5f
+        p.exhaustion = 1.25f
+        p.totalExperience = 123
+        p.level = 7
+        p.exp = 0.4f
+        p.inventory.heldItemSlot = 4
+        val ref = env.equipment.backupBeforeMatch(MatchId.new(), listOf(Participant.new(p.uuid, "Alice"))).single()
+
+        p.isFlying = false
+        p.allowFlight = false
+        p.flySpeed = 0.1f
+        p.walkSpeed = 0.2f
+        p.health = 20.0
+        p.foodLevel = 20
+        p.saturation = 5.0f
+        p.exhaustion = 0.0f
+        p.totalExperience = 0
+        p.level = 0
+        p.exp = 0.0f
+        p.inventory.heldItemSlot = 0
+        env.equipment.restore(ref)
+
+        assertTrue(p.allowFlight)
+        assertTrue(p.isFlying)
+        assertEquals(0.2f, p.flySpeed)
+        assertEquals(0.15f, p.walkSpeed)
+        assertEquals(13.5, p.health)
+        assertEquals(13, p.foodLevel)
+        assertEquals(2.5f, p.saturation)
+        assertEquals(1.25f, p.exhaustion)
+        assertEquals(123, p.totalExperience)
+        assertEquals(7, p.level)
+        assertEquals(0.4f, p.exp)
+        assertEquals(4, p.inventory.heldItemSlot)
+    }
+
+    @Test
     fun `restore returns the captured pre match position`() {
         val p = env.player("Alice")
         p.teleport(org.bukkit.Location(p.world, 1.5, 64.0, 2.5, 90.0f, 10.0f))

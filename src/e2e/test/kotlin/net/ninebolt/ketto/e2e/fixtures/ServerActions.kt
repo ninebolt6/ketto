@@ -80,6 +80,43 @@ fun PaperServer.awaitHealthBelow(bot: Bot, bound: Double) {
     }
 }
 
+fun PaperServer.entityDataDouble(bot: Bot, path: String): Double {
+    val response = command("data get entity ${bot.name} $path")
+    val serialized = response.substringAfterLast(':').trim()
+    val numeric = serialized.dropLastWhile { it in "bBsSlLfFdD" }
+    return checkNotNull(numeric.toDoubleOrNull()) { response }
+}
+
+fun PaperServer.entityDataInt(bot: Bot, path: String): Int = entityDataDouble(bot, path).toInt()
+
+fun PaperServer.playerFoodLevel(bot: Bot): Int = entityDataInt(bot, "foodLevel")
+
+fun PaperServer.playerSaturation(bot: Bot): Double = entityDataDouble(bot, "foodSaturationLevel")
+
+fun PaperServer.playerExhaustion(bot: Bot): Double = entityDataDouble(bot, "foodExhaustionLevel")
+
+fun PaperServer.playerXpLevel(bot: Bot): Int = entityDataInt(bot, "XpLevel")
+
+fun PaperServer.playerXpProgress(bot: Bot): Double = entityDataDouble(bot, "XpP")
+
+fun PaperServer.playerTotalExperience(bot: Bot): Int = entityDataInt(bot, "XpTotal")
+
+fun PaperServer.awaitFoodState(bot: Bot, foodLevel: Int, saturation: Double, exhaustion: Double) {
+    await("${bot.name} food state is $foodLevel/$saturation/$exhaustion") {
+        playerFoodLevel(bot) == foodLevel &&
+            abs(playerSaturation(bot) - saturation) < 0.05 &&
+            abs(playerExhaustion(bot) - exhaustion) < 0.05
+    }
+}
+
+fun PaperServer.awaitXpState(bot: Bot, level: Int, progress: Double, total: Int) {
+    await("${bot.name} XP state is $level/$progress/$total") {
+        playerXpLevel(bot) == level &&
+            abs(playerXpProgress(bot) - progress) < 0.01 &&
+            playerTotalExperience(bot) == total
+    }
+}
+
 fun PaperServer.awaitAbsorption(bot: Bot, expected: Double) {
     await("${bot.name} absorption is $expected") {
         val response = command("data get entity ${bot.name} AbsorptionAmount")
