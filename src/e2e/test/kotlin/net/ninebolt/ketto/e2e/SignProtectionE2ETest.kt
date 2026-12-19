@@ -9,12 +9,14 @@ import net.ninebolt.ketto.e2e.fixtures.awaitBlock
 import net.ninebolt.ketto.e2e.fixtures.standAt
 import net.ninebolt.ketto.e2e.fixtures.waitTicks
 import org.geysermc.mcprotocollib.protocol.data.game.entity.`object`.Direction
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 
 @ExtendWith(PaperServerExtension::class)
 class SignProtectionE2ETest {
     @Test
+    @Tag("e2e-shard-3")
     fun `registered join sign survives indirect destruction`(server: PaperServer) {
         val duel = DuelScenario(server)
         val breaker = server.bot("Breaker")

@@ -2,6 +2,7 @@ package net.ninebolt.ketto.e2e
 
 import net.ninebolt.ketto.e2e.fixtures.PaperServer
 import net.ninebolt.ketto.e2e.fixtures.PaperServerExtension
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import kotlin.io.path.fileSize
@@ -11,6 +12,7 @@ import kotlin.test.assertTrue
 @ExtendWith(PaperServerExtension::class)
 class PluginLoadE2ETest {
     @Test
+    @Tag("e2e-shard-1")
     fun `plugin enables and accepts console commands`(server: PaperServer) {
         server.configurePlugin(
             """

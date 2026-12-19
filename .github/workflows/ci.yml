@@ -37,7 +37,7 @@ jobs:
           cache-provider: basic
 
       - name: Build
-        run: ./gradlew clean build --warning-mode all ${{ matrix.gradle-args }}
+        run: ./gradlew build --warning-mode all ${{ matrix.gradle-args }}
 
       - name: Upload test reports
         if: failure()
@@ -47,16 +47,18 @@ jobs:
           path: build/reports/tests/test
           retention-days: 7
 
-  e2e:
+  e2e-shard:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
+        java: [21, 25]
+        shard: [1, 2, 3, 4]
         include:
           - { java: 21, gradle-args: "" }
           - { java: 25, gradle-args: "-PpaperNext" }
-    name: e2e (java ${{ matrix.java }})
+    name: e2e (java ${{ matrix.java }}, shard ${{ matrix.shard }})
     steps:
       - uses: actions/checkout@v7
 
@@ -69,24 +71,107 @@ jobs:
         with:
           cache-provider: basic
 
-      - name: Cache Paper downloads
-        uses: actions/cache@v6
+      - name: Restore Paper downloads
+        id: paper-cache
+        uses: actions/cache/restore@v6
         with:
           path: ~/.gradle/caches/run-task-jars/paper
           key: ${{ runner.os }}-run-paper-java${{ matrix.java }}-${{ hashFiles('gradle/libs.versions.toml') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             ${{ runner.os }}-run-paper-java${{ matrix.java }}-${{ hashFiles('gradle/libs.versions.toml') }}-
 
+      - name: Discover full E2E suite
+        if: matrix.shard == 4
+        run: ./gradlew e2eTest --test-dry-run -x e2ePrepare ${{ matrix.gradle-args }}
+
+      - name: Upload full E2E discovery report
+        if: matrix.shard == 4
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-coverage-java${{ matrix.java }}-full
+          path: build/test-results/e2eTest/TEST-*.xml
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
       - name: E2E tests
-        run: ./gradlew e2eTest ${{ matrix.gradle-args }}
+        run: ./gradlew e2eTest -Pe2eShard=${{ matrix.shard }} ${{ matrix.gradle-args }}
+
+      - name: Upload shard E2E results
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-coverage-java${{ matrix.java }}-shard${{ matrix.shard }}
+          path: build/test-results/e2eTest/TEST-*.xml
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
+      - name: Save Paper downloads
+        if: matrix.shard == 1 && steps.paper-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.gradle/caches/run-task-jars/paper
+          key: ${{ steps.paper-cache.outputs.cache-primary-key }}
 
       - name: Upload E2E diagnostics
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: e2e-reports-java${{ matrix.java }}
+          name: e2e-reports-java${{ matrix.java }}-shard${{ matrix.shard }}
           path: |
             build/e2e/
             build/reports/tests/e2eTest/
             build/test-results/e2eTest/
+          overwrite: true
           retention-days: 7
+
+  e2e:
+    if: ${{ !cancelled() }}
+    needs: e2e-shard
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        java: [21, 25]
+    name: e2e (java ${{ matrix.java }})
+    steps:
+      - name: Download E2E coverage reports
+        uses: actions/download-artifact@v8
+        with:
+          pattern: e2e-coverage-java${{ matrix.java }}-*
+          path: coverage
+
+      - name: Verify every discovered E2E test passed exactly once
+        env:
+          JAVA_VERSION: ${{ matrix.java }}
+          SHARD_RESULT: ${{ needs.e2e-shard.result }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from collections import Counter
+          from pathlib import Path
+          from xml.etree import ElementTree
+
+          def cases(report, discovery=False):
+              directory = Path("coverage") / f"e2e-coverage-java{os.environ['JAVA_VERSION']}-{report}"
+              names = Counter()
+              for file in directory.glob("TEST-*.xml"):
+                  for case in ElementTree.parse(file).getroot().iter("testcase"):
+                      name = (case.attrib["classname"], case.attrib["name"])
+                      if not discovery and any(case.find(tag) is not None for tag in ("failure", "error", "skipped")):
+                          raise SystemExit(f"{report}: {name} did not pass")
+                      names[name] += 1
+              if not names:
+                  raise SystemExit(f"{report}: no E2E test cases")
+              return names
+
+          if os.environ["SHARD_RESULT"] != "success":
+              raise SystemExit("An E2E shard did not complete successfully")
+          expected = cases("full", discovery=True)
+          actual = Counter()
+          for shard in range(1, 5):
+              actual.update(cases(f"shard{shard}"))
+          if actual != expected:
+              raise SystemExit(f"Missing: {expected - actual}; unexpected or duplicate: {actual - expected}")
+          print(f"Verified {actual.total()} E2E test cases across four shards")
+          PY
