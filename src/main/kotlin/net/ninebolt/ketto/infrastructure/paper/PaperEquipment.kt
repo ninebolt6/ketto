@@ -139,7 +139,7 @@ class PaperEquipment(
         val player = lookup.find(playerId)
             ?: throw PersistenceException("Player $playerId is not available for kit apply")
         discardTransientItems(player)
-        kit(arena).apply(player.inventory)
+        KitOwnership.tag(kit(arena), arena).apply(player.inventory)
     }
 
     override fun saveKit(arena: Arena.Id, playerId: Uuid) {
