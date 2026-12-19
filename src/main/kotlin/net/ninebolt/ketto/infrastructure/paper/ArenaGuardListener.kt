@@ -17,6 +17,7 @@ import org.bukkit.event.block.BlockPlaceEvent
 import org.bukkit.event.block.SignChangeEvent
 import org.bukkit.event.entity.EntityPickupItemEvent
 import org.bukkit.event.entity.EntityPlaceEvent
+import org.bukkit.event.entity.ItemSpawnEvent
 import org.bukkit.event.hanging.HangingPlaceEvent
 import org.bukkit.event.inventory.InventoryClickEvent
 import org.bukkit.event.inventory.InventoryDragEvent
@@ -42,6 +43,13 @@ class ArenaGuardListener(
 ) : Listener {
 
     @EventHandler
+    fun onItemSpawn(event: ItemSpawnEvent) {
+        if (KitOwnership.arenaOf(event.entity.itemStack) != null) {
+            event.entity.remove()
+        }
+    }
+
+    @EventHandler
     fun onBreak(event: BlockBreakEvent) {
         if (participation.findRestrictions(event.player)?.blockBreakCancelled == true) {
             event.isCancelled = true
@@ -50,16 +58,22 @@ class ArenaGuardListener(
 
     @EventHandler
     fun onPlace(event: BlockPlaceEvent) {
-        val restrictions = participation.findRestrictions(event.player) ?: return
-        if (!restrictions.blockPlaceCancelled) return
         // Flint and steel normally fires no BlockPlaceEvent, but some implementations do
         if (event.itemInHand.type == Material.FLINT_AND_STEEL) return
+        if (KitOwnership.arenaOf(event.itemInHand) != null) {
+            event.isCancelled = true
+            return
+        }
+        val restrictions = participation.findRestrictions(event.player) ?: return
+        if (!restrictions.blockPlaceCancelled) return
         event.isCancelled = true
     }
 
     @EventHandler
     fun onDrop(event: PlayerDropItemEvent) {
-        if (participation.findRestrictions(event.player)?.itemDropCancelled == true) {
+        if (KitOwnership.arenaOf(event.itemDrop.itemStack) != null ||
+            participation.findRestrictions(event.player)?.itemDropCancelled == true
+        ) {
             event.isCancelled = true
         }
     }
@@ -138,18 +152,36 @@ class ArenaGuardListener(
     @EventHandler
     fun onEntityPlace(event: EntityPlaceEvent) {
         val player = event.player ?: return
-        if (participation.findRestrictions(player)?.blockPlaceCancelled == true) event.isCancelled = true
+        val handItem = player.inventory.getItem(event.hand)
+        if (KitOwnership.arenaOf(handItem) != null ||
+            participation.findRestrictions(player)?.blockPlaceCancelled == true
+        ) {
+            event.isCancelled = true
+        }
     }
 
     @EventHandler
     fun onHangingPlace(event: HangingPlaceEvent) {
         val player = event.player ?: return
-        if (participation.findRestrictions(player)?.blockPlaceCancelled == true) event.isCancelled = true
+        if (KitOwnership.arenaOf(event.itemStack) != null ||
+            participation.findRestrictions(player)?.blockPlaceCancelled == true
+        ) {
+            event.isCancelled = true
+        }
     }
 
     @EventHandler
     fun onBucketEmpty(event: PlayerBucketEmptyEvent) {
-        if (participation.findRestrictions(event.player)?.blockPlaceCancelled == true) event.isCancelled = true
+        if (taggedBucketInHand(event) ||
+            participation.findRestrictions(event.player)?.blockPlaceCancelled == true
+        ) {
+            event.isCancelled = true
+        }
+    }
+
+    private fun taggedBucketInHand(event: PlayerBucketEmptyEvent): Boolean {
+        val handItem = event.player.inventory.getItem(event.hand)
+        return KitOwnership.arenaOf(handItem) != null
     }
 
     @EventHandler
@@ -171,13 +203,21 @@ class ArenaGuardListener(
 
     @EventHandler
     fun onEntityPickupItem(event: EntityPickupItemEvent) {
+        if (KitOwnership.arenaOf(event.item.itemStack) != null) {
+            event.isCancelled = true
+            return
+        }
         val player = event.entity as? Player ?: return
         if (participation.findRestrictions(player)?.itemPickupCancelled == true) event.isCancelled = true
     }
 
     @EventHandler
     fun onAttemptPickupItem(event: PlayerAttemptPickupItemEvent) {
-        if (participation.findRestrictions(event.player)?.itemPickupCancelled == true) event.isCancelled = true
+        if (KitOwnership.arenaOf(event.item.itemStack) != null ||
+            participation.findRestrictions(event.player)?.itemPickupCancelled == true
+        ) {
+            event.isCancelled = true
+        }
     }
 
     @EventHandler
@@ -193,6 +233,10 @@ class ArenaGuardListener(
 
     @EventHandler
     fun onDispenseArmor(event: BlockDispenseArmorEvent) {
+        if (KitOwnership.arenaOf(event.item) != null) {
+            event.isCancelled = true
+            return
+        }
         val player = event.targetEntity as? Player ?: return
         if (participation.findRestrictions(player)?.itemPickupCancelled == true) event.isCancelled = true
     }
