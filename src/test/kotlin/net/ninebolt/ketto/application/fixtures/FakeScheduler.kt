@@ -5,10 +5,8 @@ import net.ninebolt.ketto.application.port.SchedulerPort
 
 class FakeScheduler : SchedulerPort {
     class Timer(
-        val id: Int,
         val delay: Long,
         val period: Long,
-        private val owner: FakeScheduler,
         private val action: (Cancellation, Int) -> Unit,
     ) : Cancellation {
         var cancelled = false
@@ -17,10 +15,7 @@ class FakeScheduler : SchedulerPort {
         private var runs = 0
 
         override fun cancel() {
-            if (!cancelled) {
-                cancelled = true
-                owner.cancelledIds += id
-            }
+            cancelled = true
         }
 
         fun run() = action(this, runs++)
@@ -39,10 +34,8 @@ class FakeScheduler : SchedulerPort {
         }
     }
 
-    var nextId = 1
     val timers = mutableListOf<Timer>()
     val oneShots = mutableListOf<OneShot>()
-    val cancelledIds = mutableListOf<Int>()
 
     override fun schedule(delayTicks: Long, action: () -> Unit): Cancellation = OneShot(action).also { oneShots += it }
 
@@ -50,7 +43,7 @@ class FakeScheduler : SchedulerPort {
         initialDelayTicks: Long,
         periodTicks: Long,
         action: (Cancellation, Int) -> Unit,
-    ): Cancellation = Timer(nextId++, initialDelayTicks, periodTicks, this, action).also { timers += it }
+    ): Cancellation = Timer(initialDelayTicks, periodTicks, action).also { timers += it }
 
     fun tick(times: Int = 1) {
         repeat(times) { timers.lastOrNull()?.run() }
