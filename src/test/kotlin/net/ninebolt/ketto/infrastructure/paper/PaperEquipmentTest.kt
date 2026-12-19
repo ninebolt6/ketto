@@ -194,6 +194,9 @@ class PaperEquipmentTest {
         assertEquals(6000 - 200, speed.duration)
         assertEquals(1, speed.amplifier)
         assertTrue(speed.isAmbient)
+        assertFalse(speed.hasParticles())
+        assertTrue(speed.hasIcon())
+        assertEquals("minecraft:speed", env.backupStore.backupFor(ref)!!.potionEffects.single().type)
     }
 
     @Test
@@ -204,6 +207,32 @@ class PaperEquipmentTest {
 
         p.clearActivePotionEffects()
         env.timeMillis += 10_000
+        env.equipment.restore(ref)
+
+        assertTrue(p.activePotionEffects.isEmpty())
+    }
+
+    @Test
+    fun `restore drops absorption when its effect expired during the match`() {
+        val p = env.player("Alice")
+        p.addPotionEffect(PotionEffect(PotionEffectType.ABSORPTION, 100, 1))
+        p.absorptionAmount = 6.0
+        val ref = env.equipment.backupBeforeMatch(MatchId.new(), listOf(Participant.new(p.uuid, "Alice"))).single()
+
+        p.clearActivePotionEffects()
+        p.absorptionAmount = 0.0
+        env.timeMillis += 10_000
+        env.equipment.restore(ref)
+
+        assertEquals(0.0, p.absorptionAmount)
+    }
+
+    @Test
+    fun `restore removes effects acquired during the match`() {
+        val p = env.player("Alice")
+        val ref = env.equipment.backupBeforeMatch(MatchId.new(), listOf(Participant.new(p.uuid, "Alice"))).single()
+
+        p.addPotionEffect(PotionEffect(PotionEffectType.JUMP_BOOST, 600, 0))
         env.equipment.restore(ref)
 
         assertTrue(p.activePotionEffects.isEmpty())
@@ -233,6 +262,7 @@ class PaperEquipmentTest {
         p.flySpeed = 0.2f
         p.walkSpeed = 0.15f
         p.health = 13.5
+        p.absorptionAmount = 6.0
         p.foodLevel = 13
         p.saturation = 2.5f
         p.exhaustion = 1.25f
@@ -247,6 +277,7 @@ class PaperEquipmentTest {
         p.flySpeed = 0.1f
         p.walkSpeed = 0.2f
         p.health = 20.0
+        p.absorptionAmount = 0.0
         p.foodLevel = 20
         p.saturation = 5.0f
         p.exhaustion = 0.0f
@@ -261,6 +292,7 @@ class PaperEquipmentTest {
         assertEquals(0.2f, p.flySpeed)
         assertEquals(0.15f, p.walkSpeed)
         assertEquals(13.5, p.health)
+        assertEquals(6.0, p.absorptionAmount)
         assertEquals(13, p.foodLevel)
         assertEquals(2.5f, p.saturation)
         assertEquals(1.25f, p.exhaustion)

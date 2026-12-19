@@ -10,6 +10,7 @@ import net.ninebolt.ketto.e2e.fixtures.awaitFoodState
 import net.ninebolt.ketto.e2e.fixtures.awaitGameMode
 import net.ninebolt.ketto.e2e.fixtures.awaitHealth
 import net.ninebolt.ketto.e2e.fixtures.awaitHealthBelow
+import net.ninebolt.ketto.e2e.fixtures.awaitNoPotionEffect
 import net.ninebolt.ketto.e2e.fixtures.awaitPosition
 import net.ninebolt.ketto.e2e.fixtures.awaitSign
 import net.ninebolt.ketto.e2e.fixtures.awaitXpState
@@ -126,6 +127,8 @@ class MatchE2ETest {
         server.command("effect give Bob minecraft:hunger 1 40")
         server.waitTicks(100)
         server.command("effect give Bob minecraft:absorption 300 1")
+        server.command("damage Bob 2 minecraft:generic")
+        server.awaitAbsorption(duel.bob, 6.0)
         server.command("experience add Bob 7 levels")
         server.command("experience add Bob 11 points")
         duel.joinAlice()
@@ -152,7 +155,8 @@ class MatchE2ETest {
 
         server.awaitXpState(duel.bob, xpLevel, xpProgress, totalExperience)
         server.awaitPosition(duel.bob, StandingSpot(2.5, 64.0, 2.5))
-        server.awaitAbsorption(duel.bob, 8.0)
+        server.awaitAbsorption(duel.bob, 6.0)
+        server.awaitNoPotionEffect(duel.bob, "saturation")
         server.awaitFoodState(duel.bob, foodLevel, saturation, exhaustion)
     }
 
