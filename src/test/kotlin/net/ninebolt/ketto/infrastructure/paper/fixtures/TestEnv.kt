@@ -138,13 +138,10 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
         val display: PaperDisplay,
         val sessions: ArenaSessions,
         val recovery: InventoryRecoveryService,
-        val progression: MatchProgressionService,
         val participation: MatchParticipationService,
         val lifecycle: ArenaLifecycleService,
         val administration: ArenaAdministrationService,
-        val statsService: PlayerStatsService,
         val signService: ArenaSignService,
-        val lobbyService: LobbyService,
         val challenges: ChallengeService,
         val command: KettoCommand,
     )
@@ -170,15 +167,10 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
     val display get() = deps.display
     val sessions get() = deps.sessions
     val recovery get() = deps.recovery
-    val progression get() = deps.progression
     val participation get() = deps.participation
     val lifecycle get() = deps.lifecycle
     val administration get() = deps.administration
-    val statsService get() = deps.statsService
     val signService get() = deps.signService
-    val lobbyService get() = deps.lobbyService
-    val challenges get() = deps.challenges
-    val command get() = deps.command
 
     private fun makeDeps(
         store: SqliteStore,
@@ -215,8 +207,8 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
         )
         return Deps(
             store, backupStore, kitStore, arenaRepository, lobbyRepository, signRepository, statsRepository,
-            equipment, presentation, display, sessions, recovery, progression, participation, lifecycle, administration,
-            statsService, signService, lobbyService, challenges,
+            equipment, presentation, display, sessions, recovery, participation, lifecycle, administration,
+            signService, challenges,
             KettoCommand(
                 participation,
                 administration,
@@ -240,7 +232,10 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
     // Registration must unregister first, or rebuildWith would leave handlers holding the old service
     private fun registerListeners() {
         HandlerList.unregisterAll(plugin)
-        server.pluginManager.registerEvents(ArenaMatchListener(participation, challenges, lookup, messenger), plugin)
+        server.pluginManager.registerEvents(
+            ArenaMatchListener(participation, deps.challenges, lookup, messenger),
+            plugin,
+        )
         server.pluginManager.registerEvents(ArenaGuardListener(participation), plugin)
         server.pluginManager.registerEvents(ArenaTeleportListener(participation, lookup), plugin)
         server.pluginManager.registerEvents(ArenaSignListener(participation, signService, messenger), plugin)
