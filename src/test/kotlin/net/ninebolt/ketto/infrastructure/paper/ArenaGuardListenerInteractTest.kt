@@ -250,7 +250,7 @@ class ArenaGuardListenerInteractTest {
     }
 
     @Test
-    fun `entity interact cancelled for item keeping entities`() {
+    fun `entity interact cancelled while restricted`() {
         val (p1, _) = env.twoPlayerIngame()
 
         listOf(
@@ -266,7 +266,7 @@ class ArenaGuardListenerInteractTest {
 
         val pig = PlayerInteractEntityEvent(p1, env.spawn(EntityType.PIG))
         env.fire(pig)
-        assertFalse(pig.isCancelled)
+        assertTrue(pig.isCancelled)
     }
 
     @Test
