@@ -81,6 +81,8 @@ class KitContainmentE2ETest {
         server.awaitItem(duel.alice, "weapon.mainhand", "minecraft:diamond_sword")
         duel.aliceDefeatsBob()
 
+        server.awaitNoEntity("minecraft:arrow")
+        server.awaitNoEntity("minecraft:trident")
         server.awaitItem(duel.alice, "hotbar.0", "minecraft:bread[count=3]")
         server.awaitNoItem(duel.alice, "minecraft:bow")
         server.awaitNoItem(duel.alice, "minecraft:arrow")

@@ -72,4 +72,8 @@ internal object KitOwnership {
         mark(projectile, arena)
         return true
     }
+
+    fun matches(item: ItemStack?, arena: Arena.Id): Boolean = arenaOf(item) == arena.name
+
+    fun matches(projectile: Projectile, arena: Arena.Id): Boolean = arenaOf(projectile) == arena.name
 }

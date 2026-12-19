@@ -37,6 +37,7 @@ class ArenaLifecycleService(
             val arenaId = match.arenaId
             progression.cancelCountdown(arenaId)
             sessions.transact(arenaId) { it.abort() }
+            progression.discardKitResidue(arenaId)
         }
         recovery.restoreAllOnline()
     }
