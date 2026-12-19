@@ -125,15 +125,33 @@ class MatchProgressionServiceTest {
     }
 
     @Test
-    fun `final defeat by death restores a loser who is already respawned`() {
+    fun `final defeat by death waits for respawn completion before restoring`() {
         val app = TestApp(requiredWins = 1)
         val (_, p2) = app.startMatch()
+        p2.dead = true
 
         assertTrue(app.participation.defeat(p2.id, DefeatCause.DEATH))
+        assertTrue(app.equipment.restored.none { it.playerId == p2.id })
+
         app.scheduler.runOneShots()
 
-        assertTrue("respawn" !in p2.events)
-        assertEquals(listOf("extinguish", "restore", "teleport"), p2.events.takeLast(3))
+        assertEquals(listOf("respawn", "extinguish", "restore", "teleport"), p2.events.takeLast(4))
+        assertTrue(app.equipment.storedBackups.isEmpty())
+    }
+
+    @Test
+    fun `manual respawn before the forced tick restores the final loser exactly once`() {
+        val app = TestApp(requiredWins = 1)
+        val (_, p2) = app.startMatch()
+        p2.dead = true
+
+        assertTrue(app.participation.defeat(p2.id, DefeatCause.DEATH))
+        p2.respawn()
+        assertEquals(1, app.equipment.restored.count { it.playerId == p2.id })
+
+        app.scheduler.runOneShots()
+
+        assertEquals(1, app.equipment.restored.count { it.playerId == p2.id })
         assertTrue(app.equipment.storedBackups.isEmpty())
     }
 
@@ -259,6 +277,7 @@ class MatchProgressionServiceTest {
         app.progression.abort(arenaId("arena1"))
 
         assertTrue(app.equipment.restored.isEmpty())
+        assertFalse(p1.id in app.equipment.stripped)
         app.scheduler.runOneShots()
         assertTrue("respawn" in p1.events)
         assertTrue(app.equipment.restored.isEmpty())

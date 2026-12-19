@@ -118,9 +118,16 @@ class MatchParticipationService(
         if (sessions.isJoined(playerId)) return
         val ref = recovery.findPending(playerId) ?: return
         val handle = playerPort.findHandle(playerId) ?: return
-        // A login can arrive dead; revive first so the restore lands on a live player
-        handle.respawn()
+        if (handle.dead) {
+            progression.requestRespawn(playerId)
+            return
+        }
         recovery.restoreNow(handle, ref)?.let { recovery.teleportBack(handle, it.returnPosition) }
+    }
+
+    fun respawned(playerId: Uuid) {
+        if (sessions.isJoined(playerId)) return
+        progression.releaseAfterRespawn(playerId)
     }
 
     fun defeat(playerId: Uuid, cause: DefeatCause): Boolean {

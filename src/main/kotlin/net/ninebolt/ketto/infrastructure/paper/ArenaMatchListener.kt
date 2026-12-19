@@ -1,5 +1,6 @@
 package net.ninebolt.ketto.infrastructure.paper
 
+import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent
 import net.ninebolt.ketto.application.ChallengeService
 import net.ninebolt.ketto.application.MatchParticipationService
 import net.ninebolt.ketto.domain.DamageAdmission
@@ -41,6 +42,11 @@ class ArenaMatchListener(
         if (!participation.defeat(id, DefeatCause.DEATH)) {
             participation.requestRespawn(id)
         }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH)
+    fun onPostRespawn(event: PlayerPostRespawnEvent) {
+        participation.respawned(event.player.uniqueId.toKotlinUuid())
     }
 
     @EventHandler(priority = EventPriority.HIGH)

@@ -60,6 +60,10 @@ class TestApp(val requiredWins: Int = 3, val challengeTimeoutSeconds: Long = 60)
     )
     val lobbyService = LobbyService(arenaRepository)
 
+    init {
+        players.postRespawn = { participation.respawned(it.id) }
+    }
+
     fun newArena(name: String = "arena1", enabled: Boolean = true): Arena.Id {
         val id = arenaId(name)
         val spawn1 = WorldPosition.new("world", 1.0, 64.0, 1.0)

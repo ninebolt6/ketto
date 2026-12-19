@@ -6,7 +6,7 @@ import net.ninebolt.ketto.domain.WorldPosition
 import kotlin.uuid.Uuid
 
 class FakePlayers : PlayerPort {
-    class FakeHandle(
+    inner class FakeHandle(
         override val id: Uuid,
         override val name: String,
     ) : PlayerHandle {
@@ -26,6 +26,7 @@ class FakePlayers : PlayerPort {
                 dead = false
                 events += "respawn"
                 onRespawn?.invoke()
+                postRespawn?.invoke(this)
             }
         }
 
@@ -50,6 +51,7 @@ class FakePlayers : PlayerPort {
 
     val players = mutableMapOf<Uuid, FakeHandle>()
     val offlineIds = mutableMapOf<String, Uuid>()
+    var postRespawn: ((FakeHandle) -> Unit)? = null
 
     override fun findHandle(playerId: Uuid): PlayerHandle? = players[playerId]?.takeIf { it.online || it.quitting }
 

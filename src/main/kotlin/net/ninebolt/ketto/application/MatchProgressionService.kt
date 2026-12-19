@@ -37,6 +37,7 @@ class MatchProgressionService(
     private val logger: Logger,
 ) {
     private val timers = mutableMapOf<Arena.Id, Cancellation>()
+    private val championFireworksAfterRespawn = mutableSetOf<Uuid>()
 
     fun requestRespawn(playerId: Uuid) {
         schedulerPort.schedule(0) {
@@ -51,12 +52,13 @@ class MatchProgressionService(
         val left = step.outcome
         val pendingRefs = left.map { it to pendingOrNull(it.id) }
         pendingRefs.forEach { (participant, ref) ->
-            runNowOrAfterRespawn(participant.id, ref) { h ->
-                if (wasActive) {
-                    release(h, ref)
-                } else {
-                    ref?.let { recovery.restoreNow(h, it) }
-                }
+            val handle = playerPort.findHandle(participant.id) ?: return@forEach
+            if (handle.dead) {
+                deferReleaseUntilRespawn(participant.id, ref, stripWhenMissing = wasActive)
+            } else if (wasActive) {
+                release(handle, ref)
+            } else {
+                ref?.let { recovery.restoreNow(handle, it) }
             }
         }
         stepSafely("refresh the sign of arena ${arenaId.name}") { signService.refreshSign(step.match) }
@@ -132,27 +134,36 @@ class MatchProgressionService(
         }
 
         stepSafely("release the winner of arena ${arenaId.name}") {
-            runNowOrAfterRespawn(winner.id, winnerRef) { h ->
-                release(h, winnerRef)
-                if (cause != DefeatCause.FORFEIT) presentationPort.championFirework(winner.id)
-            }
+            releaseNowOrAfterRespawn(
+                winner.id,
+                winnerRef,
+                championFirework = cause != DefeatCause.FORFEIT,
+            )
         }
 
         stepSafely("release the loser of arena ${arenaId.name}") {
             if (cause == DefeatCause.DEATH) {
-                runAfterRespawn(loser.id, loserRef) { h ->
-                    release(h, loserRef)
-                }
+                deferReleaseUntilRespawn(loser.id, loserRef)
             } else {
-                // Losers who died via quit arrive here dead, so do not defer on a dead check
                 playerPort.findHandle(loser.id)?.let { h ->
-                    release(h, loserRef)
+                    if (h.dead) {
+                        deferReleaseUntilRespawn(loser.id, loserRef)
+                    } else {
+                        release(h, loserRef)
+                    }
                 }
             }
         }
 
         stepSafely("record the result of arena ${arenaId.name}") { recordResult(winner, loser) }
         stepSafely("refresh the sign of arena ${arenaId.name}") { signService.refreshSign(match) }
+    }
+
+    fun releaseAfterRespawn(playerId: Uuid) {
+        val handle = playerPort.findHandle(playerId)?.takeIf { it.online && !it.dead } ?: return
+        val championFirework = championFireworksAfterRespawn.remove(playerId)
+        pendingOrNull(playerId)?.let { release(handle, it) }
+        if (championFirework) presentationPort.championFirework(playerId)
     }
 
     // Stats failures are reported per participant so one failure never blocks the other's record
@@ -343,22 +354,33 @@ class MatchProgressionService(
         }
     }
 
-    // A dead player cannot be acted on until it respawns, so dead handles defer to next tick
-    private fun runNowOrAfterRespawn(
+    private fun releaseNowOrAfterRespawn(
         playerId: Uuid,
         ref: BackupRef?,
-        action: (PlayerHandle) -> Unit,
+        championFirework: Boolean = false,
     ) {
         val handle = playerPort.findHandle(playerId) ?: return
         if (!handle.dead) {
-            action(handle)
+            release(handle, ref)
+            if (championFirework) presentationPort.championFirework(playerId)
             return
         }
-        if (ref != null) {
-            scheduleWithRef(playerId, ref, action)
-        } else {
-            scheduleDeferred(playerId, { true }, action)
+        if (championFirework) championFireworksAfterRespawn += playerId
+        deferReleaseUntilRespawn(playerId, ref)
+    }
+
+    private fun deferReleaseUntilRespawn(
+        playerId: Uuid,
+        ref: BackupRef?,
+        stripWhenMissing: Boolean = true,
+    ) {
+        val handle = playerPort.findHandle(playerId)
+        if (handle != null && ref == null && stripWhenMissing) {
+            stripQuietly(handle)
+            handle.clearPotionEffects()
+            displayPort.clearScoreboard(handle.id)
         }
+        requestRespawn(playerId)
     }
 
     private fun scheduleDeferred(playerId: Uuid, valid: () -> Boolean, action: (PlayerHandle) -> Unit) {
@@ -372,18 +394,6 @@ class MatchProgressionService(
             action(h)
         }
     }
-
-    // A killed participant must wait for the respawn tick even if the handle still reports alive
-    private fun runAfterRespawn(playerId: Uuid, ref: BackupRef?, action: (PlayerHandle) -> Unit) {
-        if (ref != null) scheduleWithRef(playerId, ref, action) else scheduleDeferred(playerId, { true }, action)
-    }
-
-    // A deferred restore is valid only while the exact same backup is still pending
-    private fun scheduleWithRef(
-        playerId: Uuid,
-        ref: BackupRef,
-        action: (PlayerHandle) -> Unit,
-    ) = scheduleDeferred(playerId, { recovery.findPending(playerId) == ref }, action)
 
     private fun teleportToSlot(arenaId: Arena.Id, participant: SlottedParticipant, handle: PlayerHandle) {
         val spawn = sessions.findEnabledArena(arenaId)?.spawn(participant.slot)
