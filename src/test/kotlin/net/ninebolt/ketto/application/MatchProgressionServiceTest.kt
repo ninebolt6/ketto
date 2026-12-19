@@ -678,6 +678,7 @@ class MatchProgressionServiceTest {
     fun `match finish clears potion effects of both participants`() {
         val app = TestApp(requiredWins = 1)
         val (p1, p2) = app.startMatch()
+        p2.dead = true
 
         assertTrue(app.participation.defeat(p2.id, DefeatCause.DEATH))
         app.scheduler.runOneShots()
