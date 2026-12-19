@@ -98,6 +98,29 @@ fun PaperServer.awaitHealth(bot: Bot, expected: Double) {
     }
 }
 
+fun PaperServer.equipMaxHealthChestplate(bot: Bot) {
+    command(
+        """item replace entity ${bot.name} armor.chest with minecraft:leather_chestplate""" +
+            """[minecraft:attribute_modifiers=[{type:"minecraft:max_health",""" +
+            """amount:10.0,operation:"add_value",slot:"chest",""" +
+            """id:"probe:max_health"}]]""",
+    )
+}
+
+fun PaperServer.awaitMaxHealth(bot: Bot, expected: Double) {
+    await("${bot.name} max health is $expected") {
+        val response = command("attribute ${bot.name} minecraft:max_health get")
+        val value = checkNotNull(Regex("(-?[\\d.]+)").findAll(response).lastOrNull()) { response }.value.toDouble()
+        abs(value - expected) < 0.05
+    }
+}
+
+fun PaperServer.awaitHealthAbove(bot: Bot, bound: Double) {
+    await("${bot.name} health above $bound") {
+        playerHealth(bot) > bound
+    }
+}
+
 fun PaperServer.awaitHealthBelow(bot: Bot, bound: Double) {
     await("${bot.name} health below $bound") {
         playerHealth(bot) < bound

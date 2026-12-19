@@ -399,15 +399,16 @@ class MatchProgressionServiceTest {
         val (p1, p2) = app.startMatch()
         p2.dead = true
         assertTrue(app.participation.defeat(p2.id, DefeatCause.DEATH))
-        assertEquals(listOf(p1.id), app.equipment.restored.map { it.playerId })
+        assertTrue(app.equipment.restored.isEmpty())
 
         val arena2 = app.newArena("arena2")
         p2.dead = false
         app.participation.join(p2.id, p2.name, arena2)
-        val restored = app.equipment.restored.size
+        assertEquals(1, app.equipment.restored.count { it.playerId == p2.id })
         app.scheduler.runOneShots()
 
-        assertEquals(restored, app.equipment.restored.size)
+        assertEquals(1, app.equipment.restored.count { it.playerId == p2.id })
+        assertEquals(1, app.equipment.restored.count { it.playerId == p1.id })
         assertEquals(arena2, app.sessions.findArenaIdOf(p2.id))
     }
 

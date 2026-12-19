@@ -88,6 +88,12 @@ private class PluginModule(
         kitStore = SqliteKitStore(store),
         lookup = lookup,
         server = plugin.server,
+        runNextTick = { task ->
+            // Paper rejects new tasks once the plugin is disabled
+            if (plugin.isEnabled) {
+                plugin.server.scheduler.runTask(plugin, Runnable { task() })
+            }
+        },
     )
     private val presentation = PaperPresentation(server = plugin.server, messenger = messenger)
     private val display = PaperDisplay(server = plugin.server, messenger = messenger, logger = plugin.logger)

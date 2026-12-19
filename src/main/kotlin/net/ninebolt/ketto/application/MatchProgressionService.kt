@@ -139,11 +139,15 @@ class MatchProgressionService(
         }
 
         stepSafely("release the winner of arena ${arenaId.name}") {
-            releaseNowOrAfterRespawn(
-                winner.id,
-                winnerRef,
-                championFirework = cause != DefeatCause.FORFEIT,
-            )
+            if (cause == DefeatCause.DEATH) {
+                releaseWinnerAfterDeath(winner.id, winnerRef, championFirework = cause != DefeatCause.FORFEIT)
+            } else {
+                releaseNowOrAfterRespawn(
+                    winner.id,
+                    winnerRef,
+                    championFirework = cause != DefeatCause.FORFEIT,
+                )
+            }
         }
 
         stepSafely("release the loser of arena ${arenaId.name}") {
@@ -411,6 +415,30 @@ class MatchProgressionService(
                 if (!valid()) return@schedule
             }
             action(h)
+        }
+    }
+
+    private fun releaseWinnerAfterDeath(
+        playerId: Uuid,
+        ref: BackupRef?,
+        championFirework: Boolean,
+    ) {
+        val handle = playerPort.findHandle(playerId) ?: return
+        if (handle.dead) {
+            if (championFirework) championFireworksAfterRespawn += playerId
+            deferReleaseUntilRespawn(playerId, ref)
+            return
+        }
+        schedulerPort.schedule(0) {
+            if (ref != null && recovery.findPending(playerId) != ref) return@schedule
+            val current = playerPort.findHandle(playerId)?.takeIf { it.online } ?: return@schedule
+            if (current.dead) {
+                if (championFirework) championFireworksAfterRespawn += playerId
+                deferReleaseUntilRespawn(playerId, ref)
+                return@schedule
+            }
+            release(current, ref)
+            if (championFirework) presentationPort.championFirework(playerId)
         }
     }
 

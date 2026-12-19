@@ -130,7 +130,14 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
         val arenaRepository = SqliteArenaRepository(store)
         val lobbyRepository = SqliteLobbyRepository(store)
         val signRepository = SqliteArenaSignRepository(store)
-        val equipment = PaperEquipment(backupStore, kitStore, lookup, server) { timeMillis }
+        val equipment = PaperEquipment(
+            backupStore,
+            kitStore,
+            lookup,
+            server = server,
+            timeMillis = { timeMillis },
+            runNextTick = { task -> server.scheduler.runTask(plugin, Runnable { task() }) },
+        )
         val presentation = PaperPresentation(server, messenger)
         val display = PaperDisplay(server, messenger, logger)
         val services = KettoServices(
