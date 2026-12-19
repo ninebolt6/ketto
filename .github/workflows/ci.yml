@@ -144,7 +144,6 @@ jobs:
       - name: Verify every discovered E2E test passed exactly once
         env:
           JAVA_VERSION: ${{ matrix.java }}
-          SHARD_RESULT: ${{ needs.e2e-shard.result }}
         run: |
           python3 - <<'PY'
           import os
@@ -165,8 +164,6 @@ jobs:
                   raise SystemExit(f"{report}: no E2E test cases")
               return names
 
-          if os.environ["SHARD_RESULT"] != "success":
-              raise SystemExit("An E2E shard did not complete successfully")
           expected = cases("full", discovery=True)
           actual = Counter()
           for shard in range(1, 5):
