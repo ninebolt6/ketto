@@ -5,6 +5,7 @@ import net.ninebolt.ketto.application.port.InventoryBackupPort
 import net.ninebolt.ketto.application.port.KitPort
 import net.ninebolt.ketto.application.port.PersistenceException
 import net.ninebolt.ketto.application.port.ReturnState
+import net.ninebolt.ketto.application.port.SchedulerPort
 import net.ninebolt.ketto.domain.Arena
 import net.ninebolt.ketto.domain.MatchId
 import net.ninebolt.ketto.domain.Participant
@@ -30,24 +31,28 @@ class PaperEquipment(
     private val backupStore: SqliteBackupStore,
     private val kitStore: SqliteKitStore,
     private val lookup: PaperPlayerLookup,
-    private val gameTimeTicks: () -> Long,
+    gameTimeTicks: () -> Long,
     private val runNextTick: (() -> Unit) -> Unit,
+    schedulerPort: SchedulerPort,
 ) : KitPort,
     InventoryBackupPort {
 
     private val kits = mutableMapOf<Arena.Id, PaperInventorySnapshot>()
+    private val backupClock = BackupGameClock(backupStore, gameTimeTicks, schedulerPort)
 
     override fun forgetKit(arena: Arena.Id) {
         kits.remove(arena)
     }
 
     override fun backupBeforeMatch(match: MatchId, participants: List<Participant>): List<BackupRef> {
-        val captured = participants.map { captureBackup(match, it) }
-        backupStore.saveBackups(captured)
+        val clockTick = backupClock.snapshot()
+        val captured = participants.map { captureBackup(match, it, clockTick.restoreTick) }
+        backupStore.saveBackups(captured, clockTick)
+        backupClock.trackPendingBackups()
         return captured.map { it.ref }
     }
 
-    private fun captureBackup(match: MatchId, participant: Participant): PersistedBackup {
+    private fun captureBackup(match: MatchId, participant: Participant, capturedAtTick: Long): PersistedBackup {
         val player = lookup.find(participant.id)
             ?: throw PersistenceException(
                 "Player ${participant.name} (${participant.id}) is not available for inventory backup",
@@ -75,7 +80,7 @@ class PaperEquipment(
             xpProgress = player.exp,
             totalExperience = player.totalExperience,
             potionEffects = capturePotionEffects(player),
-            capturedAtTick = gameTimeTicks(),
+            capturedAtTick = capturedAtTick,
             returnPosition = capturePosition(player),
             velocityX = velocity.x,
             velocityY = velocity.y,
@@ -235,7 +240,9 @@ class PaperEquipment(
 
     private fun remainingTicks(effect: PersistedPotionEffect, capturedAtTick: Long): Int {
         if (effect.durationTicks < 0) return effect.durationTicks
-        val elapsedTicks = maxOf(0L, gameTimeTicks() - capturedAtTick).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        val elapsedTicks = maxOf(0L, backupClock.snapshot().restoreTick - capturedAtTick)
+            .coerceAtMost(Int.MAX_VALUE.toLong())
+            .toInt()
         val remaining = effect.durationTicks - elapsedTicks
         return if (remaining > 0) remaining else 0
     }

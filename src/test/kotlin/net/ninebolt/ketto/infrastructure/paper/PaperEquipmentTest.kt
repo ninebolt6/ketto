@@ -219,6 +219,27 @@ class PaperEquipmentTest {
     }
 
     @Test
+    fun `restore uses the preserved clock when a crash rolls world time back`() {
+        val p = env.player("Alice")
+        p.addPotionEffect(PotionEffect(PotionEffectType.SPEED, 300, 0))
+        p.addPotionEffect(PotionEffect(PotionEffectType.JUMP_BOOST, 100, 0))
+        val ref = env.equipment.backupBeforeMatch(MatchId.new(), listOf(Participant.new(p.uuid, "Alice"))).single()
+
+        p.clearActivePotionEffects()
+        env.gameTimeTicks = 200
+        env.tick()
+
+        env.gameTimeTicks = 0
+        env.rebuildWith()
+        env.gameTimeTicks = 50
+        restore(ref)
+
+        val speed = p.activePotionEffects.single { it.type == PotionEffectType.SPEED }
+        assertEquals(50, speed.duration)
+        assertTrue(p.activePotionEffects.none { it.type == PotionEffectType.JUMP_BOOST })
+    }
+
+    @Test
     fun `restore drops potion effects that expired during the match`() {
         val p = env.player("Alice")
         p.addPotionEffect(PotionEffect(PotionEffectType.SPEED, 100, 0))

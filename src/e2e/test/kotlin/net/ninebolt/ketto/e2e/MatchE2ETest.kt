@@ -202,6 +202,27 @@ class MatchE2ETest {
     }
 
     @Test
+    fun `crash rollback does not revive expired potion effects`(server: PaperServer) {
+        val duel = DuelScenario(server)
+        server.command("effect give Alice minecraft:speed 8 0")
+        duel.joinAndStart()
+        server.waitTicks(140)
+        val crashedAt = server.gameTime()
+
+        server.kill()
+        Thread.sleep(5000)
+        server.start()
+        val worldTimeAfterRestart = server.gameTime()
+        check(worldTimeAfterRestart < crashedAt) {
+            "world time did not roll back across the crash: before=$crashedAt after=$worldTimeAfterRestart"
+        }
+        duel.reconnectPlayers()
+
+        duel.awaitRestored(duel.alice, "minecraft:bread", count = 3)
+        server.awaitNoPotionEffect(duel.alice, "speed")
+    }
+
+    @Test
     fun `graceful stop returns players to the lobby on reconnect`(server: PaperServer) {
         val duel = DuelScenario(server)
         server.equipMaxHealthChestplate(duel.alice)

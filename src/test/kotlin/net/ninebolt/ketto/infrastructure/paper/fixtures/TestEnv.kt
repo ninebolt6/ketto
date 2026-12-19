@@ -195,6 +195,7 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
             lookup,
             gameTimeTicks = { gameTimeTicks },
             runNextTick = { task -> server.scheduler.runTask(plugin, Runnable { task() }) },
+            schedulerPort = schedulerPort,
         )
         val presentation = PaperPresentation(server, messenger)
         val display = PaperDisplay(server, messenger, logger)

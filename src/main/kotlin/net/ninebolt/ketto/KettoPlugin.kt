@@ -90,6 +90,7 @@ private class PluginModule(
 
     private val lookup = PaperPlayerLookup(plugin.server)
     private val players = PaperPlayers(lookup = lookup, server = plugin.server, plugin = plugin, logger = plugin.logger)
+    private val scheduler = PaperScheduler(plugin)
     private val equipment = PaperEquipment(
         backupStore = SqliteBackupStore(store, plugin.logger),
         kitStore = SqliteKitStore(store),
@@ -101,10 +102,10 @@ private class PluginModule(
                 plugin.server.scheduler.runTask(plugin, Runnable { task() })
             }
         },
+        schedulerPort = scheduler,
     )
     private val presentation = PaperPresentation(server = plugin.server, messenger = messenger)
     private val display = PaperDisplay(server = plugin.server, messenger = messenger, logger = plugin.logger)
-    private val scheduler = PaperScheduler(plugin)
 
     private val sessions = ArenaSessions(requiredWins)
     private val signService = ArenaSignService(
