@@ -130,8 +130,6 @@ class MatchParticipationService(
         progression.releaseAfterRespawn(playerId)
     }
 
-    fun consumeHardcoreSpectatorOverride(playerId: Uuid): Boolean = progression.consumeHardcoreSpectatorOverride(playerId)
-
     fun defeat(playerId: Uuid, cause: DefeatCause): Boolean {
         val step = sessions.transactFor(playerId) { it.recordDefeat(playerId, cause) } ?: return false
         return when (val outcome = step.outcome) {

@@ -162,12 +162,12 @@ class MatchProgressionServiceTest {
         p2.dead = true
 
         assertTrue(app.participation.defeat(p2.id, DefeatCause.DEATH))
-        assertFalse(app.participation.consumeHardcoreSpectatorOverride(p2.id))
+        assertFalse(app.progression.consumeHardcoreSpectatorOverride(p2.id))
 
         p2.respawn()
 
-        assertTrue(app.participation.consumeHardcoreSpectatorOverride(p2.id))
-        assertFalse(app.participation.consumeHardcoreSpectatorOverride(p2.id))
+        assertTrue(app.progression.consumeHardcoreSpectatorOverride(p2.id))
+        assertFalse(app.progression.consumeHardcoreSpectatorOverride(p2.id))
     }
 
     @Test

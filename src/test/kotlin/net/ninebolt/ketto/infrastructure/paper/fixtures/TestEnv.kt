@@ -243,7 +243,10 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
     // Registration must unregister first, or rebuildWith would leave handlers holding the old service
     private fun registerListeners() {
         HandlerList.unregisterAll(plugin)
-        server.pluginManager.registerEvents(ArenaMatchListener(participation, challenges, lookup, messenger), plugin)
+        server.pluginManager.registerEvents(
+            ArenaMatchListener(participation, progression, challenges, lookup, messenger),
+            plugin,
+        )
         server.pluginManager.registerEvents(ArenaGuardListener(participation), plugin)
         server.pluginManager.registerEvents(ArenaTeleportListener(participation, lookup), plugin)
         server.pluginManager.registerEvents(ArenaSignListener(participation, signService, messenger), plugin)

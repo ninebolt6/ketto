@@ -78,10 +78,11 @@ class MatchE2ETest {
         server.command("tick rate 5")
 
         val victory = duel.alice.markMessages()
-        for (attack in 1..12) {
+        var attacks = 0
+        while (attacks < 12 && duel.alice.messagesSince(victory).none { it.contains("Alice won the match") }) {
             duel.alice.attack(duel.bob)
             server.waitTicks(10)
-            if (duel.alice.messagesSince(victory).any { it.contains("Alice won the match") }) break
+            attacks += 1
         }
         check(duel.alice.messagesSince(victory).any { it.contains("Alice won the match") })
 

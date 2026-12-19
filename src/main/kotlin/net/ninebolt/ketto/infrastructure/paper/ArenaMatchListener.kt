@@ -3,6 +3,7 @@ package net.ninebolt.ketto.infrastructure.paper
 import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent
 import net.ninebolt.ketto.application.ChallengeService
 import net.ninebolt.ketto.application.MatchParticipationService
+import net.ninebolt.ketto.application.MatchProgressionService
 import net.ninebolt.ketto.domain.DamageAdmission
 import net.ninebolt.ketto.domain.DamagePolicy
 import net.ninebolt.ketto.domain.DefeatCause
@@ -25,6 +26,7 @@ import kotlin.uuid.toKotlinUuid
 
 class ArenaMatchListener(
     private val participation: MatchParticipationService,
+    private val progression: MatchProgressionService,
     private val challenges: ChallengeService,
     private val lookup: PaperPlayerLookup,
     private val messenger: Messenger,
@@ -53,7 +55,7 @@ class ArenaMatchListener(
     @EventHandler(priority = EventPriority.HIGH)
     fun onGameModeChange(event: PlayerGameModeChangeEvent) {
         if (event.cause != PlayerGameModeChangeEvent.Cause.HARDCORE_DEATH) return
-        if (participation.consumeHardcoreSpectatorOverride(event.player.uniqueId.toKotlinUuid())) {
+        if (progression.consumeHardcoreSpectatorOverride(event.player.uniqueId.toKotlinUuid())) {
             event.isCancelled = true
         }
     }
