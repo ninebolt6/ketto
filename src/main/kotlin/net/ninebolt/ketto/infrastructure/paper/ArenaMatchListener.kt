@@ -1,7 +1,9 @@
 package net.ninebolt.ketto.infrastructure.paper
 
+import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent
 import net.ninebolt.ketto.application.ChallengeService
 import net.ninebolt.ketto.application.MatchParticipationService
+import net.ninebolt.ketto.application.MatchProgressionService
 import net.ninebolt.ketto.domain.DamageAdmission
 import net.ninebolt.ketto.domain.DamagePolicy
 import net.ninebolt.ketto.domain.DefeatCause
@@ -16,6 +18,7 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent
 import org.bukkit.event.entity.EntityDamageEvent
 import org.bukkit.event.entity.PlayerDeathEvent
 import org.bukkit.event.player.PlayerCommandPreprocessEvent
+import org.bukkit.event.player.PlayerGameModeChangeEvent
 import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.event.player.PlayerMoveEvent
 import org.bukkit.event.player.PlayerQuitEvent
@@ -23,6 +26,7 @@ import kotlin.uuid.toKotlinUuid
 
 class ArenaMatchListener(
     private val participation: MatchParticipationService,
+    private val progression: MatchProgressionService,
     private val challenges: ChallengeService,
     private val lookup: PaperPlayerLookup,
     private val messenger: Messenger,
@@ -40,6 +44,19 @@ class ArenaMatchListener(
         event.keepLevel = true
         if (!participation.defeat(id, DefeatCause.DEATH)) {
             participation.requestRespawn(id)
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH)
+    fun onPostRespawn(event: PlayerPostRespawnEvent) {
+        participation.respawned(event.player.uniqueId.toKotlinUuid())
+    }
+
+    @EventHandler(priority = EventPriority.HIGH)
+    fun onGameModeChange(event: PlayerGameModeChangeEvent) {
+        if (event.cause != PlayerGameModeChangeEvent.Cause.HARDCORE_DEATH) return
+        if (progression.consumeHardcoreSpectatorOverride(event.player.uniqueId.toKotlinUuid())) {
+            event.isCancelled = true
         }
     }
 

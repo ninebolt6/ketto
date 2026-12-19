@@ -28,6 +28,7 @@ import org.geysermc.mcprotocollib.protocol.packet.configuration.clientbound.Clie
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.ClientboundLoginPacket
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.ClientboundRespawnPacket
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.ClientboundSystemChatPacket
+import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.entity.player.ClientboundPlayerCombatKillPacket
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.entity.player.ClientboundPlayerLookAtPacket
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.entity.player.ClientboundPlayerPositionPacket
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.entity.player.ClientboundSetHealthPacket
@@ -188,6 +189,12 @@ class Bot internal constructor(
                 health = packet.health
                 appendLog("Health: $health")
                 if (health <= 0 && (previous > 0 || previous.isNaN())) respawn()
+            }
+
+            is ClientboundPlayerCombatKillPacket -> {
+                health = 0f
+                appendLog("Died")
+                respawn()
             }
 
             is ClientboundRespawnPacket -> {

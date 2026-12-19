@@ -14,7 +14,6 @@ import java.util.logging.Level
 import java.util.logging.Logger
 import kotlin.uuid.Uuid
 
-// Deferred callbacks are validated by comparing the still-pending BackupRef
 class InventoryRecoveryService(
     private val backupPort: InventoryBackupPort,
     private val playerPort: PlayerPort,
@@ -29,7 +28,7 @@ class InventoryRecoveryService(
     fun findPending(playerId: Uuid): BackupRef? = backupPort.findPending(playerId)
 
     fun restoreNow(handle: PlayerHandle, ref: BackupRef): RestoreOutput? {
-        if (backupPort.findPending(handle.id) != ref) return null
+        if (handle.dead || backupPort.findPending(handle.id) != ref) return null
         handle.clearPotionEffects()
         displayPort.clearScoreboard(handle.id)
         val position = try {
@@ -55,22 +54,6 @@ class InventoryRecoveryService(
         return RestoreOutput(position)
     }
 
-    private fun restorePayload(handle: PlayerHandle, ref: BackupRef): Boolean {
-        handle.clearPotionEffects()
-        displayPort.clearScoreboard(handle.id)
-        return try {
-            backupPort.restore(ref)
-            true
-        } catch (e: PersistenceException) {
-            logger.log(
-                Level.SEVERE,
-                "Could not restore inventory for ${handle.name} (${handle.id}); backup retained",
-                e,
-            )
-            false
-        }
-    }
-
     fun teleportBack(handle: PlayerHandle, position: WorldPosition?) {
         if (position != null) {
             handle.teleport(position)
@@ -93,8 +76,7 @@ class InventoryRecoveryService(
         handle.teleport(position)
     }
 
-    // Shutdown runs no future ticks, so restores are synchronous; dead players cannot be teleported
-    // and keep their record for next login
+    // Shutdown runs no future ticks; dead players keep their record until their respawn completes
     fun restoreAllOnline() {
         val refs = try {
             backupPort.pendingRefs()
@@ -104,9 +86,7 @@ class InventoryRecoveryService(
         }
         refs.forEach { ref ->
             val handle = playerPort.findHandle(ref.playerId) ?: return@forEach
-            if (handle.dead) {
-                restorePayload(handle, ref)
-            } else {
+            if (!handle.dead) {
                 val output = restoreNow(handle, ref)
                 if (output != null) teleportBack(handle, output.returnPosition)
             }

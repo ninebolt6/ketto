@@ -71,6 +71,19 @@ class MatchE2ETest {
     }
 
     @Test
+    fun `hardcore final death restores the loser game mode after respawn`(server: PaperServer) {
+        server.configureServer(mapOf("hardcore" to "true"))
+        val duel = DuelScenario(server)
+        duel.joinAndStart()
+        server.command("tick rate 5")
+
+        duel.aliceDefeatsBob(attackIntervalTicks = 10)
+
+        duel.awaitRestored(duel.bob, "minecraft:apple", count = 5)
+        server.awaitGameMode(duel.bob, "survival")
+    }
+
+    @Test
     fun `match start heals players and match end restores pre match vitals`(server: PaperServer) {
         val duel = DuelScenario(server)
         server.command("damage Alice 19 minecraft:generic")

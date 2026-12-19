@@ -70,6 +70,29 @@ class PaperInventoryRecoveryTest {
     }
 
     @Test
+    fun `manual respawn before the forced tick restores the final loser immediately`() {
+        env.close()
+        env = TestEnv(folder, requiredWins = 1)
+        val arena = env.newArena()
+        env.setKit(arena, PaperInventorySnapshot(items = listOf(env.item(Material.IRON_SWORD))))
+        val p1 = env.player("Alice")
+        val p2 = env.player("Bob")
+        p2.inventory.setItem(0, env.item(Material.APPLE))
+        env.join(p1, arena)
+        env.join(p2, arena)
+        env.tick(6)
+
+        p2.simulateDamage(100.0, genericDamage())
+        p2.respawn()
+
+        assertEquals(Material.APPLE, p2.inventory.contents[0]?.type)
+        assertNull(env.backupByName("Bob"))
+
+        env.runOneShots()
+        assertEquals(Material.APPLE, p2.inventory.contents[0]?.type)
+    }
+
+    @Test
     fun `empty kit strips lobby items without granting new ones`() {
         val arena = env.newArena()
         val p1 = env.player("Alice")
@@ -121,7 +144,7 @@ class PaperInventoryRecoveryTest {
     }
 
     @Test
-    fun `final death quit before respawn tick still restores original inventory`() {
+    fun `final death quit before respawn restores once on rejoin`() {
         env.close()
         env = TestEnv(folder, requiredWins = 1)
         val arena = env.newArena()
@@ -136,16 +159,17 @@ class PaperInventoryRecoveryTest {
         assertEquals(ArenaState.Kind.WAITING, env.view().state.kind)
 
         p2.disconnect()
-        assertEquals(Material.APPLE, p2.inventory.contents[0]?.type)
+        assertNotEquals(Material.APPLE, p2.inventory.contents[0]?.type)
 
         p2.reconnect()
         p2.inventory.setItem(0, env.item(Material.GOLDEN_APPLE))
         env.runOneShots()
-        assertEquals(Material.GOLDEN_APPLE, p2.inventory.contents[0]?.type)
+        assertEquals(Material.APPLE, p2.inventory.contents[0]?.type)
+        assertNull(env.backupByName("Bob"))
     }
 
     @Test
-    fun `final death shutdown retains record and rejoin reapplies`() {
+    fun `final death shutdown leaves the backup pending until rejoin respawn`() {
         env.close()
         env = TestEnv(folder, requiredWins = 1)
         val arena = env.newArena()
@@ -159,16 +183,14 @@ class PaperInventoryRecoveryTest {
         p2.simulateDamage(100.0, genericDamage())
         env.lifecycle.shutdown()
 
-        assertEquals(Material.APPLE, p2.inventory.contents[0]?.type)
+        assertNotEquals(Material.APPLE, p2.inventory.contents[0]?.type)
         assertEquals(p2.uniqueId.toString(), env.backupByName("Bob")!!.playerUuid)
 
         env.disconnectWithoutQuitHandler(p2)
         p2.reconnect()
-        assertEquals(Material.APPLE, p2.inventory.contents[0]?.type)
-        assertNull(env.backupByName("Bob"))
-
         env.runOneShots()
         assertEquals(Material.APPLE, p2.inventory.contents[0]?.type)
+        assertNull(env.backupByName("Bob"))
     }
 
     @Test
