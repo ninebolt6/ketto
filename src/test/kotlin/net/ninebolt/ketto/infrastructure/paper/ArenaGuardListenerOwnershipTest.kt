@@ -303,6 +303,7 @@ class ArenaGuardListenerOwnershipTest {
         env.fire(event)
 
         assertEquals(arena.name, KitOwnership.arenaOf(projectile))
+        assertFalse(projectile.isPersistent)
         assertFalse(projectile.isDead)
     }
 
