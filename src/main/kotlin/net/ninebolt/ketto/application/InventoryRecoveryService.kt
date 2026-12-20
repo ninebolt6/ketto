@@ -123,7 +123,7 @@ class InventoryRecoveryService(
         } else {
             "${stored.size} pending recovery record(s) remain"
         }
-        logger.warning(summary)
+        logger.warning("$summary; run /ketto recovery list for details")
     }
 }
 

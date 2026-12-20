@@ -92,6 +92,7 @@ any unset items.
 | `/ketto arena <arena> sign set`         | `ketto.admin` | Register the sign you're looking at as a join sign |
 | `/ketto arena <arena> sign remove`      | `ketto.admin` | Unregister the arena's join sign                   |
 | `/ketto arena <arena> enable\|disable`  | `ketto.admin` | Enable/disable joins (disable aborts a match)      |
+| `/ketto recovery list`                  | `ketto.admin` | List pending pre-match state recoveries            |
 
 Admin commands require the `ketto.admin` permission (default: server operators).
 `create` is a reserved word and cannot be used as an arena name.

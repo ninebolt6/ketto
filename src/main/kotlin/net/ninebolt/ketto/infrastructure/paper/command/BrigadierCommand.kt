@@ -8,10 +8,13 @@ import io.papermc.paper.command.brigadier.CommandSourceStack
 import net.ninebolt.ketto.infrastructure.paper.message.Message
 import net.ninebolt.ketto.infrastructure.paper.message.Messenger
 import org.bukkit.entity.Player
+import java.util.function.Predicate
 
 const val ADMIN_PERMISSION = "ketto.admin"
 
 open class BrigadierCommand(protected val messenger: Messenger) {
+
+    protected val adminOnly = Predicate<CommandSourceStack> { it.sender.hasPermission(ADMIN_PERMISSION) }
 
     protected fun CommandContext<CommandSourceStack>.arenaName(): String = StringArgumentType.getString(this, "arena")
 
