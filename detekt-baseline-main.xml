@@ -19,7 +19,6 @@
     <ID>ReturnCount:InventoryRecoveryService.kt:InventoryRecoveryService$fun restoreNow: RestoreOutput?</ID>
     <ID>ReturnCount:MatchParticipationService.kt:MatchParticipationService$fun join: JoinOutput</ID>
     <ID>ReturnCount:MatchParticipationService.kt:MatchParticipationService$fun joinConsentedPair: JoinPairError?</ID>
-    <ID>ReturnCount:MatchParticipationService.kt:MatchParticipationService$fun leave: LeaveError?</ID>
     <ID>ReturnCount:MatchParticipationService.kt:MatchParticipationService$fun restorePending</ID>
     <ID>ReturnCount:MatchProgressionService.kt:MatchProgressionService$private fun abortIfSpawnWorldsMissing: Boolean</ID>
     <ID>SpreadOperator:Messenger.kt:Messenger$( template(lang, message.key.name), *message.args.map { arg -&gt; when (arg) { is Message.Str -&gt; Placeholder.unparsed(arg.name, arg.value) is Message.Nested -&gt; Placeholder.component(arg.name, render(arg.message, lang)) } }.toTypedArray&lt;TagResolver&gt;(), )</ID>
