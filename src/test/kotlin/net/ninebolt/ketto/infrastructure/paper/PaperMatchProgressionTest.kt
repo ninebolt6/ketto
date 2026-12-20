@@ -121,6 +121,7 @@ class PaperMatchProgressionTest {
         env.join(p2, arena)
         p1.health = 4.0
         p1.foodLevel = 3
+        val preMatchFireTicks = p1.fireTicks
         env.tick(6)
         assertEquals(20.0, p1.health)
         assertEquals(20, p1.foodLevel)
@@ -131,7 +132,7 @@ class PaperMatchProgressionTest {
         fallIntoVoid(p2)
         assertEquals(4.0, p1.health)
         assertEquals(3, p1.foodLevel)
-        assertEquals(0, p1.fireTicks)
+        assertEquals(preMatchFireTicks, p1.fireTicks)
         assertSame(env.mainBoard, p1.scoreboard)
         assertSame(env.mainBoard, p2.scoreboard)
     }

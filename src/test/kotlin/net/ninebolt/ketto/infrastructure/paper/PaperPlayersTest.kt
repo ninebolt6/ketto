@@ -3,9 +3,11 @@ package net.ninebolt.ketto.infrastructure.paper
 import io.mockk.every
 import io.mockk.mockk
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask
+import net.ninebolt.ketto.domain.PlayerMovement
 import net.ninebolt.ketto.domain.WorldPosition
 import net.ninebolt.ketto.infrastructure.paper.fixtures.TestEnv
 import net.ninebolt.ketto.infrastructure.paper.fixtures.uuid
+import org.bukkit.util.Vector
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -103,9 +105,20 @@ class PaperPlayersTest {
         )
         val from = p.location
 
-        env.playerPort.findHandle(p.uuid)!!.teleport(WorldPosition.new("missing-world", 1.0, 64.0, 1.0))
+        val applied = env.playerPort.findHandle(p.uuid)!!.teleport(WorldPosition.new("missing-world", 1.0, 64.0, 1.0))
 
+        assertFalse(applied)
         assertEquals(from, p.location)
         assertTrue(warnings.any { "missing-world" in it })
+    }
+
+    @Test
+    fun `restore movement applies velocity and fall distance`() {
+        val p = env.player("Alice")
+
+        env.playerPort.findHandle(p.uuid)!!.restoreMovement(PlayerMovement(0.3, 0.4, -0.5, 2.5f))
+
+        assertEquals(Vector(0.3, 0.4, -0.5), p.velocity)
+        assertEquals(2.5f, p.fallDistance)
     }
 }

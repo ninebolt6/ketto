@@ -122,7 +122,7 @@ class MatchParticipationService(
             progression.requestRespawn(playerId)
             return
         }
-        recovery.restoreNow(handle, ref)?.let { recovery.teleportBack(handle, it.returnPosition) }
+        recovery.restoreNow(handle, ref)?.let { recovery.teleportBack(handle, it.returnState) }
     }
 
     fun respawned(playerId: Uuid) {

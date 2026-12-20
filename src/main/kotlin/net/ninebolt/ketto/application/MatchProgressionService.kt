@@ -335,7 +335,7 @@ class MatchProgressionService(
                     "match items removed, any retained backup restores on next login",
             )
         }
-        recovery.teleportBack(handle, output?.returnPosition)
+        recovery.teleportBack(handle, output?.returnState)
         return restored
     }
 
