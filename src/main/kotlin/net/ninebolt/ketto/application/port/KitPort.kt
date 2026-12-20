@@ -4,6 +4,8 @@ import net.ninebolt.ketto.domain.Arena
 import kotlin.uuid.Uuid
 
 interface KitPort {
+    fun hasKit(arena: Arena.Id): Boolean
+
     fun applyKit(arena: Arena.Id, playerId: Uuid)
 
     fun saveKit(arena: Arena.Id, playerId: Uuid)

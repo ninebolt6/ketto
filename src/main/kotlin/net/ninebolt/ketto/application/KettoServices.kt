@@ -105,5 +105,11 @@ class KettoServices(
         progression = progression,
         signService = signService,
     )
+    val setupService = ArenaSetupService(
+        sessions = sessions,
+        signRepository = repositories.sign,
+        lobbyRepository = repositories.lobby,
+        kitPort = runtime.kit,
+    )
     val lobbyService = LobbyService(lobbyRepository = repositories.lobby)
 }

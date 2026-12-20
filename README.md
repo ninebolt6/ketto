@@ -2,11 +2,11 @@
 
 A 1-on-1 arena PvP plugin for Paper servers.
 
-Two players join a match by clicking a join sign. The plugin backs up their
-pre-match state, clears their potion effects, applies the arena kit,
-teleports them to the arena spawns, and runs rounds until one player reaches
-`required-wins` wins. When the match ends, each player's pre-match state is
-restored and players return to where they joined from.
+Two players join a match with `/ketto challenge` or by clicking a join sign. The
+plugin backs up their pre-match state, clears their potion effects, applies the
+arena kit, teleports them to the arena spawns, and runs rounds until one player
+reaches `required-wins` wins. When the match ends, each player's pre-match state
+is restored and players return to where they joined from.
 
 ## Features
 
@@ -48,21 +48,32 @@ Drop the jar into `plugins/` and restart the server.
 
 ## Quick setup
 
+Minimum steps to play your first match:
+
 ```
-/ketto lobby set                      # where players return after a match
 /ketto arena create <arena>
 /ketto arena <arena> spawn set 1      # run while standing at spawn 1
 /ketto arena <arena> spawn set 2      # run while standing at spawn 2
-/ketto arena <arena> kit set          # copies your inventory as the arena kit
-/ketto arena <arena> sign set         # while looking at a sign: makes it a join sign
 /ketto arena <arena> enable
 ```
 
-Players then right-click the sign to join. First click waits for an opponent;
-a second player starts the countdown. Players can also challenge a chosen
-opponent directly with `/ketto challenge <player> [arena]`; the challenged
-player answers with `/ketto accept` or `/ketto deny`, and an unanswered
-challenge expires after `challenge-timeout-seconds`.
+Two players can then start a match right away: one runs `/ketto challenge <player>`
+(the arena name is optional when only one arena is joinable), and the other runs
+`/ketto accept` or `/ketto deny`. Unanswered challenges expire after
+`challenge-timeout-seconds`.
+
+### Optional setup
+
+```
+/ketto arena <arena> kit set          # copies your inventory as the arena kit (default: empty-handed)
+/ketto arena <arena> sign set         # while looking at a sign: register a join sign
+/ketto lobby set                      # fallback location if a player's pre-match position cannot be restored
+```
+
+With a join sign registered, players can also right-click it to join: the first
+click waits for an opponent, and a second player starts the countdown. Running
+`/ketto arena <arena> enable` or `/ketto arena <arena>` (as an admin) warns about
+any unset items.
 
 ## Commands
 
@@ -72,8 +83,8 @@ challenge expires after `challenge-timeout-seconds`.
 | `/ketto challenge <player> [arena]`     | everyone      | Challenge a player; arena optional when only one is joinable |
 | `/ketto accept` / `/ketto deny`         | everyone      | Answer a pending challenge                         |
 | `/ketto leave`                          | everyone      | Leave while waiting for an opponent                |
-| `/ketto arena <arena>`                  | everyone      | Show arena state and current matchup               |
-| `/ketto lobby set`                      | `ketto.admin` | Save your position as the lobby                    |
+| `/ketto arena <arena>`                  | everyone      | Show arena state, matchup, and (for admins) unset setup items |
+| `/ketto lobby set`                      | `ketto.admin` | Save your position as the fallback lobby           |
 | `/ketto arena create <arena>`           | `ketto.admin` | Create an arena                                    |
 | `/ketto arena <arena> remove`           | `ketto.admin` | Remove an arena (aborts any match)                 |
 | `/ketto arena <arena> spawn set <1\|2>` | `ketto.admin` | Save your position as a spawn                      |

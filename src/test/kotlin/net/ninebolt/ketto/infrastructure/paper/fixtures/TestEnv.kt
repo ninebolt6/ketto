@@ -169,6 +169,7 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
             services.challenges,
             ArenaCommand(
                 services.administration,
+                services.setupService,
                 services.participation,
                 services.signService,
                 services.lobbyService,

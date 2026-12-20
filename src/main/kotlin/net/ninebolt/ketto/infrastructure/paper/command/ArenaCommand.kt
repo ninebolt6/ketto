@@ -6,6 +6,7 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder
 import io.papermc.paper.command.brigadier.CommandSourceStack
 import io.papermc.paper.command.brigadier.Commands
 import net.ninebolt.ketto.application.ArenaAdministrationService
+import net.ninebolt.ketto.application.ArenaSetupService
 import net.ninebolt.ketto.application.ArenaSignService
 import net.ninebolt.ketto.application.LobbyService
 import net.ninebolt.ketto.application.MatchParticipationService
@@ -16,6 +17,7 @@ import java.util.function.Predicate
 
 class ArenaCommand(
     private val administration: ArenaAdministrationService,
+    setupService: ArenaSetupService,
     participation: MatchParticipationService,
     signService: ArenaSignService,
     lobbyService: LobbyService,
@@ -24,9 +26,9 @@ class ArenaCommand(
 
     private val lobbySet = LobbySetCommand(lobbyService, messenger)
     private val create = ArenaCreateCommand(administration, messenger)
-    private val info = ArenaInfoCommand(participation, messenger)
+    private val info = ArenaInfoCommand(setupService, participation, messenger)
     private val remove = ArenaRemoveCommand(administration, messenger)
-    private val enable = ArenaEnableCommand(administration, messenger)
+    private val enable = ArenaEnableCommand(administration, setupService, messenger)
     private val disable = ArenaDisableCommand(administration, messenger)
     private val spawnSet = ArenaSpawnSetCommand(administration, messenger)
     private val kitSet = ArenaKitSetCommand(administration, messenger)
