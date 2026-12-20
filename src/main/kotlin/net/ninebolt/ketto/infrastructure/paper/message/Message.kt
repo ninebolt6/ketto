@@ -143,6 +143,8 @@ sealed class Message(val key: MessageKey, vararg val args: Arg) {
     class ChallengeAcceptedOf(name: String) : Message(MessageKey.CHALLENGE_ACCEPTED_OF, Str("name", name))
     class ChallengeDeniedBy(name: String) : Message(MessageKey.CHALLENGE_DENIED_BY, Str("name", name))
     class ChallengeDeniedOf(name: String) : Message(MessageKey.CHALLENGE_DENIED_OF, Str("name", name))
+    class ChallengeCancelledTo(name: String) : Message(MessageKey.CHALLENGE_CANCELLED_TO, Str("name", name))
+    class ChallengeCancelledBy(name: String) : Message(MessageKey.CHALLENGE_CANCELLED_BY, Str("name", name))
     class ChallengeExpiredTo(name: String) : Message(MessageKey.CHALLENGE_EXPIRED_TO, Str("name", name))
     class ChallengeExpiredFrom(name: String) : Message(MessageKey.CHALLENGE_EXPIRED_FROM, Str("name", name))
     data object ChallengeNone : Message(MessageKey.CHALLENGE_NONE)
@@ -271,6 +273,8 @@ enum class MessageKey {
     CHALLENGE_ACCEPTED_OF,
     CHALLENGE_DENIED_BY,
     CHALLENGE_DENIED_OF,
+    CHALLENGE_CANCELLED_TO,
+    CHALLENGE_CANCELLED_BY,
     CHALLENGE_EXPIRED_TO,
     CHALLENGE_EXPIRED_FROM,
     CHALLENGE_NONE,

@@ -1,7 +1,9 @@
 package net.ninebolt.ketto.application
 
 import net.ninebolt.ketto.application.fixtures.TestApp
+import net.ninebolt.ketto.application.port.BackupRef
 import net.ninebolt.ketto.domain.ArenaState
+import net.ninebolt.ketto.domain.MatchId
 import net.ninebolt.ketto.domain.fixtures.arenaId
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
@@ -145,7 +147,7 @@ class ChallengeServiceTest {
     }
 
     @Test
-    fun `accept fails while the arena is busy but the challenge survives`() {
+    fun `accept fails while the arena is busy and discards the challenge`() {
         val app = TestApp()
         app.newArena()
         val alice = app.players.add("Alice")
@@ -157,10 +159,82 @@ class ChallengeServiceTest {
         val output = app.challenges.accept(bob.id, bob.name)
         assertEquals(AcceptOutput.Failed(JoinPairError.Busy), output)
         assertEquals(ArenaState.Kind.ONEMORE, app.state())
+        assertTrue(app.scheduler.oneShots.all { it.cancelled })
 
         assertEquals(null, app.participation.leave(carol.id))
+        assertEquals(AcceptOutput.NoChallenge, app.challenges.accept(bob.id, bob.name))
+    }
+
+    @Test
+    fun `accept discards the challenge when a participant already joined or the arena is unavailable`() {
+        val alreadyJoined = TestApp()
+        alreadyJoined.newArena("a1")
+        alreadyJoined.newArena("a2")
+        val alice = alreadyJoined.players.add("Alice")
+        val bob = alreadyJoined.players.add("Bob")
+        alreadyJoined.challenges.challenge(alice.id, alice.name, "Bob", "a1")
+        assertEquals(JoinOutput.JoinedWaiting, alreadyJoined.participation.join(alice.id, alice.name, arenaId("a2")))
+        assertEquals(
+            AcceptOutput.Failed(JoinPairError.AlreadyJoined),
+            alreadyJoined.challenges.accept(bob.id, bob.name),
+        )
+        assertTrue(alreadyJoined.scheduler.oneShots.all { it.cancelled })
+        assertEquals(AcceptOutput.NoChallenge, alreadyJoined.challenges.accept(bob.id, bob.name))
+
+        val disabled = TestApp()
+        disabled.newArena("a1")
+        val carol = disabled.players.add("Carol")
+        val dave = disabled.players.add("Dave")
+        disabled.challenges.challenge(carol.id, carol.name, "Dave", "a1")
+        assertEquals(null, disabled.administration.disable("a1"))
+        assertEquals(AcceptOutput.Failed(JoinPairError.NotEnabled), disabled.challenges.accept(dave.id, dave.name))
+        assertTrue(disabled.scheduler.oneShots.all { it.cancelled })
+        assertEquals(AcceptOutput.NoChallenge, disabled.challenges.accept(dave.id, dave.name))
+
+        val removed = TestApp()
+        removed.newArena("a1")
+        val eve = removed.players.add("Eve")
+        val frank = removed.players.add("Frank")
+        removed.challenges.challenge(eve.id, eve.name, "Frank", "a1")
+        assertEquals(null, removed.administration.remove("a1"))
+        assertEquals(AcceptOutput.Failed(JoinPairError.NotFound), removed.challenges.accept(frank.id, frank.name))
+        assertTrue(removed.scheduler.oneShots.all { it.cancelled })
+        assertEquals(AcceptOutput.NoChallenge, removed.challenges.accept(frank.id, frank.name))
+    }
+
+    @Test
+    fun `accept preserves the challenge when restore is pending`() {
+        val app = TestApp()
+        app.newArena()
+        val alice = app.players.add("Alice")
+        val bob = app.players.add("Bob")
+        app.challenges.challenge(alice.id, alice.name, "Bob", "arena1")
+        app.equipment.seedBackup(BackupRef.new(MatchId.new(), bob.id, bob.name))
+        app.equipment.failOnRestore = true
+
+        assertEquals(AcceptOutput.Failed(JoinPairError.RestorePending), app.challenges.accept(bob.id, bob.name))
+        assertTrue(app.scheduler.oneShots.none { it.cancelled })
+
+        app.equipment.failOnRestore = false
         assertIs<AcceptOutput.Started>(app.challenges.accept(bob.id, bob.name))
         assertEquals(ArenaState.Kind.COUNTDOWN, app.state())
+    }
+
+    @Test
+    fun `cancel cancels the outgoing challenge and its expiry`() {
+        val app = TestApp()
+        app.newArena()
+        val alice = app.players.add("Alice")
+        val bob = app.players.add("Bob")
+        app.challenges.challenge(alice.id, alice.name, "Bob", "arena1")
+
+        assertEquals(CancelOutput.NoChallenge, app.challenges.cancel(bob.id))
+        assertEquals(CancelOutput.Cancelled(bob.id, "Bob"), app.challenges.cancel(alice.id))
+        assertTrue(app.scheduler.oneShots.all { it.cancelled })
+        assertEquals(CancelOutput.NoChallenge, app.challenges.cancel(alice.id))
+        assertEquals(AcceptOutput.NoChallenge, app.challenges.accept(bob.id, bob.name))
+        assertEquals(ArenaState.Kind.WAITING, app.state())
+        assertIs<ChallengeOutput.Sent>(app.challenges.challenge(alice.id, alice.name, "Bob", "arena1"))
     }
 
     @Test

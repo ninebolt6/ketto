@@ -62,22 +62,40 @@ class ChallengeService(
             targetName,
             pending.arenaId,
         )
-        if (error != null) return AcceptOutput.Failed(error)
-        cancel(pending)
+        if (error != null) {
+            when (error) {
+                JoinPairError.AlreadyJoined,
+                JoinPairError.NotFound,
+                JoinPairError.NotEnabled,
+                JoinPairError.Busy,
+                -> discard(pending)
+
+                JoinPairError.RestorePending -> Unit
+            }
+            return AcceptOutput.Failed(error)
+        }
+        discard(pending)
         return AcceptOutput.Started(pending.challengerId, pending.challengerName, targetName, pending.arenaId.name)
     }
 
     fun deny(targetId: Uuid): DenyOutput {
         val pending = byTarget[targetId] ?: return DenyOutput.NoChallenge
-        cancel(pending)
+        discard(pending)
         return DenyOutput.Denied(pending.challengerId, pending.challengerName)
     }
 
-    fun cancelInvolving(playerId: Uuid) {
-        byTarget.values.filter { it.challengerId == playerId || it.targetId == playerId }.forEach(::cancel)
+    fun cancel(challengerId: Uuid): CancelOutput {
+        val pending = byTarget.values.firstOrNull { it.challengerId == challengerId }
+            ?: return CancelOutput.NoChallenge
+        discard(pending)
+        return CancelOutput.Cancelled(pending.targetId, pending.targetName)
     }
 
-    private fun cancel(pending: Pending) {
+    fun cancelInvolving(playerId: Uuid) {
+        byTarget.values.filter { it.challengerId == playerId || it.targetId == playerId }.forEach(::discard)
+    }
+
+    private fun discard(pending: Pending) {
         byTarget.remove(pending.targetId)
         pending.expiry.cancel()
     }
@@ -143,4 +161,9 @@ sealed interface AcceptOutput {
 sealed interface DenyOutput {
     data class Denied(val challengerId: Uuid, val challengerName: String) : DenyOutput
     data object NoChallenge : DenyOutput
+}
+
+sealed interface CancelOutput {
+    data class Cancelled(val targetId: Uuid, val targetName: String) : CancelOutput
+    data object NoChallenge : CancelOutput
 }

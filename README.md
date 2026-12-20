@@ -82,6 +82,7 @@ any unset items.
 | `/ketto stats [player]`                 | everyone      | Show your own or another player's stats            |
 | `/ketto challenge <player> [arena]`     | everyone      | Challenge a player; arena optional when only one is joinable |
 | `/ketto accept` / `/ketto deny`         | everyone      | Answer a pending challenge                         |
+| `/ketto cancel`                         | everyone      | Cancel your outgoing pending challenge             |
 | `/ketto leave`                          | everyone      | Leave while waiting for an opponent                |
 | `/ketto arena <arena>`                  | everyone      | Show arena state, matchup, and (for admins) unset setup items |
 | `/ketto lobby set`                      | `ketto.admin` | Save your position as the fallback lobby           |

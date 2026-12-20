@@ -1,9 +1,13 @@
 package net.ninebolt.ketto.infrastructure.paper.command
 
 import net.ninebolt.ketto.domain.ArenaState
+import net.ninebolt.ketto.domain.BlockPosition
+import net.ninebolt.ketto.domain.fixtures.arenaId
 import net.ninebolt.ketto.infrastructure.paper.fixtures.TestEnv
 import net.ninebolt.ketto.infrastructure.paper.fixtures.drainMessages
+import net.ninebolt.ketto.infrastructure.paper.fixtures.interact
 import net.ninebolt.ketto.infrastructure.paper.fixtures.runCommand
+import net.ninebolt.ketto.infrastructure.paper.fixtures.signBlock
 import net.ninebolt.ketto.infrastructure.paper.fixtures.tabComplete
 import net.ninebolt.ketto.infrastructure.paper.fixtures.uuid
 import org.junit.jupiter.api.AfterEach
@@ -125,7 +129,7 @@ class ChallengeCommandTest {
     }
 
     @Test
-    fun `accept and deny without a challenge report none`() {
+    fun `accept and deny and cancel without a challenge report none`() {
         val bob = env.player("Bob")
 
         env.runCommand(bob, "accept")
@@ -133,6 +137,92 @@ class ChallengeCommandTest {
 
         env.runCommand(bob, "deny")
         assertTrue(bob.drainMessages().any { it.contains("You have no pending challenge") })
+
+        env.runCommand(bob, "cancel")
+        assertTrue(bob.drainMessages().any { it.contains("You have no pending challenge") })
+    }
+
+    @Test
+    fun `cancel notifies both players and cancels the expiry timer`() {
+        env.newArena()
+        val alice = env.player("Alice")
+        val bob = env.player("Bob")
+        env.runCommand(alice, "challenge", "Bob", "arena1")
+        alice.drainMessages()
+        bob.drainMessages()
+
+        env.runCommand(bob, "cancel")
+        assertTrue(bob.drainMessages().any { it.contains("You have no pending challenge") })
+
+        env.runCommand(alice, "cancel")
+        assertTrue(alice.drainMessages().any { it.contains("You cancelled your challenge to Bob") })
+        assertTrue(bob.drainMessages().any { it.contains("Alice cancelled their challenge") })
+        assertEquals(ArenaState.Kind.WAITING, env.state("arena1"))
+
+        env.runCommand(bob, "accept")
+        assertTrue(bob.drainMessages().any { it.contains("You have no pending challenge") })
+
+        env.tick(TestEnv.CHALLENGE_TIMEOUT_TICKS.toInt() + 1)
+        assertTrue(alice.drainMessages().isEmpty())
+        assertTrue(bob.drainMessages().isEmpty())
+    }
+
+    @Test
+    fun `accept failure discards the pending challenge`() {
+        env.newArena()
+        val alice = env.player("Alice")
+        val bob = env.player("Bob")
+        val carol = env.player("Carol")
+        env.runCommand(alice, "challenge", "Bob", "arena1")
+        env.join(carol)
+        bob.drainMessages()
+
+        env.runCommand(bob, "accept")
+        assertTrue(bob.drainMessages().any { it.contains("That arena is busy right now") })
+
+        env.runCommand(carol, "leave")
+        env.runCommand(bob, "accept")
+        assertTrue(bob.drainMessages().any { it.contains("You have no pending challenge") })
+    }
+
+    @Test
+    fun `sign join discards pending challenges for either participant`() {
+        env.newArena("a1")
+        env.newArena("a2")
+        env.signRepository.setSign(arenaId("a2"), BlockPosition.new("world", 3, 64, 3))
+        val sign = env.signBlock(3, 64, 3)
+        val alice = env.player("Alice")
+        val bob = env.player("Bob")
+
+        env.runCommand(alice, "challenge", "Bob", "a1")
+        env.fire(interact(alice, sign))
+        bob.drainMessages()
+        env.runCommand(bob, "accept")
+        assertTrue(bob.drainMessages().any { it.contains("You have no pending challenge") })
+
+        env.runCommand(alice, "leave")
+        env.runCommand(alice, "challenge", "Bob", "a1")
+        env.fire(interact(bob, sign))
+        bob.drainMessages()
+        env.runCommand(bob, "accept")
+        assertTrue(bob.drainMessages().any { it.contains("You have no pending challenge") })
+    }
+
+    @Test
+    fun `failed sign join preserves a pending challenge`() {
+        env.newArena("a1")
+        env.newArena("a2", enabled = false)
+        env.signRepository.setSign(arenaId("a2"), BlockPosition.new("world", 3, 64, 3))
+        val alice = env.player("Alice")
+        val bob = env.player("Bob")
+
+        env.runCommand(alice, "challenge", "Bob", "a1")
+        env.fire(interact(alice, env.signBlock(3, 64, 3)))
+        bob.drainMessages()
+
+        env.runCommand(bob, "accept")
+        assertTrue(bob.drainMessages().any { it.contains("You accepted Alice's challenge!") })
+        assertEquals(ArenaState.Kind.COUNTDOWN, env.state("a1"))
     }
 
     @Test

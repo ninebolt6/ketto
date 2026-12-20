@@ -160,6 +160,9 @@ private class PluginModule(
         )
         manager.registerEvents(ArenaGuardListener(services.participation), plugin)
         manager.registerEvents(ArenaTeleportListener(services.participation, lookup), plugin)
-        manager.registerEvents(ArenaSignListener(services.participation, services.signService, messenger), plugin)
+        manager.registerEvents(
+            ArenaSignListener(services.participation, services.signService, services.challenges, messenger),
+            plugin,
+        )
     }
 }
