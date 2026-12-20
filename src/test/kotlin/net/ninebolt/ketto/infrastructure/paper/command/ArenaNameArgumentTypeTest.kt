@@ -32,4 +32,13 @@ class ArenaNameArgumentTypeTest {
     fun `native type delegates to a brigadier string type`() {
         assertIs<StringArgumentType>(ArenaNameArgumentType.getNativeType())
     }
+
+    @Test
+    fun `quoteArenaName wraps whitespace and leading quote names for replay`() {
+        assertEquals("arena1", quoteArenaName("arena1"))
+        assertEquals("\"my arena\"", quoteArenaName("my arena"))
+        assertEquals(""""\"quoted\""""", quoteArenaName("\"quoted\""))
+        assertEquals("my arena", ArenaNameArgumentType.parse(StringReader(quoteArenaName("my arena"))))
+        assertEquals("\"quoted\"", ArenaNameArgumentType.parse(StringReader(quoteArenaName("\"quoted\""))))
+    }
 }

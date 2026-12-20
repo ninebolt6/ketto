@@ -4,6 +4,7 @@ import net.ninebolt.ketto.application.port.BackupRef
 import net.ninebolt.ketto.application.port.PersistenceException
 import org.bukkit.GameMode
 import org.bukkit.configuration.ConfigurationSection
+import org.bukkit.configuration.InvalidConfigurationException
 import org.bukkit.configuration.file.YamlConfiguration
 
 internal object BackupPayloadCodec {
@@ -17,13 +18,14 @@ internal object BackupPayloadCodec {
         yaml["fly-speed"] = backup.flySpeed.toDouble()
         yaml["walk-speed"] = backup.walkSpeed.toDouble()
         yaml["health"] = backup.health
+        yaml["absorption-amount"] = backup.absorptionAmount
         yaml["food-level"] = backup.foodLevel
         yaml["saturation"] = backup.saturation.toDouble()
         yaml["exhaustion"] = backup.exhaustion.toDouble()
         yaml["xp-level"] = backup.xpLevel
         yaml["xp-progress"] = backup.xpProgress.toDouble()
         yaml["total-experience"] = backup.totalExperience
-        yaml["captured-at"] = backup.capturedAtMillis
+        yaml["captured-at-tick"] = backup.capturedAtTick
         yaml["potion-effects"] = backup.potionEffects.map {
             mapOf(
                 "type" to it.type,
@@ -42,6 +44,15 @@ internal object BackupPayloadCodec {
             yaml["return-position.yaw"] = it.yaw.toDouble()
             yaml["return-position.pitch"] = it.pitch.toDouble()
         }
+        yaml["velocity-x"] = backup.velocityX
+        yaml["velocity-y"] = backup.velocityY
+        yaml["velocity-z"] = backup.velocityZ
+        yaml["fall-distance"] = backup.fallDistance.toDouble()
+        yaml["remaining-air"] = backup.remainingAir
+        yaml["fire-ticks"] = backup.fireTicks
+        yaml["freeze-ticks"] = backup.freezeTicks
+        yaml["arrows-in-body"] = backup.arrowsInBody
+        yaml["bee-stingers-in-body"] = backup.beeStingersInBody
         yaml["selected-slot"] = backup.selectedSlot
         return yaml.saveToString()
     }
@@ -58,6 +69,7 @@ internal object BackupPayloadCodec {
                 flySpeed = decodeFloat("fly speed", yaml["fly-speed"]),
                 walkSpeed = decodeFloat("walk speed", yaml["walk-speed"]),
                 health = decodeDouble("health", yaml["health"]),
+                absorptionAmount = decodeDouble("absorption amount", yaml["absorption-amount"]),
                 foodLevel = decodeInt("food level", yaml["food-level"]),
                 saturation = decodeFloat("saturation", yaml["saturation"]),
                 exhaustion = decodeFloat("exhaustion", yaml["exhaustion"]),
@@ -65,11 +77,22 @@ internal object BackupPayloadCodec {
                 xpProgress = decodeFloat("xp progress", yaml["xp-progress"]),
                 totalExperience = decodeInt("total experience", yaml["total-experience"]),
                 potionEffects = decodePotionEffects(yaml.getMapList("potion-effects")),
-                capturedAtMillis = decodeLong("capture time", yaml["captured-at"]),
+                capturedAtTick = decodeLong("capture tick", yaml["captured-at-tick"]),
                 returnPosition = decodePosition(yaml.getConfigurationSection("return-position")),
+                velocityX = decodeDouble("velocity x", yaml["velocity-x"]),
+                velocityY = decodeDouble("velocity y", yaml["velocity-y"]),
+                velocityZ = decodeDouble("velocity z", yaml["velocity-z"]),
+                fallDistance = decodeFloat("fall distance", yaml["fall-distance"]),
+                remainingAir = decodeInt("remaining air", yaml["remaining-air"]),
+                fireTicks = decodeInt("fire ticks", yaml["fire-ticks"]),
+                freezeTicks = decodeInt("freeze ticks", yaml["freeze-ticks"]),
+                arrowsInBody = decodeInt("arrows in body", yaml["arrows-in-body"]),
+                beeStingersInBody = decodeInt("bee stingers in body", yaml["bee-stingers-in-body"]),
                 selectedSlot = decodeSelectedSlot(yaml["selected-slot"]),
             )
-        } catch (e: Exception) {
+        } catch (e: InvalidConfigurationException) {
+            throw PersistenceException("Could not decode backup payload", e)
+        } catch (e: IllegalArgumentException) {
             throw PersistenceException("Could not decode backup payload", e)
         }
     }
@@ -109,8 +132,6 @@ internal object BackupPayloadCodec {
         return slot
     }
 
-    private const val LAST_HOTBAR_SLOT = 8
-
     private fun decodePotionEffects(rows: List<Map<*, *>>): List<PersistedPotionEffect> = rows.map { row ->
         PersistedPotionEffect(
             type = row["type"] as? String
@@ -129,6 +150,8 @@ internal object BackupPayloadCodec {
                 ?: throw IllegalArgumentException("Unexpected backup potion effect icon flag: ${row["icon"]}"),
         )
     }
+
+    private const val LAST_HOTBAR_SLOT = 8
 
     private fun decodePosition(section: ConfigurationSection?): PersistedPosition {
         val position = requireNotNull(section) { "Missing backup return position" }

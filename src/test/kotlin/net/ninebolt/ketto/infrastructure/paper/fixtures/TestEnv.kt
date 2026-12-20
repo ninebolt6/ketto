@@ -20,6 +20,7 @@ import net.ninebolt.ketto.infrastructure.paper.ArenaGuardListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaMatchListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaSignListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaTeleportListener
+import net.ninebolt.ketto.infrastructure.paper.BackupGameClock
 import net.ninebolt.ketto.infrastructure.paper.LanguageCode
 import net.ninebolt.ketto.infrastructure.paper.LanguageSetting
 import net.ninebolt.ketto.infrastructure.paper.PaperDisplay
@@ -119,7 +120,7 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
     val lookup = PaperPlayerLookup(server)
     val playerPort = PaperPlayers(lookup, server, plugin, logger)
     val schedulerPort = PaperScheduler(plugin)
-    var timeMillis = System.currentTimeMillis()
+    var gameTimeTicks = 0L
 
     private inner class Deps(
         val store: SqliteStore,
@@ -130,7 +131,15 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
         val arenaRepository = SqliteArenaRepository(store)
         val lobbyRepository = SqliteLobbyRepository(store)
         val signRepository = SqliteArenaSignRepository(store)
-        val equipment = PaperEquipment(backupStore, kitStore, lookup, server) { timeMillis }
+        val backupClock = BackupGameClock(backupStore, { gameTimeTicks }, schedulerPort)
+        val equipment = PaperEquipment(
+            backupStore,
+            kitStore,
+            lookup,
+            server = server,
+            backupClock = backupClock,
+            runNextTick = { task -> server.scheduler.runTask(plugin, Runnable { task() }) },
+        )
         val presentation = PaperPresentation(server, messenger)
         val display = PaperDisplay(server, messenger, logger)
         val services = KettoServices(
@@ -154,12 +163,10 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
             logger = logger,
         )
         val command = KettoCommand(
-            services.participation,
-            services.administration,
-            services.statsService,
-            services.challenges,
+            services,
             ArenaCommand(
                 services.administration,
+                services.setupService,
                 services.participation,
                 services.signService,
                 services.lobbyService,
@@ -190,6 +197,7 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
     val display get() = deps.display
     val sessions get() = deps.services.sessions
     val recovery get() = deps.services.recovery
+    val pendingRecovery get() = deps.services.pendingRecovery
     val participation get() = deps.services.participation
     val lifecycle get() = deps.services.lifecycle
     val administration get() = deps.services.administration
@@ -324,8 +332,15 @@ private class ScoreboardStub : ScoreboardMock() {
 class ArenaPlayerMock(server: ServerMock, name: String, uuid: UUID) : PlayerMock(server, name, uuid) {
     // getTargetBlockExact is unimplemented in MockBukkit, so this stub returns the looked-at block
     var targetBlock: Block? = null
+    private var beeStingers = 0
 
     override fun getTargetBlockExact(maxDistance: Int): Block? = targetBlock
+
+    override fun getBeeStingersInBody(): Int = beeStingers
+
+    override fun setBeeStingersInBody(count: Int) {
+        beeStingers = count
+    }
 
     override fun respawn(): PlayerRespawnEvent {
         val event = super.respawn()

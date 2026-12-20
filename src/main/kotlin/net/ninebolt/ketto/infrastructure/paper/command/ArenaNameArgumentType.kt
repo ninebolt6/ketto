@@ -23,3 +23,17 @@ internal object ArenaNameArgumentType : CustomArgumentType<String, String> {
 
     override fun getNativeType(): ArgumentType<String> = StringArgumentType.string()
 }
+
+// The parser stops unquoted names at whitespace and treats leading quotes as delimited strings
+internal fun quoteArenaName(name: String): String {
+    val needsQuotes = name.any(Char::isWhitespace) || name.startsWith('"') || name.startsWith('\'')
+    if (!needsQuotes) return name
+    return buildString {
+        append('"')
+        name.forEach { c ->
+            if (c == '"' || c == '\\') append('\\')
+            append(c)
+        }
+        append('"')
+    }
+}

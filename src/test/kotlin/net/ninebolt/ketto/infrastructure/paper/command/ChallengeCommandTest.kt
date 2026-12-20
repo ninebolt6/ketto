@@ -48,7 +48,20 @@ class ChallengeCommandTest {
         env.runCommand(alice, "challenge", "Bob", "arena1")
 
         assertTrue(alice.drainMessages().any { it.contains("Challenge sent to Bob in arena arena1") })
-        assertTrue(bob.drainMessages().any { it.contains("Alice has challenged you in arena arena1!") })
+        assertTrue(bob.drainMessages().any { it.contains("Alice has challenged you in arena arena1 (first to 3)!") })
+    }
+
+    @Test
+    fun `challenge received message reflects configured required wins`() {
+        env.close()
+        env = TestEnv(folder, requiredWins = 5)
+        env.newArena()
+        val alice = env.player("Alice")
+        val bob = env.player("Bob")
+
+        env.runCommand(alice, "challenge", "Bob", "arena1")
+
+        assertTrue(bob.drainMessages().any { it.contains("Alice has challenged you in arena arena1 (first to 5)!") })
     }
 
     @Test

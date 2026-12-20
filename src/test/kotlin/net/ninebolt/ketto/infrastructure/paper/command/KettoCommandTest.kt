@@ -111,9 +111,11 @@ class KettoCommandTest {
         val arenaArg = arena.getChild("arena")
         assertTrue(root.getChild("stats").canUse(nonOp) && root.getChild("leave").canUse(nonOp))
         assertFalse(root.getChild("lobby").canUse(nonOp))
+        assertFalse(root.getChild("recovery").canUse(nonOp))
         assertFalse(arena.getChild("create").canUse(nonOp))
         arenaArg.children.forEach { assertFalse(it.canUse(nonOp), it.name) }
         assertTrue(root.getChild("lobby").canUse(asOp))
+        assertTrue(root.getChild("recovery").canUse(asOp))
         assertTrue(arena.getChild("create").canUse(asOp))
         arenaArg.children.forEach { assertTrue(it.canUse(asOp), it.name) }
         assertTrue(env.tabComplete(p, "arena", "").contains("Arena1"))

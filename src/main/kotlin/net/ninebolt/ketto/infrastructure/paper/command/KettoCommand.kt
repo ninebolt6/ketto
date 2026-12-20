@@ -6,28 +6,23 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder
 import com.mojang.brigadier.tree.LiteralCommandNode
 import io.papermc.paper.command.brigadier.CommandSourceStack
 import io.papermc.paper.command.brigadier.Commands
-import net.ninebolt.ketto.application.ArenaAdministrationService
-import net.ninebolt.ketto.application.ChallengeService
-import net.ninebolt.ketto.application.MatchParticipationService
-import net.ninebolt.ketto.application.PlayerStatsService
+import net.ninebolt.ketto.application.KettoServices
 import net.ninebolt.ketto.infrastructure.paper.message.Message
 import net.ninebolt.ketto.infrastructure.paper.message.Messenger
 import org.bukkit.entity.Player
 
 class KettoCommand(
-    participation: MatchParticipationService,
-    private val administration: ArenaAdministrationService,
-    statsService: PlayerStatsService,
-    challenges: ChallengeService,
+    private val services: KettoServices,
     private val arenaCommand: ArenaCommand,
     messenger: Messenger,
 ) : BrigadierCommand(messenger) {
 
-    private val stats = StatsCommand(statsService, messenger)
-    private val leave = LeaveCommand(participation, messenger)
-    private val challenge = ChallengeCommand(challenges, messenger)
-    private val accept = AcceptCommand(challenges, messenger)
-    private val deny = DenyCommand(challenges, messenger)
+    private val stats = StatsCommand(services.statsService, messenger)
+    private val leave = LeaveCommand(services.participation, messenger)
+    private val challenge = ChallengeCommand(services.challenges, messenger)
+    private val accept = AcceptCommand(services.challenges, messenger)
+    private val deny = DenyCommand(services.challenges, messenger)
+    private val recovery = RecoveryCommand(services.pendingRecovery, messenger)
 
     fun node(): LiteralCommandNode<CommandSourceStack> = Commands.literal("ketto")
         .executes(send(Message.UsageRoot))
@@ -36,9 +31,14 @@ class KettoCommand(
         .then(challengeNode())
         .then(Commands.literal("accept").executes(playerOnly { player, _ -> accept.execute(player) }))
         .then(Commands.literal("deny").executes(playerOnly { player, _ -> deny.execute(player) }))
+        .then(recoveryNode())
         .then(arenaCommand.lobbyNode())
         .then(arenaCommand.arenaNode())
         .build()
+
+    private fun recoveryNode() = Commands.literal("recovery").requires(adminOnly)
+        .executes(send(Message.UsageRecovery))
+        .then(Commands.literal("list").executes(exec { ctx -> recovery.list(ctx.source.sender) }))
 
     private fun statsNode() = Commands.literal("stats")
         .executes(playerOnly { player, _ -> stats.execute(player, null) })
@@ -67,7 +67,7 @@ class KettoCommand(
                 .then(
                     Commands.argument("arena", ArenaNameArgumentType)
                         .suggests { _, builder ->
-                            suggestArenaNames(administration.arenaNames(), builder)
+                            suggestArenaNames(services.administration.arenaNames(), builder)
                             builder.buildFuture()
                         }
                         .executes(

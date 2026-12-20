@@ -2,6 +2,7 @@ package net.ninebolt.ketto.infrastructure.paper
 
 import net.ninebolt.ketto.application.port.PlayerHandle
 import net.ninebolt.ketto.application.port.PlayerPort
+import net.ninebolt.ketto.domain.PlayerMovement
 import net.ninebolt.ketto.domain.WorldPosition
 import org.bukkit.GameMode
 import org.bukkit.Location
@@ -11,6 +12,7 @@ import org.bukkit.entity.Player
 import org.bukkit.event.player.PlayerTeleportEvent
 import org.bukkit.plugin.IllegalPluginAccessException
 import org.bukkit.plugin.java.JavaPlugin
+import org.bukkit.util.Vector
 import java.util.logging.Logger
 import kotlin.uuid.Uuid
 import kotlin.uuid.toJavaUuid
@@ -127,18 +129,23 @@ private class PaperPlayerHandle(
         player.fireTicks = 0
     }
 
-    override fun teleport(position: WorldPosition) {
+    override fun teleport(position: WorldPosition): Boolean {
         val world = server.getWorld(position.world)
         if (world == null) {
             logger.warning("World '${position.world}' is not loaded; skipping teleport")
-            return
+            return false
         }
-        lookup.scopePluginTeleport(id) {
+        return lookup.scopePluginTeleport(id) {
             player.teleport(
                 Location(world, position.x, position.y, position.z, position.yaw, position.pitch),
                 PlayerTeleportEvent.TeleportCause.PLUGIN,
             )
         }
+    }
+
+    override fun restoreMovement(movement: PlayerMovement) {
+        player.velocity = Vector(movement.velocityX, movement.velocityY, movement.velocityZ)
+        player.fallDistance = movement.fallDistance
     }
 
     private companion object {

@@ -36,7 +36,7 @@ class SqliteBackupStoreTest {
     }
 
     @Test
-    fun `backup payload round trips the scalar player state`() = withStore(folder) { store ->
+    fun `backup payload round trips the complete player state`() = withStore(folder) { store ->
         val backups = SqliteBackupStore(store)
         val p = newParticipant("Alice")
         val ref = BackupRef.new(MatchId.new(), p.id, p.name)
@@ -45,12 +45,26 @@ class SqliteBackupStoreTest {
             flySpeed = 0.2f,
             walkSpeed = 0.15f,
             health = 13.5,
+            absorptionAmount = 6.0,
             foodLevel = 13,
             saturation = 2.5f,
             exhaustion = 1.25f,
             xpLevel = 7,
             xpProgress = 0.4f,
             totalExperience = 123,
+            potionEffects = listOf(
+                PersistedPotionEffect("minecraft:speed", 300, 1, ambient = true, particles = false, icon = true),
+            ),
+            capturedAtTick = 456L,
+            velocityX = 0.3,
+            velocityY = 0.4,
+            velocityZ = -0.5,
+            fallDistance = 2.5f,
+            remainingAir = 123,
+            fireTicks = 40,
+            freezeTicks = 60,
+            arrowsInBody = 2,
+            beeStingersInBody = 1,
             selectedSlot = 4,
         )
 
@@ -165,5 +179,42 @@ class SqliteBackupStoreTest {
             InventoryPayloadCodec.encode(PaperInventorySnapshot()),
         )
         assertEquals(0, SqliteBackupStore(store).pendingRefs().size)
+    }
+
+    @Test
+    fun `inspectBackups classifies valid and unreadable rows without dropping them`() = withStore(folder) { store ->
+        val backups = SqliteBackupStore(store)
+        val validPlayer = newParticipant("Alice")
+        val validRef = BackupRef.new(MatchId.new(), validPlayer.id, validPlayer.name)
+        val validBackup = persistedBackup(validRef, PaperInventorySnapshot())
+        backups.saveBackups(listOf(validBackup))
+
+        val badPayloadId = Uuid.random()
+        val badPayloadPlayerId = Uuid.random()
+        store.exec(
+            "INSERT INTO backups(backup_id, match_id, player_uuid, player_name, payload) VALUES (?, ?, ?, ?, ?)",
+            badPayloadId.toString(),
+            Uuid.random().toString(),
+            badPayloadPlayerId.toString(),
+            "Bob",
+            "not: [valid",
+        )
+        store.exec(
+            "INSERT INTO backups(backup_id, match_id, player_uuid, player_name, payload) VALUES (?, ?, ?, ?, ?)",
+            "bad-backup-id",
+            Uuid.random().toString(),
+            "not-a-uuid",
+            "Charlie",
+            InventoryPayloadCodec.encode(PaperInventorySnapshot()),
+        )
+
+        assertEquals(
+            listOf(
+                InspectedBackup.Decoded(validBackup),
+                InspectedBackup.Unreadable(badPayloadId.toString(), badPayloadPlayerId, "Bob"),
+                InspectedBackup.Unreadable("bad-backup-id", null, "Charlie"),
+            ),
+            backups.inspectBackups(),
+        )
     }
 }

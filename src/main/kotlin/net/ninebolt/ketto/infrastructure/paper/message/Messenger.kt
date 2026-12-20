@@ -41,15 +41,17 @@ class Messenger private constructor(
             key
         }
 
-    fun render(message: Message, lang: String = serverLang.value): Component = mini.deserialize(
-        template(lang, message.key.name),
-        *message.args.map { arg ->
-            when (arg) {
-                is Message.Str -> Placeholder.unparsed(arg.name, arg.value)
-                is Message.Nested -> Placeholder.component(arg.name, render(arg.message, lang))
-            }
-        }.toTypedArray<TagResolver>(),
-    )
+    fun render(message: Message, lang: String = serverLang.value): Component {
+        val tags = TagResolver.resolver(
+            message.args.map { arg ->
+                when (arg) {
+                    is Message.Str -> Placeholder.unparsed(arg.name, arg.value)
+                    is Message.Nested -> Placeholder.component(arg.name, render(arg.message, lang))
+                }
+            },
+        )
+        return mini.deserialize(template(lang, message.key.name), tags)
+    }
 
     fun send(sender: CommandSender, message: Message) {
         val lang = localeOf(sender)

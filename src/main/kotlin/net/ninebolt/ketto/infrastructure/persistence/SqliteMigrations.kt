@@ -39,17 +39,20 @@ internal class SqliteMigrations(private val connection: Connection) {
 
     private fun applyStep(statements: List<String>) {
         connection.autoCommit = false
+        var committed = false
         try {
             connection.createStatement().use { st -> statements.forEach(st::execute) }
             connection.commit()
-        } catch (e: Throwable) {
-            try {
-                connection.rollback()
-            } catch (_: SQLException) {
-            }
-            if (e !is Exception) throw e
-            throw e as? PersistenceException ?: PersistenceException("Schema migration failed", e)
+            committed = true
+        } catch (e: SQLException) {
+            throw PersistenceException("Schema migration failed", e)
         } finally {
+            if (!committed) {
+                try {
+                    connection.rollback()
+                } catch (_: SQLException) {
+                }
+            }
             try {
                 connection.autoCommit = true
             } catch (_: SQLException) {
@@ -65,6 +68,6 @@ internal class SqliteMigrations(private val connection: Connection) {
     }
 
     private companion object {
-        const val LATEST_VERSION = 1
+        const val LATEST_VERSION = 2
     }
 }

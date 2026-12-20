@@ -4,9 +4,12 @@ import net.ninebolt.ketto.application.port.BackupRef
 import net.ninebolt.ketto.application.port.InventoryBackupPort
 import net.ninebolt.ketto.application.port.KitPort
 import net.ninebolt.ketto.application.port.PersistenceException
+import net.ninebolt.ketto.application.port.ReturnState
+import net.ninebolt.ketto.application.port.StoredBackup
 import net.ninebolt.ketto.domain.Arena
 import net.ninebolt.ketto.domain.MatchId
 import net.ninebolt.ketto.domain.Participant
+import net.ninebolt.ketto.domain.PlayerMovement
 import net.ninebolt.ketto.domain.WorldPosition
 import kotlin.uuid.Uuid
 
@@ -18,6 +21,7 @@ class FakeEquipment(var players: FakePlayers? = null) :
     val discarded = mutableListOf<BackupRef>()
     val kitApplies = mutableListOf<Pair<Arena.Id, Uuid>>()
     val savedKits = mutableListOf<Pair<Arena.Id, Uuid>>()
+    val configuredKits = mutableSetOf<Arena.Id>()
     val forgottenKits = mutableListOf<Arena.Id>()
     val stripped = mutableListOf<Uuid>()
     val discardedResidues = mutableListOf<Arena.Id>()
@@ -29,6 +33,10 @@ class FakeEquipment(var players: FakePlayers? = null) :
     var failOnRestore = false
     var failOnPendingRefs: PersistenceException? = null
     var failOnFindPending: PersistenceException? = null
+    var failOnInspectPending: PersistenceException? = null
+    val unreadableBackups = mutableListOf<StoredBackup.Unreadable>()
+    var deferExactRestore = false
+    val exactRestoreCallbacks = mutableListOf<() -> Unit>()
 
     override fun backupBeforeMatch(match: MatchId, participants: List<Participant>): List<BackupRef> {
         backupCalls++
@@ -39,12 +47,18 @@ class FakeEquipment(var players: FakePlayers? = null) :
     }
 
     var returnPosition: WorldPosition = WorldPosition.new("world", 0.0, 64.0, 0.0)
+    var returnMovement: PlayerMovement = PlayerMovement(0.0, 0.0, 0.0, 0.0f)
 
-    override fun restore(backup: BackupRef): WorldPosition {
+    override fun restore(backup: BackupRef, onExactRestore: () -> Unit): ReturnState {
         if (failOnRestore) throw PersistenceException("restore failed")
         restored += backup
         players?.players?.get(backup.playerId)?.events?.add("restore")
-        return returnPosition
+        if (deferExactRestore) {
+            exactRestoreCallbacks += onExactRestore
+        } else {
+            onExactRestore()
+        }
+        return ReturnState(returnPosition, returnMovement)
     }
 
     override fun discard(backup: BackupRef) {
@@ -63,6 +77,11 @@ class FakeEquipment(var players: FakePlayers? = null) :
         return storedBackups.values.toList()
     }
 
+    override fun inspectPending(): List<StoredBackup> {
+        failOnInspectPending?.let { throw it }
+        return storedBackups.values.map(StoredBackup::Valid) + unreadableBackups
+    }
+
     fun seedBackup(ref: BackupRef) {
         putBackup(ref)
     }
@@ -72,6 +91,8 @@ class FakeEquipment(var players: FakePlayers? = null) :
         storedBackups[ref.backupId] = ref
     }
 
+    override fun hasKit(arena: Arena.Id): Boolean = arena in configuredKits
+
     override fun applyKit(arena: Arena.Id, playerId: Uuid) {
         applyCalls++
         if (applyCalls == failOnApplyAt) throw PersistenceException("kit apply failed")
@@ -80,10 +101,12 @@ class FakeEquipment(var players: FakePlayers? = null) :
 
     override fun saveKit(arena: Arena.Id, playerId: Uuid) {
         savedKits += arena to playerId
+        configuredKits += arena
     }
 
     override fun forgetKit(arena: Arena.Id) {
         forgottenKits += arena
+        configuredKits -= arena
     }
 
     override fun stripKit(playerId: Uuid) {

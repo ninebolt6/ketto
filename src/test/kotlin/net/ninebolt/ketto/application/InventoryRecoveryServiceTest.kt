@@ -7,6 +7,7 @@ import net.ninebolt.ketto.domain.ArenaState
 import net.ninebolt.ketto.domain.DefeatCause
 import net.ninebolt.ketto.domain.MatchId
 import net.ninebolt.ketto.domain.Participant
+import net.ninebolt.ketto.domain.PlayerMovement
 import net.ninebolt.ketto.domain.WorldPosition
 import net.ninebolt.ketto.domain.fixtures.arenaId
 import org.junit.jupiter.api.Test
@@ -79,6 +80,40 @@ class InventoryRecoveryServiceTest {
     }
 
     @Test
+    fun `pending login recovery applies the backed up movement`() {
+        val app = TestApp()
+        val p = app.players.add("Alice")
+        val movement = PlayerMovement(0.3, 0.4, -0.5, 2.5f)
+        app.equipment.returnMovement = movement
+        app.equipment.seedBackup(backupRef(p.id, p.name))
+
+        app.participation.restorePending(p.id)
+
+        assertEquals(listOf(movement), p.movements)
+    }
+
+    @Test
+    fun `failed return teleport falls back to the lobby without applying movement`() {
+        val app = TestApp()
+        val p = app.players.add("Alice")
+        val lobby = WorldPosition.new("world", 9.0, 64.0, 9.0)
+        app.arenaRepository.lobbyPosition = lobby
+        app.equipment.returnMovement = PlayerMovement(0.3, 0.4, -0.5, 2.5f)
+        app.equipment.seedBackup(backupRef(p.id, p.name))
+        p.teleportSucceeds = false
+        var teleportAttempts = 0
+        p.onTeleport = {
+            teleportAttempts++
+            p.teleportSucceeds = teleportAttempts > 1
+        }
+
+        app.participation.restorePending(p.id)
+
+        assertEquals(listOf(app.equipment.returnPosition, lobby), p.teleports)
+        assertTrue(p.movements.isEmpty())
+    }
+
+    @Test
     fun `shutdown retains pending records when the backup listing fails`() {
         val app = TestApp()
         val ref = backupRef(Uuid.random(), "Alice")
@@ -92,7 +127,7 @@ class InventoryRecoveryServiceTest {
     @Test
     fun `dead loser who quits before respawn restores once after rejoin`() {
         val app = TestApp(requiredWins = 1)
-        val (_, p2) = app.startMatch()
+        val (p1, p2) = app.startMatch()
         p2.dead = true
         app.participation.defeat(p2.id, DefeatCause.DEATH)
         assertEquals(ArenaState.Kind.WAITING, app.state())
@@ -103,12 +138,13 @@ class InventoryRecoveryServiceTest {
         app.players.quittingScope(p2) {
             app.participation.quit(p2.id)
         }
-        assertEquals(1, app.equipment.restored.size)
+        assertTrue(app.equipment.restored.isEmpty())
         assertEquals(pending, app.recovery.findPending(p2.id))
 
         p2.online = true
         app.participation.restorePending(p2.id)
         app.scheduler.runOneShots()
+        assertEquals(1, app.equipment.restored.count { it.playerId == p1.id })
         assertEquals(1, app.equipment.restored.count { it.playerId == p2.id })
         assertTrue(app.equipment.storedBackups.isEmpty())
     }
@@ -186,6 +222,26 @@ class InventoryRecoveryServiceTest {
         assertEquals(1, app.equipment.restored.size)
         assertTrue(app.equipment.storedBackups.containsKey(ref.backupId))
         assertTrue(app.logger.reports.any { it.message.contains("Could not discard") })
+    }
+
+    @Test
+    fun `backup record is retained until exact restore completes`() {
+        val app = TestApp()
+        val p = app.players.add("Alice")
+        val ref = backupRef(p.id, "Alice")
+        app.equipment.seedBackup(ref)
+        app.equipment.deferExactRestore = true
+
+        app.participation.restorePending(p.id)
+
+        assertEquals(1, app.equipment.restored.size)
+        assertNotNull(app.recovery.findPending(p.id))
+        assertTrue(app.equipment.storedBackups.containsKey(ref.backupId))
+
+        app.equipment.exactRestoreCallbacks.single()()
+
+        assertNull(app.recovery.findPending(p.id))
+        assertTrue(app.equipment.storedBackups.isEmpty())
     }
 
     @Test
@@ -270,6 +326,7 @@ class InventoryRecoveryServiceTest {
         assertTrue(app.equipment.restored.any { it.playerId == p1.id })
         assertTrue(app.equipment.restored.none { it.playerId == p2.id })
         assertEquals(1, app.equipment.storedBackups.size)
+        assertNull(app.recovery.findPending(p1.id))
         assertNotNull(app.recovery.findPending(p2.id))
 
         p2.respawn()

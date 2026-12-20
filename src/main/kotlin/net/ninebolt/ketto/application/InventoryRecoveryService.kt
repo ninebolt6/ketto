@@ -7,9 +7,10 @@ import net.ninebolt.ketto.application.port.LobbyRepository
 import net.ninebolt.ketto.application.port.PersistenceException
 import net.ninebolt.ketto.application.port.PlayerHandle
 import net.ninebolt.ketto.application.port.PlayerPort
+import net.ninebolt.ketto.application.port.ReturnState
+import net.ninebolt.ketto.application.port.StoredBackup
 import net.ninebolt.ketto.domain.MatchId
 import net.ninebolt.ketto.domain.Participant
-import net.ninebolt.ketto.domain.WorldPosition
 import java.util.logging.Level
 import java.util.logging.Logger
 import kotlin.uuid.Uuid
@@ -30,25 +31,17 @@ class InventoryRecoveryService(
 
     fun restoreNow(handle: PlayerHandle, ref: BackupRef): RestoreOutput? {
         if (handle.dead || backupPort.findPending(handle.id) != ref) return null
-        val position = restorePayload(handle, ref) ?: return null
-        try {
-            backupPort.discard(ref)
-        } catch (e: PersistenceException) {
-            // A failed delete leaves the record on disk; re-restoring on next startup is the safe side
-            logger.log(
-                Level.SEVERE,
-                "Could not discard restored backup for ${handle.name} (${handle.id}); record retained",
-                e,
-            )
-        }
-        return RestoreOutput(position)
+        val returnState = restorePayload(handle, ref) ?: return null
+        return RestoreOutput(returnState)
     }
 
-    private fun restorePayload(handle: PlayerHandle, ref: BackupRef): WorldPosition? {
+    private fun restorePayload(handle: PlayerHandle, ref: BackupRef): ReturnState? {
         handle.clearPotionEffects()
         displayPort.clearScoreboard(handle.id)
         return try {
-            backupPort.restore(ref)
+            backupPort.restore(ref) {
+                discardRestored(handle, ref)
+            }
         } catch (e: PersistenceException) {
             logger.log(
                 Level.SEVERE,
@@ -59,10 +52,26 @@ class InventoryRecoveryService(
         }
     }
 
-    fun teleportBack(handle: PlayerHandle, position: WorldPosition?) {
-        if (position != null) {
-            handle.teleport(position)
+    private fun discardRestored(handle: PlayerHandle, ref: BackupRef) {
+        try {
+            backupPort.discard(ref)
+        } catch (e: PersistenceException) {
+            // A failed delete leaves the record on disk; re-restoring on next startup is the safe side
+            logger.log(
+                Level.SEVERE,
+                "Could not discard restored backup for ${handle.name} (${handle.id}); record retained",
+                e,
+            )
+        }
+    }
+
+    fun teleportBack(handle: PlayerHandle, returnState: ReturnState?) {
+        if (returnState != null && handle.teleport(returnState.position)) {
+            handle.restoreMovement(returnState.movement)
             return
+        }
+        if (returnState != null) {
+            logger.warning("Could not return ${handle.name} to their pre-match position; using the lobby")
         }
         teleportLobby(handle)
     }
@@ -78,7 +87,9 @@ class InventoryRecoveryService(
             logger.warning("Lobby is not set; skipping teleport for ${handle.name}")
             return
         }
-        handle.teleport(position)
+        if (!handle.teleport(position)) {
+            logger.warning("Could not teleport ${handle.name} to the lobby")
+        }
     }
 
     // Shutdown runs no future ticks; dead players keep their record until their respawn completes
@@ -93,10 +104,27 @@ class InventoryRecoveryService(
             val handle = playerPort.findHandle(ref.playerId) ?: return@forEach
             if (!handle.dead) {
                 val output = restoreNow(handle, ref)
-                if (output != null) teleportBack(handle, output.returnPosition)
+                if (output != null) teleportBack(handle, output.returnState)
             }
         }
     }
+
+    fun reportRemaining() {
+        val stored = try {
+            backupPort.inspectPending()
+        } catch (e: PersistenceException) {
+            logger.log(Level.WARNING, "Could not inspect pending recoveries", e)
+            return
+        }
+        if (stored.isEmpty()) return
+        val unreadable = stored.count { it is StoredBackup.Unreadable }
+        val summary = if (unreadable > 0) {
+            "${stored.size} pending recovery record(s) remain ($unreadable unreadable)"
+        } else {
+            "${stored.size} pending recovery record(s) remain"
+        }
+        logger.warning("$summary; run /ketto recovery list for details")
+    }
 }
 
-class RestoreOutput(val returnPosition: WorldPosition)
+class RestoreOutput(val returnState: ReturnState)

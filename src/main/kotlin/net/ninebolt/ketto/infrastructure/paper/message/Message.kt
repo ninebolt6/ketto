@@ -1,5 +1,6 @@
 package net.ninebolt.ketto.infrastructure.paper.message
 
+import net.ninebolt.ketto.application.PendingRecoveryStatus
 import net.ninebolt.ketto.domain.ArenaState
 import net.ninebolt.ketto.domain.PlayerStats
 import net.ninebolt.ketto.domain.SpawnSlot
@@ -26,6 +27,7 @@ sealed class Message(val key: MessageKey, vararg val args: Arg) {
     data object UsageKit : Message(MessageKey.USAGE_KIT)
     data object UsageSign : Message(MessageKey.USAGE_SIGN)
     data object UsageChallenge : Message(MessageKey.USAGE_CHALLENGE)
+    data object UsageRecovery : Message(MessageKey.USAGE_RECOVERY)
 
     data object CommandPlayerOnly : Message(MessageKey.COMMAND_PLAYER_ONLY)
     data object CommandBlocked : Message(MessageKey.COMMAND_BLOCKED)
@@ -52,15 +54,37 @@ sealed class Message(val key: MessageKey, vararg val args: Arg) {
             Str("name", name),
             Str("slots", slots.joinToString(", ") { it.number.toString() }),
         )
+    class ArenaSetupMissingSpawns(name: String, commandArg: String, slots: List<SpawnSlot>) :
+        Message(
+            MessageKey.ARENA_SETUP_MISSING_SPAWNS,
+            Str("name", name),
+            Str("arg", commandArg),
+            Str("slots", slots.joinToString(", ") { it.number.toString() }),
+        )
+    class ArenaSetupMissingKit(name: String, commandArg: String) :
+        Message(
+            MessageKey.ARENA_SETUP_MISSING_KIT,
+            Str("name", name),
+            Str("arg", commandArg),
+        )
+    data object ArenaSetupMissingLobby : Message(MessageKey.ARENA_SETUP_MISSING_LOBBY)
+    class ArenaSetupMissingSign(name: String, commandArg: String) :
+        Message(
+            MessageKey.ARENA_SETUP_MISSING_SIGN,
+            Str("name", name),
+            Str("arg", commandArg),
+        )
     class ArenaKitSet(name: String) : Message(MessageKey.ARENA_KIT_SET, Str("name", name))
     data object ArenaNotEnabled : Message(MessageKey.ARENA_NOT_ENABLED)
 
     class ArenaInfoHeader(name: String) : Message(MessageKey.ARENA_INFO_HEADER, Str("name", name))
-    class ArenaInfoState(kind: ArenaState.Kind) :
+    class ArenaInfoState(state: Message) :
         Message(
             MessageKey.ARENA_INFO_STATE,
-            Nested("display", StateDisplay(kind)),
-        )
+            Nested("display", state),
+        ) {
+        constructor(kind: ArenaState.Kind) : this(StateDisplay(kind))
+    }
     class ArenaInfoVersus(name1: String, name2: String) :
         Message(
             MessageKey.ARENA_INFO_VERSUS,
@@ -106,11 +130,12 @@ sealed class Message(val key: MessageKey, vararg val args: Arg) {
             Str("seconds", "$seconds"),
         )
 
-    class ChallengeReceived(challenger: String, arena: String, seconds: Long) :
+    class ChallengeReceived(challenger: String, arena: String, wins: Int, seconds: Long) :
         Message(
             MessageKey.CHALLENGE_RECEIVED,
             Str("challenger", challenger),
             Str("arena", arena),
+            Str("wins", "$wins"),
             Str("seconds", "$seconds"),
         )
 
@@ -163,6 +188,26 @@ sealed class Message(val key: MessageKey, vararg val args: Arg) {
 
     class ScoreboardTitle(arena: String) : Message(MessageKey.SCOREBOARD_TITLE, Str("arena", arena))
     class ScoreboardEntry(name: String) : Message(MessageKey.SCOREBOARD_ENTRY, Str("name", name))
+
+    data object RecoveryNone : Message(MessageKey.RECOVERY_NONE)
+    class RecoveryHeader(count: Int) : Message(MessageKey.RECOVERY_HEADER, Str("count", "$count"))
+    class RecoveryEntry(player: String, status: PendingRecoveryStatus, backupId: String) :
+        Message(
+            MessageKey.RECOVERY_ENTRY,
+            Str("player", player),
+            Nested("status", RecoveryStatusDisplay(status)),
+            Str("id", backupId),
+        )
+    class RecoveryStatusDisplay(status: PendingRecoveryStatus) :
+        Message(
+            when (status) {
+                PendingRecoveryStatus.OFFLINE -> MessageKey.RECOVERY_STATUS_OFFLINE
+                PendingRecoveryStatus.DEAD -> MessageKey.RECOVERY_STATUS_DEAD
+                PendingRecoveryStatus.ONLINE -> MessageKey.RECOVERY_STATUS_ONLINE
+                PendingRecoveryStatus.UNREADABLE -> MessageKey.RECOVERY_STATUS_UNREADABLE
+            },
+        )
+    data object RecoveryUnavailable : Message(MessageKey.RECOVERY_UNAVAILABLE)
 }
 
 enum class MessageKey {
@@ -177,6 +222,7 @@ enum class MessageKey {
     USAGE_KIT,
     USAGE_SIGN,
     USAGE_CHALLENGE,
+    USAGE_RECOVERY,
 
     COMMAND_PLAYER_ONLY,
     COMMAND_BLOCKED,
@@ -193,6 +239,10 @@ enum class MessageKey {
     ARENA_DISABLED,
     ARENA_ALREADY_DISABLED,
     ARENA_MISSING_SPAWNS,
+    ARENA_SETUP_MISSING_SPAWNS,
+    ARENA_SETUP_MISSING_KIT,
+    ARENA_SETUP_MISSING_LOBBY,
+    ARENA_SETUP_MISSING_SIGN,
     ARENA_KIT_SET,
     ARENA_NOT_ENABLED,
 
@@ -256,4 +306,13 @@ enum class MessageKey {
 
     SCOREBOARD_TITLE,
     SCOREBOARD_ENTRY,
+
+    RECOVERY_NONE,
+    RECOVERY_HEADER,
+    RECOVERY_ENTRY,
+    RECOVERY_STATUS_OFFLINE,
+    RECOVERY_STATUS_DEAD,
+    RECOVERY_STATUS_ONLINE,
+    RECOVERY_STATUS_UNREADABLE,
+    RECOVERY_UNAVAILABLE,
 }

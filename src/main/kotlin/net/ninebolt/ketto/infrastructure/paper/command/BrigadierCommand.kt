@@ -8,10 +8,13 @@ import io.papermc.paper.command.brigadier.CommandSourceStack
 import net.ninebolt.ketto.infrastructure.paper.message.Message
 import net.ninebolt.ketto.infrastructure.paper.message.Messenger
 import org.bukkit.entity.Player
+import java.util.function.Predicate
 
 const val ADMIN_PERMISSION = "ketto.admin"
 
 open class BrigadierCommand(protected val messenger: Messenger) {
+
+    protected val adminOnly = Predicate<CommandSourceStack> { it.sender.hasPermission(ADMIN_PERMISSION) }
 
     protected fun CommandContext<CommandSourceStack>.arenaName(): String = StringArgumentType.getString(this, "arena")
 
@@ -37,18 +40,5 @@ open class BrigadierCommand(protected val messenger: Messenger) {
 
     protected fun suggestArenaNames(names: List<String>, builder: SuggestionsBuilder) = names
         .filter { it.startsWith(builder.remaining, ignoreCase = true) }
-        .forEach { builder.suggest(quotable(it)) }
-
-    // The parser stops unquoted names at whitespace, so completion must insert quotes to stay replayable
-    private fun quotable(name: String): String {
-        if (name.none(Char::isWhitespace)) return name
-        return buildString {
-            append('"')
-            name.forEach { c ->
-                if (c == '"' || c == '\\') append('\\')
-                append(c)
-            }
-            append('"')
-        }
-    }
+        .forEach { builder.suggest(quoteArenaName(it)) }
 }

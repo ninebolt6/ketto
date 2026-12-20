@@ -1,5 +1,6 @@
 package net.ninebolt.ketto.application.port
 
+import net.ninebolt.ketto.domain.PlayerMovement
 import net.ninebolt.ketto.domain.WorldPosition
 import kotlin.uuid.Uuid
 
@@ -26,6 +27,8 @@ interface PlayerHandle {
     fun clearPotionEffects()
     fun extinguishFire()
 
-    // failures (e.g. an unloaded world) only warn in the adapter
-    fun teleport(position: WorldPosition)
+    // false means the position could not be applied (e.g. an unloaded world or a cancelled teleport)
+    fun teleport(position: WorldPosition): Boolean
+
+    fun restoreMovement(movement: PlayerMovement)
 }
