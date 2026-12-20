@@ -40,32 +40,35 @@ class ArenaAdministrationService(
         return null
     }
 
-    fun enable(name: String): EnableError? {
-        val arena = sessions.findArena(name) ?: return EnableError.NotFound
-        val next = when (arena) {
-            is Arena.Enabled -> return EnableError.AlreadyEnabled
+    fun enable(name: String): EnableError? = when (val arena = sessions.findArena(name)) {
+        null -> EnableError.NotFound
 
-            is Arena.Disabled -> when (val outcome = arena.enable()) {
-                is EnableOutcome.MissingSpawns -> return EnableError.MissingSpawns(outcome.slots)
-                is EnableOutcome.Ready -> outcome.arena
+        is Arena.Enabled -> EnableError.AlreadyEnabled
+
+        is Arena.Disabled -> when (val outcome = arena.enable()) {
+            is EnableOutcome.MissingSpawns -> EnableError.MissingSpawns(outcome.slots)
+
+            is EnableOutcome.Ready -> {
+                arenaRepository.save(outcome.arena)
+                sessions.replaceArena(outcome.arena)
+                sessions.findMatch(arena.id)?.let(signService::refreshSign)
+                null
             }
         }
-        arenaRepository.save(next)
-        sessions.replaceArena(next)
-        sessions.findMatch(arena.id)?.let(signService::refreshSign)
-        return null
     }
 
-    fun disable(name: String): DisableError? {
-        val arena = sessions.findArena(name) ?: return DisableError.NotFound
-        val next = when (arena) {
-            is Arena.Disabled -> return DisableError.AlreadyDisabled
-            is Arena.Enabled -> arena.disable()
+    fun disable(name: String): DisableError? = when (val arena = sessions.findArena(name)) {
+        null -> DisableError.NotFound
+
+        is Arena.Disabled -> DisableError.AlreadyDisabled
+
+        is Arena.Enabled -> {
+            val next = arena.disable()
+            arenaRepository.save(next)
+            sessions.replaceArena(next)
+            progression.abort(arena.id)
+            null
         }
-        arenaRepository.save(next)
-        sessions.replaceArena(next)
-        progression.abort(arena.id)
-        return null
     }
 
     fun setSpawn(id: Arena.Id, slot: SpawnSlot, position: WorldPosition) {
