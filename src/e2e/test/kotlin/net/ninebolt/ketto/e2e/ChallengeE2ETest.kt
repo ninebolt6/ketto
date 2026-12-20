@@ -8,14 +8,12 @@ import net.ninebolt.ketto.e2e.fixtures.awaitPosition
 import net.ninebolt.ketto.e2e.fixtures.awaitSign
 import net.ninebolt.ketto.e2e.fixtures.commandExpect
 import org.geysermc.mcprotocollib.protocol.data.game.entity.`object`.Direction
-import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 
 @ExtendWith(PaperServerExtension::class)
 class ChallengeE2ETest {
     @Test
-    @Tag("e2e-shard-1")
     fun `challenge accept starts a match`(server: PaperServer) {
         val duel = DuelScenario(server)
 
@@ -44,7 +42,6 @@ class ChallengeE2ETest {
     }
 
     @Test
-    @Tag("e2e-shard-1")
     fun `a disconnect before a challenged match starts leaves the survivor free`(server: PaperServer) {
         val duel = DuelScenario(server)
 
@@ -64,7 +61,6 @@ class ChallengeE2ETest {
     }
 
     @Test
-    @Tag("e2e-shard-2")
     fun `challenge expires and the arena stays joinable`(server: PaperServer) {
         val duel = DuelScenario(server, extraConfig = "challenge-timeout-seconds: 2\n")
 

@@ -44,8 +44,6 @@ val (e2ePaperVersion, e2ePaperBuild) = if (paperNext) {
     match.groupValues[1] to null
 }
 val e2ePaperDirectory = layout.buildDirectory.dir("paper-e2e/$e2ePaperVersion")
-val e2eShard = providers.gradleProperty("e2eShard")
-val e2eShardTags = (1..3).map { "e2e-shard-$it" }
 
 val e2ePrepare = tasks.register<PreparePaper>("e2ePrepare") {
     group = "verification"
@@ -77,14 +75,6 @@ testing {
                     outputs.upToDateWhen { false }
                     maxParallelForks = 1
                     testLogging { events("passed", "failed", "skipped") }
-                    e2eShard.orNull?.let { shard ->
-                        val index = shard.toIntOrNull()?.takeIf { it in 1..4 }
-                            ?: error("e2eShard must be 1, 2, 3, or 4")
-                        useJUnitPlatform {
-                            e2eShardTags.getOrNull(index - 1)?.let { includeTags(it) }
-                            excludeTags(*e2eShardTags.take(index - 1).toTypedArray())
-                        }
-                    }
                 }
             }
         }

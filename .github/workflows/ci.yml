@@ -134,7 +134,6 @@ jobs:
             ${{ runner.os }}-run-paper-java${{ matrix.java }}-${{ hashFiles('gradle/libs.versions.toml') }}-
 
       - name: Discover full E2E suite
-        if: matrix.shard == 4
         run: ./gradlew e2eTest --test-dry-run -x e2ePrepare ${{ matrix.gradle-args }}
 
       - name: Upload full E2E discovery report
@@ -148,7 +147,7 @@ jobs:
           retention-days: 7
 
       - name: E2E tests
-        run: ./gradlew e2eTest -Pe2eShard=${{ matrix.shard }} ${{ matrix.gradle-args }}
+        run: python3 .github/run-e2e-shard.py ${{ matrix.shard }} ${{ matrix.gradle-args }}
 
       - name: Upload shard E2E results
         uses: actions/upload-artifact@v7

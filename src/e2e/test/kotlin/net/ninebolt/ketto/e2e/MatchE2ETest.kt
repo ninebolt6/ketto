@@ -24,7 +24,6 @@ import net.ninebolt.ketto.e2e.fixtures.playerXpProgress
 import net.ninebolt.ketto.e2e.fixtures.standAt
 import net.ninebolt.ketto.e2e.fixtures.waitTicks
 import org.geysermc.mcprotocollib.protocol.data.game.entity.`object`.Direction
-import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 
@@ -79,7 +78,6 @@ class MatchE2ETest {
     }
 
     @Test
-    @Tag("e2e-shard-2")
     fun `hardcore final death restores the loser game mode after respawn`(server: PaperServer) {
         server.configureServer(mapOf("hardcore" to "true"))
         val duel = DuelScenario(server)
@@ -93,7 +91,6 @@ class MatchE2ETest {
     }
 
     @Test
-    @Tag("e2e-shard-2")
     fun `match start heals players and match end restores pre match vitals`(server: PaperServer) {
         val duel = DuelScenario(server)
         server.command("damage Alice 19 minecraft:generic")
@@ -109,7 +106,6 @@ class MatchE2ETest {
     }
 
     @Test
-    @Tag("e2e-shard-3")
     fun `a low health winner survives the champion firework`(server: PaperServer) {
         val duel = DuelScenario(server)
         server.command("damage Alice 19 minecraft:generic")
@@ -124,7 +120,6 @@ class MatchE2ETest {
     }
 
     @Test
-    @Tag("e2e-shard-3")
     fun `match end restores scalar player state and the pre match position`(server: PaperServer) {
         val duel = DuelScenario(server)
         server.standAt(duel.bob, StandingSpot(2.5, 64.0, 2.5), facing = duel.sign)
@@ -162,7 +157,6 @@ class MatchE2ETest {
     }
 
     @Test
-    @Tag("e2e-shard-3")
     fun `disconnect forfeits the match and reconnect restores the loser`(server: PaperServer) {
         val duel = DuelScenario(server)
         duel.joinAndStart()
@@ -180,7 +174,6 @@ class MatchE2ETest {
     }
 
     @Test
-    @Tag("e2e-shard-1")
     fun `crashed matches recover inventories and allow a new match`(server: PaperServer) {
         val duel = DuelScenario(server)
         duel.joinAndStart()
@@ -198,7 +191,6 @@ class MatchE2ETest {
     }
 
     @Test
-    @Tag("e2e-shard-2")
     fun `graceful stop returns players to the lobby on reconnect`(server: PaperServer) {
         val duel = DuelScenario(server)
         duel.joinAndStart()
