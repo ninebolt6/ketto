@@ -3,7 +3,7 @@ package net.ninebolt.ketto
 import io.mockk.every
 import io.mockk.mockkConstructor
 import io.mockk.unmockkConstructor
-import net.ninebolt.ketto.infrastructure.paper.ArenaGuardListener
+import net.ninebolt.ketto.infrastructure.paper.ArenaInventoryGuardListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaMatchListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaSignListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaTeleportListener
@@ -59,7 +59,7 @@ class KettoPluginTest {
         )
         assertTrue(
             InventoryClickEvent.getHandlerList().registeredListeners.any {
-                it.listener is ArenaGuardListener && it.plugin === plugin
+                it.listener is ArenaInventoryGuardListener && it.plugin === plugin
             },
         )
         assertTrue(
