@@ -36,9 +36,8 @@ jobs:
         id: gradle-home
         run: echo "path=${GRADLE_USER_HOME:-$HOME/.gradle}" >> "$GITHUB_OUTPUT"
 
-      - name: Restore Gradle cache
-        id: gradle-cache
-        uses: actions/cache/restore@v6
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v6
         with:
           path: |
             ${{ steps.gradle-home.outputs.path }}/caches
@@ -54,15 +53,6 @@ jobs:
 
       - name: Build
         run: ./gradlew build --warning-mode all ${{ matrix.gradle-args }}
-
-      - name: Save Gradle cache
-        if: steps.gradle-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
-        with:
-          path: |
-            ${{ steps.gradle-home.outputs.path }}/caches
-            ${{ steps.gradle-home.outputs.path }}/wrapper
-          key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
 
       - name: Upload test reports
         if: failure()
@@ -133,27 +123,22 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-run-paper-java${{ matrix.java }}-${{ hashFiles('gradle/libs.versions.toml') }}-
 
-      - name: Discover full E2E suite
-        run: ./gradlew e2eTest --test-dry-run -x e2ePrepare ${{ matrix.gradle-args }}
-
-      - name: Upload full E2E discovery report
-        if: matrix.shard == 4
-        uses: actions/upload-artifact@v7
-        with:
-          name: e2e-coverage-java${{ matrix.java }}-full
-          path: build/test-results/e2eTest/TEST-*.xml
-          if-no-files-found: error
-          overwrite: true
-          retention-days: 7
-
       - name: E2E tests
-        run: python3 .github/run-e2e-shard.py ${{ matrix.shard }} ${{ matrix.gradle-args }}
+        run: |
+          ./gradlew e2eTest --test-dry-run -x e2ePrepare ${{ matrix.gradle-args }}
+          mkdir -p build/e2e-coverage/actual
+          if [ "${{ matrix.shard }}" = 4 ]; then
+            mkdir -p build/e2e-coverage/full
+            cp build/test-results/e2eTest/TEST-*.xml build/e2e-coverage/full/
+          fi
+          python3 .github/run-e2e-shard.py ${{ matrix.shard }} ${{ matrix.gradle-args }}
+          cp build/test-results/e2eTest/TEST-*.xml build/e2e-coverage/actual/
 
       - name: Upload shard E2E results
         uses: actions/upload-artifact@v7
         with:
           name: e2e-coverage-java${{ matrix.java }}-shard${{ matrix.shard }}
-          path: build/test-results/e2eTest/TEST-*.xml
+          path: build/e2e-coverage/
           if-no-files-found: error
           overwrite: true
           retention-days: 7
@@ -212,25 +197,25 @@ jobs:
           from pathlib import Path
           from xml.etree import ElementTree
 
-          def cases(report, discovery=False):
-              directory = Path("coverage") / f"e2e-coverage-java{os.environ['JAVA_VERSION']}-{report}"
+          def cases(shard, report):
+              directory = Path("coverage") / f"e2e-coverage-java{os.environ['JAVA_VERSION']}-shard{shard}"
               if (directory / "e2e-incomplete").exists():
-                  raise SystemExit(f"{report}: E2E shard did not complete")
+                  raise SystemExit(f"shard{shard}: E2E shard did not complete")
               names = Counter()
-              for file in directory.glob("TEST-*.xml"):
+              for file in (directory / report).glob("TEST-*.xml"):
                   for case in ElementTree.parse(file).getroot().iter("testcase"):
                       name = (case.attrib["classname"], case.attrib["name"])
-                      if not discovery and any(case.find(tag) is not None for tag in ("failure", "error", "skipped")):
-                          raise SystemExit(f"{report}: {name} did not pass")
+                      if report == "actual" and any(case.find(tag) is not None for tag in ("failure", "error", "skipped")):
+                          raise SystemExit(f"shard{shard}: {name} did not pass")
                       names[name] += 1
               if not names:
-                  raise SystemExit(f"{report}: no E2E test cases")
+                  raise SystemExit(f"shard{shard}/{report}: no E2E test cases")
               return names
 
-          expected = cases("full", discovery=True)
+          expected = cases(4, "full")
           actual = Counter()
           for shard in range(1, 5):
-              actual.update(cases(f"shard{shard}"))
+              actual.update(cases(shard, "actual"))
           if actual != expected:
               raise SystemExit(f"Missing: {expected - actual}; unexpected or duplicate: {actual - expected}")
           print(f"Verified {actual.total()} E2E test cases across four shards")
