@@ -1,11 +1,15 @@
 package net.ninebolt.ketto.infrastructure.paper
 
+import com.destroystokyo.paper.event.player.PlayerLaunchProjectileEvent
 import net.ninebolt.ketto.application.MatchParticipationService
+import net.ninebolt.ketto.domain.ParticipantRestrictions
 import org.bukkit.Material
 import org.bukkit.Tag
-import org.bukkit.entity.ArmorStand
+import org.bukkit.entity.Entity
 import org.bukkit.entity.ItemFrame
+import org.bukkit.entity.LivingEntity
 import org.bukkit.entity.Player
+import org.bukkit.entity.Projectile
 import org.bukkit.event.Event
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
@@ -17,11 +21,17 @@ import org.bukkit.event.block.BlockPlaceEvent
 import org.bukkit.event.block.SignChangeEvent
 import org.bukkit.event.entity.EntityPickupItemEvent
 import org.bukkit.event.entity.EntityPlaceEvent
+import org.bukkit.event.entity.EntityShootBowEvent
 import org.bukkit.event.entity.ItemSpawnEvent
+import org.bukkit.event.entity.PlayerLeashEntityEvent
+import org.bukkit.event.entity.ProjectileLaunchEvent
 import org.bukkit.event.hanging.HangingPlaceEvent
+import org.bukkit.event.inventory.ClickType
 import org.bukkit.event.inventory.InventoryClickEvent
 import org.bukkit.event.inventory.InventoryDragEvent
 import org.bukkit.event.inventory.InventoryInteractEvent
+import org.bukkit.event.inventory.InventoryMoveItemEvent
+import org.bukkit.event.inventory.InventoryPickupItemEvent
 import org.bukkit.event.inventory.InventoryType
 import org.bukkit.event.player.PlayerArmorStandManipulateEvent
 import org.bukkit.event.player.PlayerAttemptPickupItemEvent
@@ -37,10 +47,48 @@ import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.event.player.PlayerPickupArrowEvent
 import org.bukkit.inventory.InventoryHolder
 import org.bukkit.inventory.ItemStack
+import kotlin.uuid.toKotlinUuid
 
 class ArenaGuardListener(
     private val participation: MatchParticipationService,
 ) : Listener {
+
+    @EventHandler
+    fun onPlayerLaunchProjectile(event: PlayerLaunchProjectileEvent) {
+        KitOwnership.inherit(event.projectile, event.itemStack)
+        validateProjectileOwnership(event.projectile, event.player)
+    }
+
+    @EventHandler
+    fun onShootBow(event: EntityShootBowEvent) {
+        val projectile = event.projectile as? Projectile ?: return
+        KitOwnership.inherit(projectile, event.consumable, event.bow)
+        validateProjectileOwnership(projectile, event.entity as? Player)
+    }
+
+    @EventHandler
+    fun onProjectileLaunch(event: ProjectileLaunchEvent) {
+        val projectile = event.entity
+        val shooter = projectile.shooter as? Player
+        if (KitOwnership.arenaOf(projectile) == null) {
+            val arena = shooter?.let(::activeKitArena) ?: return
+            KitOwnership.mark(projectile, arena)
+        }
+        validateProjectileOwnership(projectile, shooter)
+    }
+
+    private fun validateProjectileOwnership(projectile: Projectile, shooter: Player?) {
+        val ownerArena = KitOwnership.arenaOf(projectile) ?: return
+        if (ownerArena != shooter?.let(::activeKitArena)) {
+            projectile.remove()
+        }
+    }
+
+    private fun activeKitArena(player: Player): String? {
+        val match = participation.findMatchOf(player.uniqueId.toKotlinUuid()) ?: return null
+        val restrictions = ParticipantRestrictions.forState(match.state.kind)
+        return if (restrictions.itemDropCancelled) match.arenaId.name else null
+    }
 
     @EventHandler
     fun onItemSpawn(event: ItemSpawnEvent) {
@@ -80,12 +128,12 @@ class ArenaGuardListener(
 
     @EventHandler
     fun onInventoryClick(event: InventoryClickEvent) {
-        if (foreignInventoryRestricted(event)) event.isCancelled = true
+        if (foreignInventoryRestricted(event) || taggedForeignTransfer(event)) event.isCancelled = true
     }
 
     @EventHandler
     fun onInventoryDrag(event: InventoryDragEvent) {
-        if (foreignInventoryRestricted(event)) event.isCancelled = true
+        if (foreignInventoryRestricted(event) || taggedForeignTransfer(event)) event.isCancelled = true
     }
 
     private fun foreignInventoryRestricted(event: InventoryInteractEvent): Boolean {
@@ -93,6 +141,57 @@ class ArenaGuardListener(
         if (top == InventoryType.CRAFTING || top == InventoryType.PLAYER) return false
         val player = event.whoClicked as? Player ?: return false
         return participation.findRestrictions(player)?.inventoryTransferCancelled == true
+    }
+
+    private fun foreignInventoryOpen(event: InventoryInteractEvent): Boolean {
+        val top = event.view.topInventory.type
+        return top != InventoryType.CRAFTING && top != InventoryType.PLAYER
+    }
+
+    private fun taggedForeignTransfer(event: InventoryClickEvent): Boolean {
+        val player = event.whoClicked as? Player
+        if (player == null || !foreignInventoryOpen(event)) return false
+        val foreignSlot = event.rawSlot >= 0 && event.rawSlot < event.view.topInventory.size
+        return taggedCurrentTransfer(event, foreignSlot) ||
+            taggedCursorTransfer(event, foreignSlot) ||
+            taggedIndirectTransfer(event, player, foreignSlot)
+    }
+
+    private fun taggedCurrentTransfer(event: InventoryClickEvent, foreignSlot: Boolean): Boolean {
+        val tagged = KitOwnership.arenaOf(event.currentItem) != null
+        return tagged && (foreignSlot || event.isShiftClick)
+    }
+
+    private fun taggedCursorTransfer(event: InventoryClickEvent, foreignSlot: Boolean): Boolean {
+        val tagged = KitOwnership.arenaOf(event.cursor) != null
+        val collects = event.click == ClickType.DOUBLE_CLICK
+        return tagged && (foreignSlot || collects)
+    }
+
+    private fun taggedIndirectTransfer(event: InventoryClickEvent, player: Player, foreignSlot: Boolean): Boolean {
+        val hotbarTagged = event.hotbarButton >= 0 &&
+            KitOwnership.arenaOf(player.inventory.getItem(event.hotbarButton)) != null
+        val offhandTagged = KitOwnership.arenaOf(player.inventory.itemInOffHand) != null
+        val offhandSwap = event.click == ClickType.SWAP_OFFHAND && offhandTagged
+        return foreignSlot && (hotbarTagged || offhandSwap)
+    }
+
+    private fun taggedForeignTransfer(event: InventoryDragEvent): Boolean {
+        if (!foreignInventoryOpen(event)) return false
+        val topSize = event.view.topInventory.size
+        return event.newItems.any { (rawSlot, item) ->
+            rawSlot < topSize && KitOwnership.arenaOf(item) != null
+        }
+    }
+
+    @EventHandler
+    fun onInventoryMoveItem(event: InventoryMoveItemEvent) {
+        if (KitOwnership.arenaOf(event.item) != null) event.isCancelled = true
+    }
+
+    @EventHandler
+    fun onInventoryPickupItem(event: InventoryPickupItemEvent) {
+        if (KitOwnership.arenaOf(event.item.itemStack) != null) event.isCancelled = true
     }
 
     @EventHandler
@@ -128,12 +227,31 @@ class ArenaGuardListener(
 
     @EventHandler
     fun onInteractEntity(event: PlayerInteractEntityEvent) {
-        if (participation.findRestrictions(event.player)?.inventoryTransferCancelled != true) return
-        val entity = event.rightClicked
-        // Villagers are InventoryHolders too, so cancelling also suppresses the trading UI
-        if (entity is InventoryHolder || entity is ItemFrame || entity is ArmorStand) {
+        val handItem = event.player.inventory.getItem(event.hand)
+        if (participation.findRestrictions(event.player)?.inventoryTransferCancelled == true ||
+            KitOwnership.arenaOf(handItem) != null ||
+            carriesTaggedItem(event.rightClicked)
+        ) {
             event.isCancelled = true
         }
+    }
+
+    private fun carriesTaggedItem(entity: Entity): Boolean {
+        val carried = mutableListOf<ItemStack?>()
+        if (entity is LivingEntity) {
+            entity.equipment?.let { equipment ->
+                carried += equipment.itemInMainHand
+                carried += equipment.itemInOffHand
+                carried += equipment.armorContents.toList()
+            }
+        }
+        if (entity is ItemFrame) {
+            carried += entity.item
+        }
+        if (entity is InventoryHolder) {
+            carried += entity.inventory.contents.toList()
+        }
+        return carried.any { KitOwnership.arenaOf(it) != null }
     }
 
     // A subclass of PlayerInteractEntityEvent, but HandlerLists are split per event class
@@ -144,7 +262,21 @@ class ArenaGuardListener(
 
     @EventHandler
     fun onArmorStandManipulate(event: PlayerArmorStandManipulateEvent) {
-        if (participation.findRestrictions(event.player)?.inventoryTransferCancelled == true) {
+        if (participation.findRestrictions(event.player)?.inventoryTransferCancelled == true ||
+            KitOwnership.arenaOf(event.playerItem) != null ||
+            KitOwnership.arenaOf(event.armorStandItem) != null
+        ) {
+            event.isCancelled = true
+        }
+    }
+
+    @EventHandler
+    fun onLeashEntity(event: PlayerLeashEntityEvent) {
+        val handItem = event.player.inventory.getItem(event.hand)
+        if (participation.findRestrictions(event.player)?.inventoryTransferCancelled == true ||
+            KitOwnership.arenaOf(handItem) != null ||
+            carriesTaggedItem(event.entity)
+        ) {
             event.isCancelled = true
         }
     }
@@ -222,7 +354,14 @@ class ArenaGuardListener(
 
     @EventHandler
     fun onPickupArrow(event: PlayerPickupArrowEvent) {
-        if (participation.findRestrictions(event.player)?.itemPickupCancelled == true) event.isCancelled = true
+        if (KitOwnership.arenaOf(event.arrow) != null) {
+            event.isCancelled = true
+            event.arrow.remove()
+            return
+        }
+        if (participation.findRestrictions(event.player)?.itemPickupCancelled == true) {
+            event.isCancelled = true
+        }
     }
 
     @EventHandler

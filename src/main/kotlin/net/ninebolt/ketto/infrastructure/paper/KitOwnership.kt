@@ -4,6 +4,9 @@ import net.ninebolt.ketto.application.port.PersistenceException
 import net.ninebolt.ketto.domain.Arena
 import org.bukkit.NamespacedKey
 import org.bukkit.block.Container
+import org.bukkit.entity.AbstractArrow
+import org.bukkit.entity.Projectile
+import org.bukkit.entity.Trident
 import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.meta.BlockStateMeta
 import org.bukkit.inventory.meta.BundleMeta
@@ -45,4 +48,32 @@ internal object KitOwnership {
         if (item == null || item.isEmpty) return null
         return item.itemMeta?.persistentDataContainer?.get(arenaKey, PersistentDataType.STRING)
     }
+
+    fun arenaOf(projectile: Projectile): String? {
+        val data = projectile.persistentDataContainer
+        return data.get(arenaKey, PersistentDataType.STRING)
+    }
+
+    fun mark(projectile: Projectile, arena: String) {
+        projectile.persistentDataContainer.set(arenaKey, PersistentDataType.STRING, arena)
+        projectile.isPersistent = false
+        if (projectile is AbstractArrow) {
+            // Trident pickup events fire only while pickup is allowed, and loyalty returns must remain cancellable
+            projectile.pickupStatus = if (projectile is Trident) {
+                AbstractArrow.PickupStatus.ALLOWED
+            } else {
+                AbstractArrow.PickupStatus.DISALLOWED
+            }
+        }
+    }
+
+    fun inherit(projectile: Projectile, vararg sources: ItemStack?): Boolean {
+        val arena = sources.firstNotNullOfOrNull(::arenaOf) ?: return false
+        mark(projectile, arena)
+        return true
+    }
+
+    fun matches(item: ItemStack?, arena: Arena.Id): Boolean = arenaOf(item) == arena.name
+
+    fun matches(projectile: Projectile, arena: Arena.Id): Boolean = arenaOf(projectile) == arena.name
 }

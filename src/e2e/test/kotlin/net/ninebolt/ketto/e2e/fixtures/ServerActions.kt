@@ -18,8 +18,14 @@ fun PaperServer.waitTicks(ticks: Int) {
     await("$ticks game ticks", Duration.ofSeconds(20 + ticks / 10L)) { gameTime() - start >= ticks }
 }
 
-fun PaperServer.playerPosition(bot: Bot): StandingSpot {
-    val response = command("data get entity ${bot.name} Pos")
+fun PaperServer.playerPosition(bot: Bot): StandingSpot = parsePosition(command("data get entity ${bot.name} Pos"))
+
+fun PaperServer.entityPosition(entityType: String): StandingSpot {
+    val response = command("data get entity @e[type=$entityType,limit=1] Pos")
+    return parsePosition(response)
+}
+
+private fun parsePosition(response: String): StandingSpot {
     val coordinates = response.substringAfter('[')
         .substringBefore(']')
         .split(',')
@@ -60,6 +66,24 @@ fun PaperServer.awaitNoItem(bot: Bot, item: String) {
     await("${bot.name} has no $item") {
         command("execute unless items entity ${bot.name} inventory.* $item").contains("Test passed") &&
             command("execute unless items entity ${bot.name} hotbar.* $item").contains("Test passed")
+    }
+}
+
+fun PaperServer.awaitEntity(entityType: String) {
+    await("$entityType exists") {
+        command("execute if entity @e[type=$entityType]").contains("Test passed")
+    }
+}
+
+fun PaperServer.awaitNoEntity(entityType: String) {
+    await("no $entityType exists") {
+        command("execute unless entity @e[type=$entityType]").contains("Test passed")
+    }
+}
+
+fun PaperServer.awaitEntityData(entityType: String, path: String, expected: String) {
+    await("$entityType $path contains $expected") {
+        command("data get entity @e[type=$entityType,limit=1] $path").contains(expected)
     }
 }
 

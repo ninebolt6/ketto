@@ -50,6 +50,7 @@ class MatchProgressionService(
         cancelCountdown(arenaId)
         val wasActive = sessions.findMatch(arenaId)?.state is ArenaState.Active
         val step = sessions.transact(arenaId) { it.abort() } ?: return
+        discardKitResidue(arenaId)
         val left = step.outcome
         val pendingRefs = left.map { it to pendingOrNull(it.id) }
         pendingRefs.forEach { (participant, ref) ->
@@ -73,6 +74,7 @@ class MatchProgressionService(
         val arenaId = match.arenaId
         cancelCountdown(arenaId)
         val epoch = match.epoch
+        discardKitResidue(arenaId)
         try {
             val winnerHandle = playerPort.findHandle(outcome.winner.id)
             if (winnerHandle != null) {
@@ -130,6 +132,8 @@ class MatchProgressionService(
             )
         }
 
+        discardKitResidue(arenaId)
+
         stepSafely("present the champion of arena ${arenaId.name}") {
             presentationPort.champion(arenaId, winner.name)
         }
@@ -186,6 +190,12 @@ class MatchProgressionService(
                     e,
                 )
             }
+        }
+    }
+
+    internal fun discardKitResidue(arenaId: Arena.Id) {
+        stepSafely("discard kit residue of arena ${arenaId.name}") {
+            kitPort.discardArenaKitResidue(arenaId)
         }
     }
 

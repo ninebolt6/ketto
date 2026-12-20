@@ -52,6 +52,7 @@ class ArenaLifecycleServiceTest {
         assertEquals(ArenaState.Kind.WAITING, app.state())
         assertTrue(app.sessions.findArena("arena1")!!.enabled)
         assertNull(app.sessions.findArenaIdOf(p1.id))
+        assertEquals(listOf(arenaId("arena1")), app.equipment.discardedResidues)
         assertEquals(2, app.equipment.restored.size)
     }
 }
