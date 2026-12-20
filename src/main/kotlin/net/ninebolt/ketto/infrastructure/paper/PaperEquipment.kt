@@ -267,6 +267,8 @@ class PaperEquipment(
 
     override fun pendingRefs(): List<BackupRef> = backupStore.pendingRefs()
 
+    override fun hasKit(arena: Arena.Id): Boolean = kitStore.hasArenaKit(arena.name)
+
     override fun applyKit(arena: Arena.Id, playerId: Uuid) {
         val player = lookup.find(playerId)
             ?: throw PersistenceException("Player $playerId is not available for kit apply")

@@ -49,6 +49,7 @@ class TestApp(val requiredWins: Int = 3, val challengeTimeoutSeconds: Long = 60)
     val challenges = services.challenges
     val lifecycle = services.lifecycle
     val administration = services.administration
+    val setupService = services.setupService
     val lobbyService = services.lobbyService
 
     init {

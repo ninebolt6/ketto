@@ -20,6 +20,7 @@ class FakeEquipment(var players: FakePlayers? = null) :
     val discarded = mutableListOf<BackupRef>()
     val kitApplies = mutableListOf<Pair<Arena.Id, Uuid>>()
     val savedKits = mutableListOf<Pair<Arena.Id, Uuid>>()
+    val configuredKits = mutableSetOf<Arena.Id>()
     val forgottenKits = mutableListOf<Arena.Id>()
     val stripped = mutableListOf<Uuid>()
     val discardedResidues = mutableListOf<Arena.Id>()
@@ -82,6 +83,8 @@ class FakeEquipment(var players: FakePlayers? = null) :
         storedBackups[ref.backupId] = ref
     }
 
+    override fun hasKit(arena: Arena.Id): Boolean = arena in configuredKits
+
     override fun applyKit(arena: Arena.Id, playerId: Uuid) {
         applyCalls++
         if (applyCalls == failOnApplyAt) throw PersistenceException("kit apply failed")
@@ -90,10 +93,12 @@ class FakeEquipment(var players: FakePlayers? = null) :
 
     override fun saveKit(arena: Arena.Id, playerId: Uuid) {
         savedKits += arena to playerId
+        configuredKits += arena
     }
 
     override fun forgetKit(arena: Arena.Id) {
         forgottenKits += arena
+        configuredKits -= arena
     }
 
     override fun stripKit(playerId: Uuid) {

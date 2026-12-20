@@ -1,5 +1,6 @@
 package net.ninebolt.ketto.infrastructure.paper.command
 
+import net.ninebolt.ketto.domain.BlockPosition
 import net.ninebolt.ketto.infrastructure.paper.fixtures.TestEnv
 import net.ninebolt.ketto.infrastructure.paper.fixtures.drainMessages
 import net.ninebolt.ketto.infrastructure.paper.fixtures.opPlayer
@@ -34,12 +35,33 @@ class ArenaEnableCommandTest {
         val op = env.opPlayer("Op")
         env.newArena("a2", enabled = false)
         env.runCommand(op, "arena", "a2", "enable")
-        assertTrue(op.drainMessages().any { it.contains("Enabled arena") })
+        val msgs = op.drainMessages()
+        assertTrue(msgs.any { it.contains("Enabled arena") })
+        assertTrue(msgs.any { it.contains("No kit is set for arena a2") })
+        assertTrue(msgs.any { it.contains("Lobby is not set") })
+        assertTrue(msgs.any { it.contains("No join sign is set for arena a2") })
         assertTrue(env.sessions.findArena("a2")!!.enabled)
         assertTrue(env.arenaRepository.loadAll().first { it.name == "a2" }.enabled)
 
         env.runCommand(op, "arena", "a2", "enable")
         assertTrue(op.drainMessages().any { it.contains("That arena is already enabled!") })
+    }
+
+    @Test
+    fun `enable omits setup warnings when kit lobby and sign are configured`() {
+        val op = env.opPlayer("Op")
+        val arena = env.newArena("a2", enabled = false)
+        env.runCommand(op, "arena", "a2", "kit", "set")
+        env.runCommand(op, "lobby", "set")
+        env.signService.setSign(arena, BlockPosition.new(env.world().name, 3, 65, 3))
+        op.drainMessages()
+
+        env.runCommand(op, "arena", "a2", "enable")
+        val msgs = op.drainMessages()
+        assertTrue(msgs.any { it.contains("Enabled arena: a2") })
+        assertFalse(msgs.any { it.contains("No kit is set") })
+        assertFalse(msgs.any { it.contains("Lobby is not set") })
+        assertFalse(msgs.any { it.contains("No join sign is set") })
     }
 
     @Test
