@@ -13,7 +13,6 @@ import net.ninebolt.ketto.application.MatchParticipationService
 import net.ninebolt.ketto.domain.SpawnSlot
 import net.ninebolt.ketto.infrastructure.paper.message.Message
 import net.ninebolt.ketto.infrastructure.paper.message.Messenger
-import java.util.function.Predicate
 
 class ArenaCommand(
     private val administration: ArenaAdministrationService,
@@ -34,8 +33,6 @@ class ArenaCommand(
     private val kitSet = ArenaKitSetCommand(administration, messenger)
     private val signSet = ArenaSignSetCommand(administration, signService, messenger)
     private val signRemove = ArenaSignRemoveCommand(administration, signService, messenger)
-
-    private val adminOnly = Predicate<CommandSourceStack> { it.sender.hasPermission(ADMIN_PERMISSION) }
 
     fun lobbyNode(): LiteralArgumentBuilder<CommandSourceStack> = Commands.literal("lobby").requires(adminOnly)
         .executes(send(Message.UsageLobby))

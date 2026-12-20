@@ -70,7 +70,7 @@ class ArenaLifecycleServiceTest {
 
         assertTrue(
             app.logger.warnings.any {
-                it.contains("2 pending recovery record(s) remain (1 unreadable)")
+                it.contains("2 pending recovery record(s) remain (1 unreadable)") && it.contains("/ketto recovery list")
             },
         )
     }

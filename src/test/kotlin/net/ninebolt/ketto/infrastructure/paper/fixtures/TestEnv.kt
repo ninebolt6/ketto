@@ -163,10 +163,7 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
             logger = logger,
         )
         val command = KettoCommand(
-            services.participation,
-            services.administration,
-            services.statsService,
-            services.challenges,
+            services,
             ArenaCommand(
                 services.administration,
                 services.setupService,

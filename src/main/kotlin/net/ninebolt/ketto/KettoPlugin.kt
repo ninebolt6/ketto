@@ -143,10 +143,7 @@ private class PluginModule(
             messenger = messenger,
         )
         val commands = KettoCommand(
-            participation = services.participation,
-            administration = services.administration,
-            statsService = services.statsService,
-            challenges = services.challenges,
+            services = services,
             arenaCommand = arenaCommand,
             messenger = messenger,
         )

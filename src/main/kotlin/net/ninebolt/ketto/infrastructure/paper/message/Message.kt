@@ -1,5 +1,6 @@
 package net.ninebolt.ketto.infrastructure.paper.message
 
+import net.ninebolt.ketto.application.PendingRecoveryStatus
 import net.ninebolt.ketto.domain.ArenaState
 import net.ninebolt.ketto.domain.PlayerStats
 import net.ninebolt.ketto.domain.SpawnSlot
@@ -26,6 +27,7 @@ sealed class Message(val key: MessageKey, vararg val args: Arg) {
     data object UsageKit : Message(MessageKey.USAGE_KIT)
     data object UsageSign : Message(MessageKey.USAGE_SIGN)
     data object UsageChallenge : Message(MessageKey.USAGE_CHALLENGE)
+    data object UsageRecovery : Message(MessageKey.USAGE_RECOVERY)
 
     data object CommandPlayerOnly : Message(MessageKey.COMMAND_PLAYER_ONLY)
     data object CommandBlocked : Message(MessageKey.COMMAND_BLOCKED)
@@ -186,6 +188,26 @@ sealed class Message(val key: MessageKey, vararg val args: Arg) {
 
     class ScoreboardTitle(arena: String) : Message(MessageKey.SCOREBOARD_TITLE, Str("arena", arena))
     class ScoreboardEntry(name: String) : Message(MessageKey.SCOREBOARD_ENTRY, Str("name", name))
+
+    data object RecoveryNone : Message(MessageKey.RECOVERY_NONE)
+    class RecoveryHeader(count: Int) : Message(MessageKey.RECOVERY_HEADER, Str("count", "$count"))
+    class RecoveryEntry(player: String, status: PendingRecoveryStatus, backupId: String) :
+        Message(
+            MessageKey.RECOVERY_ENTRY,
+            Str("player", player),
+            Nested("status", RecoveryStatusDisplay(status)),
+            Str("id", backupId),
+        )
+    class RecoveryStatusDisplay(status: PendingRecoveryStatus) :
+        Message(
+            when (status) {
+                PendingRecoveryStatus.OFFLINE -> MessageKey.RECOVERY_STATUS_OFFLINE
+                PendingRecoveryStatus.DEAD -> MessageKey.RECOVERY_STATUS_DEAD
+                PendingRecoveryStatus.ONLINE -> MessageKey.RECOVERY_STATUS_ONLINE
+                PendingRecoveryStatus.UNREADABLE -> MessageKey.RECOVERY_STATUS_UNREADABLE
+            },
+        )
+    data object RecoveryUnavailable : Message(MessageKey.RECOVERY_UNAVAILABLE)
 }
 
 enum class MessageKey {
@@ -200,6 +222,7 @@ enum class MessageKey {
     USAGE_KIT,
     USAGE_SIGN,
     USAGE_CHALLENGE,
+    USAGE_RECOVERY,
 
     COMMAND_PLAYER_ONLY,
     COMMAND_BLOCKED,
@@ -283,4 +306,13 @@ enum class MessageKey {
 
     SCOREBOARD_TITLE,
     SCOREBOARD_ENTRY,
+
+    RECOVERY_NONE,
+    RECOVERY_HEADER,
+    RECOVERY_ENTRY,
+    RECOVERY_STATUS_OFFLINE,
+    RECOVERY_STATUS_DEAD,
+    RECOVERY_STATUS_ONLINE,
+    RECOVERY_STATUS_UNREADABLE,
+    RECOVERY_UNAVAILABLE,
 }
