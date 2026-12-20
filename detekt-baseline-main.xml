@@ -30,6 +30,5 @@
     <ID>TooManyFunctions:ArenaSessions.kt:ArenaSessions</ID>
     <ID>TooManyFunctions:MatchProgressionService.kt:MatchProgressionService</ID>
     <ID>TooManyFunctions:PaperEquipment.kt:PaperEquipment : KitPortInventoryBackupPort</ID>
-    <ID>TooManyFunctions:PaperPresentation.kt:PaperPresentation : PresentationPort</ID>
   </CurrentIssues>
 </SmellBaseline>

@@ -17,17 +17,11 @@ import net.ninebolt.ketto.infrastructure.persistence.PersistedPosition
 import net.ninebolt.ketto.infrastructure.persistence.PersistedPotionEffect
 import net.ninebolt.ketto.infrastructure.persistence.SqliteBackupStore
 import net.ninebolt.ketto.infrastructure.persistence.SqliteKitStore
-import org.bukkit.NamespacedKey
-import org.bukkit.Registry
 import org.bukkit.Server
 import org.bukkit.attribute.Attribute
 import org.bukkit.entity.Item
 import org.bukkit.entity.Player
 import org.bukkit.entity.Projectile
-import org.bukkit.event.inventory.InventoryType
-import org.bukkit.inventory.CraftingInventory
-import org.bukkit.inventory.ItemStack
-import org.bukkit.potion.PotionEffect
 import org.bukkit.potion.PotionEffectType
 import kotlin.uuid.Uuid
 
@@ -41,6 +35,7 @@ class PaperEquipment(
 ) : KitPort,
     InventoryBackupPort {
 
+    private val persistedPotionEffects = PaperPotionEffects(backupClock)
     private val kits = mutableMapOf<Arena.Id, PaperInventorySnapshot>()
 
     override fun forgetKit(arena: Arena.Id) {
@@ -60,7 +55,7 @@ class PaperEquipment(
             ?: throw PersistenceException(
                 "Player ${participant.name} (${participant.id}) is not available for inventory backup",
             )
-        reclaimTransientItems(player)
+        PaperTransientItems.reclaim(player)
         val velocity = player.velocity
         return PersistedBackup(
             ref = BackupRef.new(
@@ -123,10 +118,10 @@ class PaperEquipment(
             ?: throw PersistenceException("No stored backup ${backup.backupId} for ${backup.playerName}")
         val player = lookup.find(backup.playerId)
             ?: throw PersistenceException("Player ${backup.playerName} is not available for restore")
-        val potionEffects = restorablePotionEffects(persisted, backup)
+        val potionEffects = persistedPotionEffects.restorable(persisted, backup)
         val returnState = restoredReturnState(persisted, backup)
 
-        discardTransientItems(player)
+        PaperTransientItems.discard(player)
         restoreEquipment(player, persisted)
         player.activePotionEffects.forEach { player.removePotionEffect(it.type) }
         potionEffects.forEach { player.addPotionEffect(it) }
@@ -202,35 +197,6 @@ class PaperEquipment(
         player.beeStingersInBody = persisted.beeStingersInBody
     }
 
-    private fun restorablePotionEffects(
-        persisted: PersistedBackup,
-        backup: BackupRef,
-    ): List<PotionEffect> = persisted.potionEffects.mapNotNull {
-        restorablePotionEffect(it, persisted.capturedAtTick, backup)
-    }
-
-    private fun restorablePotionEffect(
-        effect: PersistedPotionEffect,
-        capturedAtTick: Long,
-        backup: BackupRef,
-    ): PotionEffect? {
-        val remainingTicks = remainingTicks(effect, capturedAtTick)
-        if (remainingTicks == 0) return null
-        val type = potionEffectType(effect, backup)
-        return try {
-            PotionEffect(type, remainingTicks, effect.amplifier, effect.ambient, effect.particles, effect.icon)
-        } catch (e: IllegalArgumentException) {
-            throw PersistenceException("Invalid potion effect ${effect.type} in backup ${backup.backupId}", e)
-        }
-    }
-
-    private fun potionEffectType(effect: PersistedPotionEffect, backup: BackupRef): PotionEffectType {
-        val key = NamespacedKey.fromString(effect.type)
-            ?: throw PersistenceException("Invalid potion effect type ${effect.type} in backup ${backup.backupId}")
-        return Registry.POTION_EFFECT_TYPE.get(key)
-            ?: throw PersistenceException("Unknown potion effect type ${effect.type} in backup ${backup.backupId}")
-    }
-
     private fun restoredReturnState(persisted: PersistedBackup, backup: BackupRef): ReturnState = try {
         ReturnState(
             position = WorldPosition.new(
@@ -250,15 +216,6 @@ class PaperEquipment(
         )
     } catch (e: IllegalArgumentException) {
         throw PersistenceException("Invalid return position in backup ${backup.backupId}", e)
-    }
-
-    private fun remainingTicks(effect: PersistedPotionEffect, capturedAtTick: Long): Int {
-        if (effect.durationTicks < 0) return effect.durationTicks
-        val elapsedTicks = maxOf(0L, backupClock.snapshot().restoreTick - capturedAtTick)
-            .coerceAtMost(Int.MAX_VALUE.toLong())
-            .toInt()
-        val remaining = effect.durationTicks - elapsedTicks
-        return if (remaining > 0) remaining else 0
     }
 
     override fun discard(backup: BackupRef) {
@@ -282,7 +239,7 @@ class PaperEquipment(
     }
 
     private fun validateStored(persisted: PersistedBackup): StoredBackup = try {
-        restorablePotionEffects(persisted, persisted.ref)
+        persistedPotionEffects.restorable(persisted, persisted.ref)
         restoredReturnState(persisted, persisted.ref)
         StoredBackup.Valid(persisted.ref)
     } catch (_: PersistenceException) {
@@ -298,8 +255,9 @@ class PaperEquipment(
     override fun applyKit(arena: Arena.Id, playerId: Uuid) {
         val player = lookup.find(playerId)
             ?: throw PersistenceException("Player $playerId is not available for kit apply")
-        discardTransientItems(player)
-        KitOwnership.tag(kit(arena), arena).apply(player.inventory)
+        PaperTransientItems.discard(player)
+        val kit = kits.getOrPut(arena) { kitStore.loadArenaKit(arena.name) }
+        KitOwnership.tag(kit, arena).apply(player.inventory)
     }
 
     override fun discardArenaKitResidue(arena: Arena.Id) {
@@ -326,47 +284,7 @@ class PaperEquipment(
     override fun stripKit(playerId: Uuid) {
         val player = lookup.find(playerId)
             ?: throw PersistenceException("Player $playerId is not available for kit strip")
-        discardTransientItems(player)
+        PaperTransientItems.discard(player)
         player.inventory.clear()
-    }
-
-    private fun kit(arena: Arena.Id): PaperInventorySnapshot = kits.getOrPut(arena) {
-        kitStore.loadArenaKit(arena.name)
-    }
-
-    @Suppress("UsePropertyAccessSyntax")
-    private fun reclaimTransientItems(player: Player) {
-        val inventory = player.inventory
-        val cursor = player.itemOnCursor
-        if (!cursor.isEmpty) {
-            dropOverflow(player, inventory.addItem(cursor))
-            player.setItemOnCursor(null)
-        }
-        craftingGrid(player)?.let { grid ->
-            val matrix = grid.matrix
-            matrix.forEach { item -> if (item != null) dropOverflow(player, inventory.addItem(item)) }
-            // The result is derived from the matrix, so it is discarded instead of reclaimed
-            grid.setMatrix(arrayOfNulls(matrix.size))
-            grid.setResult(null)
-        }
-        player.closeInventory()
-    }
-
-    @Suppress("UsePropertyAccessSyntax")
-    private fun discardTransientItems(player: Player) {
-        player.setItemOnCursor(null)
-        craftingGrid(player)?.clear()
-        player.closeInventory()
-    }
-
-    // The view's top inventory is nullable only under MockBukkit, whose default CRAFTING view carries none
-    private fun craftingGrid(player: Player): CraftingInventory? {
-        val view = player.openInventory
-        if (view.type != InventoryType.CRAFTING) return null
-        return view.topInventory as? CraftingInventory
-    }
-
-    private fun dropOverflow(player: Player, leftovers: Map<Int, ItemStack>) {
-        leftovers.values.forEach { player.world.dropItemNaturally(player.location, it) }
     }
 }
