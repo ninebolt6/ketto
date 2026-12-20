@@ -80,12 +80,12 @@ class MatchParticipationService(
     fun leave(playerId: Uuid): LeaveError? {
         val step = sessions.transactFor(playerId) { it.leaveWaiting(playerId) }
             ?: return LeaveError.NotJoined
-        when (step.outcome) {
-            LeaveOutcome.NotWaiting -> return LeaveError.NotWaiting
+        return when (step.outcome) {
+            LeaveOutcome.NotWaiting -> LeaveError.NotWaiting
 
             is LeaveOutcome.Left -> {
                 signService.refreshSign(step.match)
-                return null
+                null
             }
         }
     }
