@@ -20,6 +20,7 @@ import net.ninebolt.ketto.infrastructure.paper.ArenaGuardListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaMatchListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaSignListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaTeleportListener
+import net.ninebolt.ketto.infrastructure.paper.BackupGameClock
 import net.ninebolt.ketto.infrastructure.paper.LanguageCode
 import net.ninebolt.ketto.infrastructure.paper.LanguageSetting
 import net.ninebolt.ketto.infrastructure.paper.PaperDisplay
@@ -119,7 +120,7 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
     val lookup = PaperPlayerLookup(server)
     val playerPort = PaperPlayers(lookup, server, plugin, logger)
     val schedulerPort = PaperScheduler(plugin)
-    var timeMillis = System.currentTimeMillis()
+    var gameTimeTicks = 0L
 
     private inner class Deps(
         val store: SqliteStore,
@@ -130,12 +131,13 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
         val arenaRepository = SqliteArenaRepository(store)
         val lobbyRepository = SqliteLobbyRepository(store)
         val signRepository = SqliteArenaSignRepository(store)
+        val backupClock = BackupGameClock(backupStore, { gameTimeTicks }, schedulerPort)
         val equipment = PaperEquipment(
             backupStore,
             kitStore,
             lookup,
             server = server,
-            timeMillis = { timeMillis },
+            backupClock = backupClock,
             runNextTick = { task -> server.scheduler.runTask(plugin, Runnable { task() }) },
         )
         val presentation = PaperPresentation(server, messenger)

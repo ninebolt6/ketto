@@ -34,7 +34,7 @@ class PaperEquipment(
     private val kitStore: SqliteKitStore,
     private val lookup: PaperPlayerLookup,
     private val server: Server,
-    private val timeMillis: () -> Long = { System.currentTimeMillis() },
+    private val backupClock: BackupGameClock,
     private val runNextTick: (() -> Unit) -> Unit,
 ) : KitPort,
     InventoryBackupPort {
@@ -46,12 +46,14 @@ class PaperEquipment(
     }
 
     override fun backupBeforeMatch(match: MatchId, participants: List<Participant>): List<BackupRef> {
-        val captured = participants.map { captureBackup(match, it, timeMillis()) }
-        backupStore.saveBackups(captured)
+        val clockTick = backupClock.snapshot()
+        val captured = participants.map { captureBackup(match, it, clockTick.restoreTick) }
+        backupStore.saveBackups(captured, clockTick)
+        backupClock.trackPendingBackups()
         return captured.map { it.ref }
     }
 
-    private fun captureBackup(match: MatchId, participant: Participant, capturedAtMillis: Long): PersistedBackup {
+    private fun captureBackup(match: MatchId, participant: Participant, capturedAtTick: Long): PersistedBackup {
         val player = lookup.find(participant.id)
             ?: throw PersistenceException(
                 "Player ${participant.name} (${participant.id}) is not available for inventory backup",
@@ -79,7 +81,7 @@ class PaperEquipment(
             xpProgress = player.exp,
             totalExperience = player.totalExperience,
             potionEffects = capturePotionEffects(player),
-            capturedAtMillis = capturedAtMillis,
+            capturedAtTick = capturedAtTick,
             returnPosition = capturePosition(player),
             velocityX = velocity.x,
             velocityY = velocity.y,
@@ -202,15 +204,15 @@ class PaperEquipment(
         persisted: PersistedBackup,
         backup: BackupRef,
     ): List<PotionEffect> = persisted.potionEffects.mapNotNull {
-        restorablePotionEffect(it, persisted.capturedAtMillis, backup)
+        restorablePotionEffect(it, persisted.capturedAtTick, backup)
     }
 
     private fun restorablePotionEffect(
         effect: PersistedPotionEffect,
-        capturedAtMillis: Long,
+        capturedAtTick: Long,
         backup: BackupRef,
     ): PotionEffect? {
-        val remainingTicks = remainingTicks(effect, capturedAtMillis)
+        val remainingTicks = remainingTicks(effect, capturedAtTick)
         if (remainingTicks == 0) return null
         val type = potionEffectType(effect, backup)
         return try {
@@ -248,9 +250,11 @@ class PaperEquipment(
         throw PersistenceException("Invalid return position in backup ${backup.backupId}", e)
     }
 
-    private fun remainingTicks(effect: PersistedPotionEffect, capturedAtMillis: Long): Int {
+    private fun remainingTicks(effect: PersistedPotionEffect, capturedAtTick: Long): Int {
         if (effect.durationTicks < 0) return effect.durationTicks
-        val elapsedTicks = ((timeMillis() - capturedAtMillis) / 50).toInt()
+        val elapsedTicks = maxOf(0L, backupClock.snapshot().restoreTick - capturedAtTick)
+            .coerceAtMost(Int.MAX_VALUE.toLong())
+            .toInt()
         val remaining = effect.durationTicks - elapsedTicks
         return if (remaining > 0) remaining else 0
     }

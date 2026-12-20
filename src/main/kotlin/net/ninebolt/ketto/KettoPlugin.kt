@@ -8,6 +8,7 @@ import net.ninebolt.ketto.infrastructure.paper.ArenaGuardListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaMatchListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaSignListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaTeleportListener
+import net.ninebolt.ketto.infrastructure.paper.BackupGameClock
 import net.ninebolt.ketto.infrastructure.paper.PaperDisplay
 import net.ninebolt.ketto.infrastructure.paper.PaperEquipment
 import net.ninebolt.ketto.infrastructure.paper.PaperPlayerLookup
@@ -83,11 +84,19 @@ private class PluginModule(
 
     private val lookup = PaperPlayerLookup(plugin.server)
     private val players = PaperPlayers(lookup = lookup, server = plugin.server, plugin = plugin, logger = plugin.logger)
+    private val scheduler = PaperScheduler(plugin)
+    private val equipmentBackupStore = SqliteBackupStore(store, plugin.logger)
+    private val backupClock = BackupGameClock(
+        equipmentBackupStore,
+        { plugin.server.worlds.first().gameTime },
+        scheduler,
+    )
     private val equipment = PaperEquipment(
-        backupStore = SqliteBackupStore(store, plugin.logger),
+        backupStore = equipmentBackupStore,
         kitStore = SqliteKitStore(store),
         lookup = lookup,
         server = plugin.server,
+        backupClock = backupClock,
         runNextTick = { task ->
             // Paper rejects new tasks once the plugin is disabled
             if (plugin.isEnabled) {
@@ -97,7 +106,6 @@ private class PluginModule(
     )
     private val presentation = PaperPresentation(server = plugin.server, messenger = messenger)
     private val display = PaperDisplay(server = plugin.server, messenger = messenger, logger = plugin.logger)
-    private val scheduler = PaperScheduler(plugin)
 
     private val services = KettoServices(
         requiredWins = requiredWins,

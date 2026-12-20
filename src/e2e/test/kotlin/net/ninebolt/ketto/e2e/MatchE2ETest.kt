@@ -13,10 +13,13 @@ import net.ninebolt.ketto.e2e.fixtures.awaitHealthAbove
 import net.ninebolt.ketto.e2e.fixtures.awaitMaxHealth
 import net.ninebolt.ketto.e2e.fixtures.awaitNoPotionEffect
 import net.ninebolt.ketto.e2e.fixtures.awaitPosition
+import net.ninebolt.ketto.e2e.fixtures.awaitSelectedSlot
 import net.ninebolt.ketto.e2e.fixtures.awaitSign
 import net.ninebolt.ketto.e2e.fixtures.awaitXpState
 import net.ninebolt.ketto.e2e.fixtures.commandExpect
 import net.ninebolt.ketto.e2e.fixtures.equipMaxHealthChestplate
+import net.ninebolt.ketto.e2e.fixtures.firstPotionDuration
+import net.ninebolt.ketto.e2e.fixtures.gameTime
 import net.ninebolt.ketto.e2e.fixtures.markArenaWorldMissing
 import net.ninebolt.ketto.e2e.fixtures.playerExhaustion
 import net.ninebolt.ketto.e2e.fixtures.playerFoodLevel
@@ -29,6 +32,7 @@ import net.ninebolt.ketto.e2e.fixtures.waitTicks
 import org.geysermc.mcprotocollib.protocol.data.game.entity.`object`.Direction
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
+import kotlin.math.abs
 
 @ExtendWith(PaperServerExtension::class)
 class MatchE2ETest {
@@ -126,7 +130,7 @@ class MatchE2ETest {
     }
 
     @Test
-    fun `match end restores scalar player state and the pre match position`(server: PaperServer) {
+    fun `match end restores the exact pre match player state`(server: PaperServer) {
         val duel = DuelScenario(server)
         server.standAt(duel.bob, StandingSpot(2.5, 64.0, 2.5), facing = duel.sign)
         server.command("effect give Alice minecraft:hunger 1 40")
@@ -185,18 +189,50 @@ class MatchE2ETest {
     @Test
     fun `crashed matches recover inventories and allow a new match`(server: PaperServer) {
         val duel = DuelScenario(server)
+        server.command("effect give Alice minecraft:speed 30 0")
+        val effectStartedAt = server.gameTime()
         duel.joinAndStart()
+        duel.bob.selectHotbar(4)
+        server.awaitSelectedSlot(duel.bob, 4)
         server.command("save-all flush")
 
         server.kill()
+        Thread.sleep(5000)
         server.start()
         duel.reconnectPlayers()
         duel.awaitRestored(duel.alice, "minecraft:bread", count = 3)
         duel.awaitRestored(duel.bob, "minecraft:apple", count = 5)
+        server.awaitSelectedSlot(duel.bob, 0)
+        val expectedDuration = 600 - (server.gameTime() - effectStartedAt).toInt()
+        val actualDuration = server.firstPotionDuration(duel.alice)
+        check(abs(actualDuration - expectedDuration) < 25) {
+            "speed duration was $actualDuration; expected about $expectedDuration after game-time elapsed restore"
+        }
 
         server.standAt(duel.alice, duel.lobby, facing = duel.sign)
         server.standAt(duel.bob, duel.lobby, facing = duel.sign)
         duel.joinAndStart()
+    }
+
+    @Test
+    fun `crash rollback does not revive expired potion effects`(server: PaperServer) {
+        val duel = DuelScenario(server)
+        server.command("effect give Alice minecraft:speed 8 0")
+        duel.joinAndStart()
+        server.waitTicks(140)
+        val crashedAt = server.gameTime()
+
+        server.kill()
+        Thread.sleep(5000)
+        server.start()
+        val worldTimeAfterRestart = server.gameTime()
+        check(worldTimeAfterRestart < crashedAt) {
+            "world time did not roll back across the crash: before=$crashedAt after=$worldTimeAfterRestart"
+        }
+        duel.reconnectPlayers()
+
+        duel.awaitRestored(duel.alice, "minecraft:bread", count = 3)
+        server.awaitNoPotionEffect(duel.alice, "speed")
     }
 
     @Test
