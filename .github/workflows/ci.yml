@@ -43,9 +43,9 @@ jobs:
           path: |
             ${{ steps.gradle-home.outputs.path }}/caches
             ${{ steps.gradle-home.outputs.path }}/wrapper
-          key: ketto-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/*.gradle*', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          key: ketto-gradle-v2-${{ runner.os }}-${{ runner.arch }}-build-java${{ matrix.java }}-${{ hashFiles('**/*.gradle*', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: |
-            ketto-gradle-v1-${{ runner.os }}-${{ runner.arch }}-
+            ketto-gradle-v2-${{ runner.os }}-${{ runner.arch }}-build-java${{ matrix.java }}-
             setup-java-${{ runner.os }}-x64-gradle-
 
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
@@ -54,6 +54,15 @@ jobs:
 
       - name: Build
         run: ./gradlew build --warning-mode all ${{ matrix.gradle-args }}
+
+      - name: Save Gradle cache
+        if: steps.gradle-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ${{ steps.gradle-home.outputs.path }}/caches
+            ${{ steps.gradle-home.outputs.path }}/wrapper
+          key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
 
       - name: Upload test reports
         if: failure()
@@ -106,9 +115,9 @@ jobs:
           path: |
             ${{ steps.gradle-home.outputs.path }}/caches
             ${{ steps.gradle-home.outputs.path }}/wrapper
-          key: ketto-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/*.gradle*', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          key: ketto-gradle-v2-${{ runner.os }}-${{ runner.arch }}-e2e-java${{ matrix.java }}-${{ hashFiles('**/*.gradle*', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: |
-            ketto-gradle-v1-${{ runner.os }}-${{ runner.arch }}-
+            ketto-gradle-v2-${{ runner.os }}-${{ runner.arch }}-e2e-java${{ matrix.java }}-
             setup-java-${{ runner.os }}-x64-gradle-
 
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
@@ -158,7 +167,7 @@ jobs:
           key: ${{ steps.paper-cache.outputs.cache-primary-key }}
 
       - name: Save Gradle cache
-        if: matrix.java == '21' && matrix.shard == '1' && steps.gradle-cache.outputs.cache-hit != 'true'
+        if: matrix.shard == '1' && steps.gradle-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
           path: |
