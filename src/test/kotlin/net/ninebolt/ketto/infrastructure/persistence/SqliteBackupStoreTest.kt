@@ -180,4 +180,41 @@ class SqliteBackupStoreTest {
         )
         assertEquals(0, SqliteBackupStore(store).pendingRefs().size)
     }
+
+    @Test
+    fun `inspectBackups classifies valid and unreadable rows without dropping them`() = withStore(folder) { store ->
+        val backups = SqliteBackupStore(store)
+        val validPlayer = newParticipant("Alice")
+        val validRef = BackupRef.new(MatchId.new(), validPlayer.id, validPlayer.name)
+        val validBackup = persistedBackup(validRef, PaperInventorySnapshot())
+        backups.saveBackups(listOf(validBackup))
+
+        val badPayloadId = Uuid.random()
+        val badPayloadPlayerId = Uuid.random()
+        store.exec(
+            "INSERT INTO backups(backup_id, match_id, player_uuid, player_name, payload) VALUES (?, ?, ?, ?, ?)",
+            badPayloadId.toString(),
+            Uuid.random().toString(),
+            badPayloadPlayerId.toString(),
+            "Bob",
+            "not: [valid",
+        )
+        store.exec(
+            "INSERT INTO backups(backup_id, match_id, player_uuid, player_name, payload) VALUES (?, ?, ?, ?, ?)",
+            "bad-backup-id",
+            Uuid.random().toString(),
+            "not-a-uuid",
+            "Charlie",
+            InventoryPayloadCodec.encode(PaperInventorySnapshot()),
+        )
+
+        assertEquals(
+            listOf(
+                InspectedBackup.Decoded(validBackup),
+                InspectedBackup.Unreadable(badPayloadId.toString(), badPayloadPlayerId, "Bob"),
+                InspectedBackup.Unreadable("bad-backup-id", null, "Charlie"),
+            ),
+            backups.inspectBackups(),
+        )
+    }
 }

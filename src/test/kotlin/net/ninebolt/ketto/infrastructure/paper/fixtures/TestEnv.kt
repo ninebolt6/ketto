@@ -200,6 +200,7 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
     val display get() = deps.display
     val sessions get() = deps.services.sessions
     val recovery get() = deps.services.recovery
+    val pendingRecovery get() = deps.services.pendingRecovery
     val participation get() = deps.services.participation
     val lifecycle get() = deps.services.lifecycle
     val administration get() = deps.services.administration

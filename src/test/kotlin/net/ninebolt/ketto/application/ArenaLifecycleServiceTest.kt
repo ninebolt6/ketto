@@ -1,14 +1,18 @@
 package net.ninebolt.ketto.application
 
 import net.ninebolt.ketto.application.fixtures.TestApp
+import net.ninebolt.ketto.application.port.BackupRef
+import net.ninebolt.ketto.application.port.StoredBackup
 import net.ninebolt.ketto.domain.Arena
 import net.ninebolt.ketto.domain.ArenaState
+import net.ninebolt.ketto.domain.MatchId
 import net.ninebolt.ketto.domain.WorldPosition
 import net.ninebolt.ketto.domain.fixtures.arenaId
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.uuid.Uuid
 
 class ArenaLifecycleServiceTest {
 
@@ -54,5 +58,29 @@ class ArenaLifecycleServiceTest {
         assertNull(app.sessions.findArenaIdOf(p1.id))
         assertEquals(listOf(arenaId("arena1")), app.equipment.discardedResidues)
         assertEquals(2, app.equipment.restored.size)
+    }
+
+    @Test
+    fun `load warns when pending recoveries remain after startup restore`() {
+        val app = TestApp()
+        app.equipment.seedBackup(BackupRef.new(MatchId.new(), Uuid.random(), "OfflineAlice"))
+        app.equipment.unreadableBackups += StoredBackup.Unreadable("corrupt-1", null, "CorruptBob")
+
+        app.lifecycle.load()
+
+        assertTrue(
+            app.logger.warnings.any {
+                it.contains("2 pending recovery record(s) remain (1 unreadable)")
+            },
+        )
+    }
+
+    @Test
+    fun `load stays quiet about recoveries when none remain`() {
+        val app = TestApp()
+
+        app.lifecycle.load()
+
+        assertTrue(app.logger.warnings.none { it.contains("pending recovery") })
     }
 }

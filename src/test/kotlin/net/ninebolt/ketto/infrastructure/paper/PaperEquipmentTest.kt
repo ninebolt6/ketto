@@ -2,6 +2,7 @@ package net.ninebolt.ketto.infrastructure.paper
 
 import net.ninebolt.ketto.application.port.BackupRef
 import net.ninebolt.ketto.application.port.PersistenceException
+import net.ninebolt.ketto.application.port.StoredBackup
 import net.ninebolt.ketto.domain.Arena
 import net.ninebolt.ketto.domain.MatchId
 import net.ninebolt.ketto.domain.Participant
@@ -590,5 +591,42 @@ class PaperEquipmentTest {
         assertTrue(p.inventory.getItem(EquipmentSlot.CHEST).isEmpty)
         assertTrue(p.itemOnCursor.isEmpty)
         assertTrue(grid.isEmpty())
+    }
+
+    @Test
+    fun `inspectPending reports valid backups and flags invalid potion or position payloads as unreadable`() {
+        val validPlayer = env.player("Alice")
+        val validRef = storeBackup(validPlayer)
+
+        val badPotionPlayer = env.player("Bob")
+        val badPotionRef = BackupRef.new(MatchId.new(), badPotionPlayer.uuid, badPotionPlayer.name)
+        env.backupStore.saveBackups(
+            listOf(
+                persistedBackup(badPotionRef, PaperInventorySnapshot()).copy(
+                    potionEffects = listOf(
+                        PersistedPotionEffect("minecraft:nonexistent", 100, 0, false, true, true),
+                    ),
+                ),
+            ),
+        )
+
+        val badPosPlayer = env.player("Charlie")
+        val badPosRef = BackupRef.new(MatchId.new(), badPosPlayer.uuid, badPosPlayer.name)
+        env.backupStore.saveBackups(
+            listOf(
+                persistedBackup(badPosRef, PaperInventorySnapshot()).copy(
+                    returnPosition = PersistedPosition("world", Double.NaN, 64.0, 0.0, 0f, 0f),
+                ),
+            ),
+        )
+
+        assertEquals(
+            listOf(
+                StoredBackup.Valid(validRef),
+                StoredBackup.Unreadable(badPotionRef.backupId.toString(), badPotionPlayer.uuid, "Bob"),
+                StoredBackup.Unreadable(badPosRef.backupId.toString(), badPosPlayer.uuid, "Charlie"),
+            ),
+            env.equipment.inspectPending(),
+        )
     }
 }

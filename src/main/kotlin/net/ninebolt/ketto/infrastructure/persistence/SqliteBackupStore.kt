@@ -1,6 +1,7 @@
 package net.ninebolt.ketto.infrastructure.persistence
 
 import net.ninebolt.ketto.application.port.BackupRef
+import net.ninebolt.ketto.application.port.PersistenceException
 import net.ninebolt.ketto.domain.MatchId
 import net.ninebolt.ketto.infrastructure.paper.PaperInventorySnapshot
 import org.bukkit.GameMode
@@ -76,13 +77,6 @@ class SqliteBackupStore(
         }
     }.filterNotNull()
 
-    private fun toRef(row: ResultSet): BackupRef = BackupRef.restored(
-        backupId = Uuid.parse(row.getString("backup_id")),
-        matchId = MatchId.new(Uuid.parse(row.getString("match_id"))),
-        playerId = Uuid.parse(row.getString("player_uuid")),
-        playerName = row.getString("player_name"),
-    )
-
     fun deleteBackup(ref: BackupRef) {
         store.exec("DELETE FROM backups WHERE backup_id = ?", ref.backupId.toString())
     }
@@ -93,6 +87,46 @@ class SqliteBackupStore(
     ) { row ->
         BackupPayloadCodec.decode(row.getString("payload"), ref)
     }
+
+    fun inspectBackups(): List<InspectedBackup> = store.query(
+        "SELECT backup_id, match_id, player_uuid, player_name, payload FROM backups ORDER BY rowid",
+    ) { row ->
+        inspectRow(row)
+    }
+}
+
+private fun toRef(row: ResultSet): BackupRef = BackupRef.restored(
+    backupId = Uuid.parse(row.getString("backup_id")),
+    matchId = MatchId.new(Uuid.parse(row.getString("match_id"))),
+    playerId = Uuid.parse(row.getString("player_uuid")),
+    playerName = row.getString("player_name"),
+)
+
+private fun inspectRow(row: ResultSet): InspectedBackup {
+    val rawBackupId = row.getString("backup_id")
+    val rawPlayerId = row.getString("player_uuid")
+    val playerName = row.getString("player_name")
+    val playerId = runCatching { Uuid.parse(rawPlayerId) }.getOrNull()
+    val ref = try {
+        toRef(row)
+    } catch (_: IllegalArgumentException) {
+        return InspectedBackup.Unreadable(rawBackupId, playerId, playerName)
+    }
+    return try {
+        InspectedBackup.Decoded(BackupPayloadCodec.decode(row.getString("payload"), ref))
+    } catch (_: PersistenceException) {
+        InspectedBackup.Unreadable(rawBackupId, ref.playerId, ref.playerName)
+    }
+}
+
+sealed interface InspectedBackup {
+    data class Decoded(val backup: PersistedBackup) : InspectedBackup
+
+    data class Unreadable(
+        val backupId: String,
+        val playerId: Uuid?,
+        val playerName: String,
+    ) : InspectedBackup
 }
 
 data class PersistedBackup(

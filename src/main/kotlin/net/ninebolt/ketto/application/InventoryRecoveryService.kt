@@ -8,6 +8,7 @@ import net.ninebolt.ketto.application.port.PersistenceException
 import net.ninebolt.ketto.application.port.PlayerHandle
 import net.ninebolt.ketto.application.port.PlayerPort
 import net.ninebolt.ketto.application.port.ReturnState
+import net.ninebolt.ketto.application.port.StoredBackup
 import net.ninebolt.ketto.domain.MatchId
 import net.ninebolt.ketto.domain.Participant
 import java.util.logging.Level
@@ -106,6 +107,23 @@ class InventoryRecoveryService(
                 if (output != null) teleportBack(handle, output.returnState)
             }
         }
+    }
+
+    fun reportRemaining() {
+        val stored = try {
+            backupPort.inspectPending()
+        } catch (e: PersistenceException) {
+            logger.log(Level.WARNING, "Could not inspect pending recoveries", e)
+            return
+        }
+        if (stored.isEmpty()) return
+        val unreadable = stored.count { it is StoredBackup.Unreadable }
+        val summary = if (unreadable > 0) {
+            "${stored.size} pending recovery record(s) remain ($unreadable unreadable)"
+        } else {
+            "${stored.size} pending recovery record(s) remain"
+        }
+        logger.warning(summary)
     }
 }
 

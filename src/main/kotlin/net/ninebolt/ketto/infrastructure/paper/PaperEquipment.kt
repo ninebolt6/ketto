@@ -5,11 +5,13 @@ import net.ninebolt.ketto.application.port.InventoryBackupPort
 import net.ninebolt.ketto.application.port.KitPort
 import net.ninebolt.ketto.application.port.PersistenceException
 import net.ninebolt.ketto.application.port.ReturnState
+import net.ninebolt.ketto.application.port.StoredBackup
 import net.ninebolt.ketto.domain.Arena
 import net.ninebolt.ketto.domain.MatchId
 import net.ninebolt.ketto.domain.Participant
 import net.ninebolt.ketto.domain.PlayerMovement
 import net.ninebolt.ketto.domain.WorldPosition
+import net.ninebolt.ketto.infrastructure.persistence.InspectedBackup
 import net.ninebolt.ketto.infrastructure.persistence.PersistedBackup
 import net.ninebolt.ketto.infrastructure.persistence.PersistedPosition
 import net.ninebolt.ketto.infrastructure.persistence.PersistedPotionEffect
@@ -266,6 +268,30 @@ class PaperEquipment(
     override fun findPending(playerId: Uuid): BackupRef? = backupStore.findPending(playerId)
 
     override fun pendingRefs(): List<BackupRef> = backupStore.pendingRefs()
+
+    override fun inspectPending(): List<StoredBackup> = backupStore.inspectBackups().map { entry ->
+        when (entry) {
+            is InspectedBackup.Unreadable -> StoredBackup.Unreadable(
+                backupId = entry.backupId,
+                playerId = entry.playerId,
+                playerName = entry.playerName,
+            )
+
+            is InspectedBackup.Decoded -> validateStored(entry.backup)
+        }
+    }
+
+    private fun validateStored(persisted: PersistedBackup): StoredBackup = try {
+        restorablePotionEffects(persisted, persisted.ref)
+        restoredReturnState(persisted, persisted.ref)
+        StoredBackup.Valid(persisted.ref)
+    } catch (_: PersistenceException) {
+        StoredBackup.Unreadable(
+            backupId = persisted.ref.backupId.toString(),
+            playerId = persisted.ref.playerId,
+            playerName = persisted.ref.playerName,
+        )
+    }
 
     override fun hasKit(arena: Arena.Id): Boolean = kitStore.hasArenaKit(arena.name)
 
