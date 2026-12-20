@@ -128,11 +128,12 @@ sealed class Message(val key: MessageKey, vararg val args: Arg) {
             Str("seconds", "$seconds"),
         )
 
-    class ChallengeReceived(challenger: String, arena: String, seconds: Long) :
+    class ChallengeReceived(challenger: String, arena: String, wins: Int, seconds: Long) :
         Message(
             MessageKey.CHALLENGE_RECEIVED,
             Str("challenger", challenger),
             Str("arena", arena),
+            Str("wins", "$wins"),
             Str("seconds", "$seconds"),
         )
 

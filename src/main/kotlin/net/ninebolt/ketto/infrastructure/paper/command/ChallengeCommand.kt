@@ -17,7 +17,15 @@ internal class ChallengeCommand(
             is ChallengeOutput.Sent -> {
                 messenger.send(player, Message.ChallengeSent(output.targetName, output.arenaName, output.expirySeconds))
                 player.server.getPlayerExact(output.targetName)?.let {
-                    messenger.send(it, Message.ChallengeReceived(player.name, output.arenaName, output.expirySeconds))
+                    messenger.send(
+                        it,
+                        Message.ChallengeReceived(
+                            player.name,
+                            output.arenaName,
+                            output.requiredWins,
+                            output.expirySeconds,
+                        ),
+                    )
                 }
             }
 
