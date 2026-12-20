@@ -149,69 +149,72 @@ class Bot internal constructor(
 
     private fun receive(packet: Packet) {
         when (packet) {
-            is ClientboundSelectKnownPacks -> {
-                session.send(
-                    ServerboundClientInformationPacket(
-                        locale,
-                        2,
-                        ChatVisibility.FULL,
-                        true,
-                        emptyList(),
-                        HandPreference.RIGHT_HAND,
-                        false,
-                        true,
-                        ParticleStatus.MINIMAL,
-                    ),
-                )
-                appendLog("Configured locale $locale")
-            }
-
-            is ClientboundLoginPacket -> {
-                entityId = packet.entityId
-                appendLog("Entered game: entity $entityId")
-            }
-
+            is ClientboundSelectKnownPacks -> configureClient()
+            is ClientboundLoginPacket -> enterGame(packet)
             is ClientboundPlayerPositionPacket -> teleport(packet)
-
-            is ClientboundPlayerLookAtPacket -> {
-                position?.let { current ->
-                    val dx = packet.x - current.x
-                    val dy = packet.y - current.y - if (packet.origin == RotationOrigin.EYES) 1.62 else 0.0
-                    val dz = packet.z - current.z
-                    val next = current.copy(
-                        yaw = Math.toDegrees(atan2(-dx, dz)).toFloat(),
-                        pitch = -Math.toDegrees(atan2(dy, sqrt(dx * dx + dz * dz))).toFloat(),
-                    )
-                    position = next
-                    move(next)
-                    appendLog("Facing: $next")
-                }
-            }
-
-            is ClientboundSetHealthPacket -> {
-                val previous = health
-                health = packet.health
-                appendLog("Health: $health")
-                if (health <= 0 && (previous > 0 || previous.isNaN())) respawn()
-            }
-
-            is ClientboundPlayerCombatKillPacket -> {
-                health = 0f
-                appendLog("Died")
-                respawn()
-            }
-
-            is ClientboundRespawnPacket -> {
-                loaded = false
-                appendLog("Respawned")
-            }
-
+            is ClientboundPlayerLookAtPacket -> face(packet)
+            is ClientboundSetHealthPacket -> updateHealth(packet)
+            is ClientboundPlayerCombatKillPacket -> die()
+            is ClientboundRespawnPacket -> markRespawned()
             is ClientboundPingPacket -> session.send(ServerboundPongPacket(packet.id))
-
             is ClientboundChunkBatchFinishedPacket -> session.send(ServerboundChunkBatchReceivedPacket(16f))
-
             is ClientboundSystemChatPacket -> chat(serializer.serialize(packet.content))
         }
+    }
+
+    private fun configureClient() {
+        session.send(
+            ServerboundClientInformationPacket(
+                locale,
+                2,
+                ChatVisibility.FULL,
+                true,
+                emptyList(),
+                HandPreference.RIGHT_HAND,
+                false,
+                true,
+                ParticleStatus.MINIMAL,
+            ),
+        )
+        appendLog("Configured locale $locale")
+    }
+
+    private fun enterGame(packet: ClientboundLoginPacket) {
+        entityId = packet.entityId
+        appendLog("Entered game: entity $entityId")
+    }
+
+    private fun face(packet: ClientboundPlayerLookAtPacket) {
+        position?.let { current ->
+            val dx = packet.x - current.x
+            val dy = packet.y - current.y - if (packet.origin == RotationOrigin.EYES) 1.62 else 0.0
+            val dz = packet.z - current.z
+            val next = current.copy(
+                yaw = Math.toDegrees(atan2(-dx, dz)).toFloat(),
+                pitch = -Math.toDegrees(atan2(dy, sqrt(dx * dx + dz * dz))).toFloat(),
+            )
+            position = next
+            move(next)
+            appendLog("Facing: $next")
+        }
+    }
+
+    private fun updateHealth(packet: ClientboundSetHealthPacket) {
+        val previous = health
+        health = packet.health
+        appendLog("Health: $health")
+        if (health <= 0 && (previous > 0 || previous.isNaN())) respawn()
+    }
+
+    private fun die() {
+        health = 0f
+        appendLog("Died")
+        respawn()
+    }
+
+    private fun markRespawned() {
+        loaded = false
+        appendLog("Respawned")
     }
 
     private fun teleport(packet: ClientboundPlayerPositionPacket) {

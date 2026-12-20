@@ -6,94 +6,81 @@ import kotlin.test.assertEquals
 class ParticipantRestrictionsTest {
 
     @Test
-    fun `restrictions matrix matches arena states`() {
-        fun assertRestrictions(
-            state: ArenaState.Kind,
-            horizontalMoveFrozen: Boolean,
-            damagePolicy: DamagePolicy,
-            teleportRestriction: TeleportRestriction,
-            blockBreakCancelled: Boolean,
-            blockPlaceCancelled: Boolean,
-            itemDropCancelled: Boolean,
-            inventoryTransferCancelled: Boolean,
-            itemPickupCancelled: Boolean,
-            commandsBlocked: Boolean,
-        ) {
-            val r = ParticipantRestrictions.forState(state)
-            assertEquals(horizontalMoveFrozen, r.horizontalMoveFrozen, "$state.horizontalMoveFrozen")
-            assertEquals(damagePolicy, r.damagePolicy, "$state.damagePolicy")
-            assertEquals(teleportRestriction, r.teleportRestriction, "$state.teleportRestriction")
-            assertEquals(blockBreakCancelled, r.blockBreakCancelled, "$state.blockBreakCancelled")
-            assertEquals(blockPlaceCancelled, r.blockPlaceCancelled, "$state.blockPlaceCancelled")
-            assertEquals(itemDropCancelled, r.itemDropCancelled, "$state.itemDropCancelled")
-            assertEquals(
-                inventoryTransferCancelled,
-                r.inventoryTransferCancelled,
-                "$state.inventoryTransferCancelled",
-            )
-            assertEquals(itemPickupCancelled, r.itemPickupCancelled, "$state.itemPickupCancelled")
-            assertEquals(commandsBlocked, r.commandsBlocked, "$state.commandsBlocked")
-        }
-
+    fun `restrictions matrix matches waiting states`() {
         assertRestrictions(
             ArenaState.Kind.WAITING,
-            horizontalMoveFrozen = false,
-            damagePolicy = DamagePolicy.UNRESTRICTED,
-            teleportRestriction = TeleportRestriction.UNRESTRICTED,
-            blockBreakCancelled = false,
-            blockPlaceCancelled = false,
-            itemDropCancelled = false,
-            inventoryTransferCancelled = false,
-            itemPickupCancelled = false,
-            commandsBlocked = true,
+            ExpectedRestrictions(commandsBlocked = true),
         )
         assertRestrictions(
             ArenaState.Kind.ONEMORE,
-            horizontalMoveFrozen = false,
-            damagePolicy = DamagePolicy.UNRESTRICTED,
-            teleportRestriction = TeleportRestriction.UNRESTRICTED,
-            blockBreakCancelled = false,
-            blockPlaceCancelled = false,
-            itemDropCancelled = false,
-            inventoryTransferCancelled = false,
-            itemPickupCancelled = false,
-            commandsBlocked = false,
+            ExpectedRestrictions(),
         )
         assertRestrictions(
             ArenaState.Kind.COUNTDOWN,
-            horizontalMoveFrozen = false,
-            damagePolicy = DamagePolicy.UNRESTRICTED,
-            teleportRestriction = TeleportRestriction.ENDER_PEARL_ONLY,
-            blockBreakCancelled = false,
-            blockPlaceCancelled = false,
-            itemDropCancelled = false,
-            inventoryTransferCancelled = false,
-            itemPickupCancelled = false,
-            commandsBlocked = true,
+            ExpectedRestrictions(
+                teleportRestriction = TeleportRestriction.ENDER_PEARL_ONLY,
+                commandsBlocked = true,
+            ),
         )
+    }
+
+    @Test
+    fun `restrictions matrix matches active states`() {
         assertRestrictions(
             ArenaState.Kind.ROUNDCOUNTDOWN,
-            horizontalMoveFrozen = true,
-            damagePolicy = DamagePolicy.BLOCKED,
-            teleportRestriction = TeleportRestriction.PLUGIN_ONLY,
-            blockBreakCancelled = true,
-            blockPlaceCancelled = true,
-            itemDropCancelled = true,
-            inventoryTransferCancelled = true,
-            itemPickupCancelled = true,
-            commandsBlocked = true,
+            ExpectedRestrictions(
+                horizontalMoveFrozen = true,
+                damagePolicy = DamagePolicy.BLOCKED,
+                teleportRestriction = TeleportRestriction.PLUGIN_ONLY,
+                blockBreakCancelled = true,
+                blockPlaceCancelled = true,
+                itemDropCancelled = true,
+                inventoryTransferCancelled = true,
+                itemPickupCancelled = true,
+                commandsBlocked = true,
+            ),
         )
         assertRestrictions(
             ArenaState.Kind.INGAME,
-            horizontalMoveFrozen = false,
-            damagePolicy = DamagePolicy.OPPONENT_ONLY,
-            teleportRestriction = TeleportRestriction.ENDER_PEARL_ONLY,
-            blockBreakCancelled = true,
-            blockPlaceCancelled = true,
-            itemDropCancelled = true,
-            inventoryTransferCancelled = true,
-            itemPickupCancelled = true,
-            commandsBlocked = true,
+            ExpectedRestrictions(
+                damagePolicy = DamagePolicy.OPPONENT_ONLY,
+                teleportRestriction = TeleportRestriction.ENDER_PEARL_ONLY,
+                blockBreakCancelled = true,
+                blockPlaceCancelled = true,
+                itemDropCancelled = true,
+                inventoryTransferCancelled = true,
+                itemPickupCancelled = true,
+                commandsBlocked = true,
+            ),
         )
     }
+
+    private fun assertRestrictions(state: ArenaState.Kind, expected: ExpectedRestrictions) {
+        val r = ParticipantRestrictions.forState(state)
+        assertEquals(expected.horizontalMoveFrozen, r.horizontalMoveFrozen, "$state.horizontalMoveFrozen")
+        assertEquals(expected.damagePolicy, r.damagePolicy, "$state.damagePolicy")
+        assertEquals(expected.teleportRestriction, r.teleportRestriction, "$state.teleportRestriction")
+        assertEquals(expected.blockBreakCancelled, r.blockBreakCancelled, "$state.blockBreakCancelled")
+        assertEquals(expected.blockPlaceCancelled, r.blockPlaceCancelled, "$state.blockPlaceCancelled")
+        assertEquals(expected.itemDropCancelled, r.itemDropCancelled, "$state.itemDropCancelled")
+        assertEquals(
+            expected.inventoryTransferCancelled,
+            r.inventoryTransferCancelled,
+            "$state.inventoryTransferCancelled",
+        )
+        assertEquals(expected.itemPickupCancelled, r.itemPickupCancelled, "$state.itemPickupCancelled")
+        assertEquals(expected.commandsBlocked, r.commandsBlocked, "$state.commandsBlocked")
+    }
 }
+
+private data class ExpectedRestrictions(
+    val horizontalMoveFrozen: Boolean = false,
+    val damagePolicy: DamagePolicy = DamagePolicy.UNRESTRICTED,
+    val teleportRestriction: TeleportRestriction = TeleportRestriction.UNRESTRICTED,
+    val blockBreakCancelled: Boolean = false,
+    val blockPlaceCancelled: Boolean = false,
+    val itemDropCancelled: Boolean = false,
+    val inventoryTransferCancelled: Boolean = false,
+    val itemPickupCancelled: Boolean = false,
+    val commandsBlocked: Boolean = false,
+)
