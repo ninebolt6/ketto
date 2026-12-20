@@ -58,7 +58,7 @@ class PaperEquipmentTest {
         env.close()
     }
 
-    private fun restore(ref: BackupRef, onExactRestore: () -> Unit = {}) = env.equipment.restore(ref, onExactRestore)
+    private fun restore(ref: BackupRef) = env.equipment.restore(ref)
 
     private fun storeBackup(p: ArenaPlayerMock): BackupRef {
         p.inventory.setItem(0, env.item(Material.DIAMOND))
@@ -197,16 +197,13 @@ class PaperEquipmentTest {
 
         maxHealth.baseValue = 20.0
         p.health = 5.0
-        var exactRestoreCompleted = false
-        restore(ref) { exactRestoreCompleted = true }
+        restore(ref)
         assertEquals(20.0, p.health)
-        assertFalse(exactRestoreCompleted)
 
         maxHealth.baseValue = 30.0
         env.tick()
 
         assertEquals(30.0, p.health)
-        assertTrue(exactRestoreCompleted)
     }
 
     @Test
@@ -219,16 +216,13 @@ class PaperEquipmentTest {
 
         maxAbsorption.baseValue = 0.0
         p.absorptionAmount = 0.0
-        var exactRestoreCompleted = false
-        restore(ref) { exactRestoreCompleted = true }
+        restore(ref)
         assertEquals(0.0, p.absorptionAmount)
-        assertFalse(exactRestoreCompleted)
 
         maxAbsorption.baseValue = 8.0
         env.tick()
 
         assertEquals(6.0, p.absorptionAmount)
-        assertTrue(exactRestoreCompleted)
     }
 
     @Test
@@ -241,13 +235,13 @@ class PaperEquipmentTest {
 
         maxHealth.baseValue = 20.0
         p.health = 5.0
-        var exactRestoreCompleted = false
-        restore(ref) { exactRestoreCompleted = true }
+        restore(ref)
+        assertEquals(20.0, p.health)
         env.disconnectWithoutQuitHandler(p)
         maxHealth.baseValue = 30.0
         env.tick()
 
-        assertFalse(exactRestoreCompleted)
+        assertEquals(20.0, p.health)
     }
 
     @Suppress("UNCHECKED_CAST")

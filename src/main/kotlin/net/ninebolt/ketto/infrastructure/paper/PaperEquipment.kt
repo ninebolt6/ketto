@@ -118,7 +118,7 @@ class PaperEquipment(
         pitch = player.location.pitch,
     )
 
-    override fun restore(backup: BackupRef, onExactRestore: () -> Unit): ReturnState {
+    override fun restore(backup: BackupRef): ReturnState {
         val persisted = backupStore.backupFor(backup)
             ?: throw PersistenceException("No stored backup ${backup.backupId} for ${backup.playerName}")
         val player = lookup.find(backup.playerId)
@@ -131,9 +131,8 @@ class PaperEquipment(
         player.activePotionEffects.forEach { player.removePotionEffect(it.type) }
         potionEffects.forEach { player.addPotionEffect(it) }
         val restoredEffectTypes = potionEffects.map { it.type.key.asString() }.toSet()
-        val cappedStateExact = restoreCappedState(player, persisted, restoredEffectTypes, onExactRestore)
+        restoreCappedState(player, persisted, restoredEffectTypes)
         restoreVitals(player, persisted)
-        if (cappedStateExact) onExactRestore()
         return returnState
     }
 
@@ -161,30 +160,24 @@ class PaperEquipment(
         player: Player,
         persisted: PersistedBackup,
         restoredEffectTypes: Set<String>,
-        onExactRestore: () -> Unit,
-    ): Boolean {
-        if (player.isDead) return true
+    ) {
+        if (player.isDead) return
         val absorptionAmount = desiredAbsorption(persisted, restoredEffectTypes)
         val maxAbsorption = player.getAttribute(Attribute.MAX_ABSORPTION)?.value
         player.absorptionAmount = maxAbsorption?.let { minOf(absorptionAmount, it) } ?: absorptionAmount
         val maxHealth = player.getAttribute(Attribute.MAX_HEALTH)?.value ?: 20.0
         player.health = minOf(persisted.health, maxHealth)
         val absorptionExact = maxAbsorption == null || absorptionAmount <= maxAbsorption
-        return if (absorptionExact && persisted.health <= maxHealth) {
-            true
-        } else {
-            runNextTick {
-                if (!player.isDead && player.isOnline && player.isValid) {
-                    val settledMaxAbsorption = player.getAttribute(Attribute.MAX_ABSORPTION)?.value
-                    player.absorptionAmount = settledMaxAbsorption
-                        ?.let { minOf(absorptionAmount, it) }
-                        ?: absorptionAmount
-                    val settledMaxHealth = player.getAttribute(Attribute.MAX_HEALTH)?.value ?: 20.0
-                    player.health = minOf(persisted.health, settledMaxHealth)
-                    onExactRestore()
-                }
+        if (absorptionExact && persisted.health <= maxHealth) return
+        runNextTick {
+            if (!player.isDead && player.isOnline && player.isValid) {
+                val settledMaxAbsorption = player.getAttribute(Attribute.MAX_ABSORPTION)?.value
+                player.absorptionAmount = settledMaxAbsorption
+                    ?.let { minOf(absorptionAmount, it) }
+                    ?: absorptionAmount
+                val settledMaxHealth = player.getAttribute(Attribute.MAX_HEALTH)?.value ?: 20.0
+                player.health = minOf(persisted.health, settledMaxHealth)
             }
-            false
         }
     }
 
