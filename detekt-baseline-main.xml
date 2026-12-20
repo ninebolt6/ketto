@@ -5,7 +5,7 @@
     <ID>LongParameterList:MatchProgressionService.kt:MatchProgressionService</ID>
     <ID>LongParameterList:WorldPosition.kt:WorldPosition.Companion$fun new: WorldPosition</ID>
     <ID>ReturnCount:ArenaAdministrationService.kt:ArenaAdministrationService$fun create: CreateError?</ID>
-    <ID>ReturnCount:ArenaGuardListener.kt:ArenaGuardListener$@EventHandler fun onPlace</ID>
+    <ID>ReturnCount:ArenaBlockGuardListener.kt:ArenaBlockGuardListener$@EventHandler fun onPlace</ID>
     <ID>ReturnCount:ArenaInventoryGuardListener.kt:ArenaInventoryGuardListener$private fun foreignInventoryRestricted: Boolean</ID>
     <ID>ReturnCount:ArenaMatch.kt:ArenaMatch$private fun defeat: Transition&lt;DefeatOutcome&gt;</ID>
     <ID>ReturnCount:ArenaSignListener.kt:ArenaSignListener$@EventHandler fun onInteract</ID>

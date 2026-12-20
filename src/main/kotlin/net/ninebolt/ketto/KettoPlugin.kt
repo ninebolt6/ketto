@@ -4,6 +4,7 @@ import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents
 import net.ninebolt.ketto.application.KettoServices
 import net.ninebolt.ketto.application.RepositoryPorts
 import net.ninebolt.ketto.application.RuntimePorts
+import net.ninebolt.ketto.infrastructure.paper.ArenaBlockGuardListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaGuardListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaInventoryGuardListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaMatchListener
@@ -159,6 +160,7 @@ private class PluginModule(
             ArenaMatchListener(services.participation, services.progression, services.challenges, lookup, messenger),
             plugin,
         )
+        manager.registerEvents(ArenaBlockGuardListener(services.participation), plugin)
         manager.registerEvents(ArenaGuardListener(services.participation), plugin)
         manager.registerEvents(ArenaInventoryGuardListener(services.participation), plugin)
         manager.registerEvents(ArenaTeleportListener(services.participation, lookup), plugin)
