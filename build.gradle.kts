@@ -30,6 +30,8 @@ abstract class PreparePaper : RunServer() {
 }
 
 val paperNext = providers.gradleProperty("paperNext").isPresent
+val e2eShardIndex = providers.gradleProperty("e2eShardIndex")
+val e2eShardCount = providers.gradleProperty("e2eShardCount")
 val (e2ePaperVersion, e2ePaperBuild) = if (paperNext) {
     val version = libs.versions.next.paper.get()
     val match = requireNotNull(Regex("""(\d+\.\d+(?:\.\d+)?)\.build\.(\d+)-stable""").matchEntire(version)) {
@@ -62,6 +64,7 @@ testing {
             useJUnitJupiter(libs.versions.junit.get())
             dependencies {
                 implementation(libs.kotlin.test.junit5)
+                implementation("org.junit.platform:junit-platform-launcher:${libs.versions.junit.get()}")
                 implementation(if (paperNext) libs.next.mcprotocollib else libs.mcprotocollib)
                 implementation(libs.adventure.serializer.plain)
                 runtimeOnly(libs.sqlite.jdbc)
@@ -72,6 +75,8 @@ testing {
                     systemProperty("ketto.e2e.pluginJar", tasks.jar.get().archiveFile.get().asFile.absolutePath)
                     systemProperty("ketto.e2e.paperDirectory", e2ePaperDirectory.get().asFile.absolutePath)
                     systemProperty("ketto.e2e.directory", layout.buildDirectory.dir("e2e").get().asFile.absolutePath)
+                    e2eShardIndex.orNull?.let { systemProperty("ketto.e2e.shard.index", it) }
+                    e2eShardCount.orNull?.let { systemProperty("ketto.e2e.shard.count", it) }
                     outputs.upToDateWhen { false }
                     maxParallelForks = 1
                     testLogging { events("passed", "failed", "skipped") }
