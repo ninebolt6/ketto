@@ -79,6 +79,7 @@ data class PersistedBackup(
     val flySpeed: Float,
     val walkSpeed: Float,
     val health: Double,
+    val absorptionAmount: Double,
     val foodLevel: Int,
     val saturation: Float,
     val exhaustion: Float,

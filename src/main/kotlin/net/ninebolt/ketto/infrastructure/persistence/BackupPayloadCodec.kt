@@ -17,6 +17,7 @@ internal object BackupPayloadCodec {
         yaml["fly-speed"] = backup.flySpeed.toDouble()
         yaml["walk-speed"] = backup.walkSpeed.toDouble()
         yaml["health"] = backup.health
+        yaml["absorption-amount"] = backup.absorptionAmount
         yaml["food-level"] = backup.foodLevel
         yaml["saturation"] = backup.saturation.toDouble()
         yaml["exhaustion"] = backup.exhaustion.toDouble()
@@ -58,6 +59,7 @@ internal object BackupPayloadCodec {
                 flySpeed = decodeFloat("fly speed", yaml["fly-speed"]),
                 walkSpeed = decodeFloat("walk speed", yaml["walk-speed"]),
                 health = decodeDouble("health", yaml["health"]),
+                absorptionAmount = decodeDouble("absorption amount", yaml["absorption-amount"]),
                 foodLevel = decodeInt("food level", yaml["food-level"]),
                 saturation = decodeFloat("saturation", yaml["saturation"]),
                 exhaustion = decodeFloat("exhaustion", yaml["exhaustion"]),

@@ -62,6 +62,7 @@ class PaperEquipment(
                 player.flySpeed,
                 player.walkSpeed,
                 player.health,
+                player.absorptionAmount,
                 player.foodLevel,
                 player.saturation,
                 player.exhaustion,
@@ -70,7 +71,7 @@ class PaperEquipment(
                 player.totalExperience,
                 player.activePotionEffects.map {
                     PersistedPotionEffect(
-                        type = it.type.key.key,
+                        type = it.type.key.asString(),
                         durationTicks = it.duration,
                         amplifier = it.amplifier,
                         ambient = it.isAmbient,
@@ -103,6 +104,15 @@ class PaperEquipment(
         val returnPosition = restoredReturnPosition(persisted, backup)
 
         discardTransientItems(player)
+        restoreEquipment(player, persisted)
+        player.activePotionEffects.forEach { player.removePotionEffect(it.type) }
+        potionEffects.forEach { player.addPotionEffect(it) }
+        restoreCappedState(player, persisted, potionEffects.map { it.type.key.asString() }.toSet())
+        restoreVitals(player, persisted)
+        return returnPosition
+    }
+
+    private fun restoreEquipment(player: Player, persisted: PersistedBackup) {
         persisted.snapshot.apply(player.inventory)
         player.inventory.heldItemSlot = persisted.selectedSlot
         player.gameMode = persisted.gameMode
@@ -110,18 +120,38 @@ class PaperEquipment(
         player.flySpeed = persisted.flySpeed
         player.walkSpeed = persisted.walkSpeed
         player.isFlying = persisted.flying
-        potionEffects.forEach { player.addPotionEffect(it) }
-        if (!player.isDead) {
-            val maxHealth = player.getAttribute(Attribute.MAX_HEALTH)?.value ?: 20.0
-            player.health = minOf(persisted.health, maxHealth)
+    }
+
+    private fun desiredAbsorption(persisted: PersistedBackup, restoredEffectTypes: Set<String>): Double {
+        val absorptionKey = PotionEffectType.ABSORPTION.key.asString()
+        val backedUpAbsorption = persisted.potionEffects.any { it.type == absorptionKey }
+        return if (!backedUpAbsorption || absorptionKey in restoredEffectTypes) {
+            persisted.absorptionAmount
+        } else {
+            0.0
         }
+    }
+
+    private fun restoreCappedState(
+        player: Player,
+        persisted: PersistedBackup,
+        restoredEffectTypes: Set<String>,
+    ) {
+        if (player.isDead) return
+        val absorptionAmount = desiredAbsorption(persisted, restoredEffectTypes)
+        val maxAbsorption = player.getAttribute(Attribute.MAX_ABSORPTION)?.value
+        player.absorptionAmount = maxAbsorption?.let { minOf(absorptionAmount, it) } ?: absorptionAmount
+        val maxHealth = player.getAttribute(Attribute.MAX_HEALTH)?.value ?: 20.0
+        player.health = minOf(persisted.health, maxHealth)
+    }
+
+    private fun restoreVitals(player: Player, persisted: PersistedBackup) {
         player.foodLevel = persisted.foodLevel
         player.saturation = persisted.saturation
         player.exhaustion = persisted.exhaustion
         player.totalExperience = persisted.totalExperience
         player.level = persisted.xpLevel
         player.exp = persisted.xpProgress
-        return returnPosition
     }
 
     private fun restorablePotionEffects(
@@ -147,11 +177,8 @@ class PaperEquipment(
     }
 
     private fun potionEffectType(effect: PersistedPotionEffect, backup: BackupRef): PotionEffectType {
-        val key = try {
-            NamespacedKey.minecraft(effect.type)
-        } catch (e: IllegalArgumentException) {
-            throw PersistenceException("Invalid potion effect type ${effect.type} in backup ${backup.backupId}", e)
-        }
+        val key = NamespacedKey.fromString(effect.type)
+            ?: throw PersistenceException("Invalid potion effect type ${effect.type} in backup ${backup.backupId}")
         return Registry.POTION_EFFECT_TYPE.get(key)
             ?: throw PersistenceException("Unknown potion effect type ${effect.type} in backup ${backup.backupId}")
     }

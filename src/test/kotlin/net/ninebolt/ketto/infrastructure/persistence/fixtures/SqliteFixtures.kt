@@ -25,6 +25,7 @@ internal fun persistedBackup(ref: BackupRef, snapshot: PaperInventorySnapshot): 
     flySpeed = 0.1f,
     walkSpeed = 0.2f,
     health = 20.0,
+    absorptionAmount = 0.0,
     foodLevel = 20,
     saturation = 5.0f,
     exhaustion = 0.0f,

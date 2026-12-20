@@ -21,8 +21,8 @@ restored and players return to the lobby.
 
 At match start, ketto backs up the inventory (including armor, offhand, and
 selected hotbar slot), game mode, flight permission/state and fly/walk speeds,
-health, hunger/saturation/exhaustion, XP level/progress/total, active potion
-effects, and return position.
+health and absorption, hunger/saturation/exhaustion, XP level/progress/total,
+active potion effects, and return position.
 
 Leaving the arena restores that state, including after a disconnect, server
 restart, or crash. Effects gained during the match are removed. Items on the
