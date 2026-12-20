@@ -136,6 +136,7 @@ private class PluginModule(
     fun registerCommands() {
         val arenaCommand = ArenaCommand(
             administration = services.administration,
+            setupService = services.setupService,
             participation = services.participation,
             signService = services.signService,
             lobbyService = services.lobbyService,
