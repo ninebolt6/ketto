@@ -42,6 +42,7 @@ class TestApp(val requiredWins: Int = 3, val challengeTimeoutSeconds: Long = 60)
 
     val sessions = services.sessions
     val recovery = services.recovery
+    val pendingRecovery = services.pendingRecovery
     val signService = services.signService
     val statsService = services.statsService
     val progression = services.progression

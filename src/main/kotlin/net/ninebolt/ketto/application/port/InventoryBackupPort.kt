@@ -16,4 +16,6 @@ interface InventoryBackupPort {
     fun findPending(playerId: Uuid): BackupRef?
 
     fun pendingRefs(): List<BackupRef>
+
+    fun inspectPending(): List<StoredBackup>
 }

@@ -31,6 +31,7 @@ class ArenaLifecycleService(
             }
         }
         recovery.restoreAllOnline()
+        recovery.reportRemaining()
     }
 
     fun shutdown() {

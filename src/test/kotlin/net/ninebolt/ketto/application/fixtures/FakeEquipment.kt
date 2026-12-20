@@ -5,6 +5,7 @@ import net.ninebolt.ketto.application.port.InventoryBackupPort
 import net.ninebolt.ketto.application.port.KitPort
 import net.ninebolt.ketto.application.port.PersistenceException
 import net.ninebolt.ketto.application.port.ReturnState
+import net.ninebolt.ketto.application.port.StoredBackup
 import net.ninebolt.ketto.domain.Arena
 import net.ninebolt.ketto.domain.MatchId
 import net.ninebolt.ketto.domain.Participant
@@ -31,6 +32,8 @@ class FakeEquipment(var players: FakePlayers? = null) :
     var failOnRestore = false
     var failOnPendingRefs: PersistenceException? = null
     var failOnFindPending: PersistenceException? = null
+    var failOnInspectPending: PersistenceException? = null
+    val unreadableBackups = mutableListOf<StoredBackup.Unreadable>()
     var deferExactRestore = false
     val exactRestoreCallbacks = mutableListOf<() -> Unit>()
 
@@ -71,6 +74,11 @@ class FakeEquipment(var players: FakePlayers? = null) :
     override fun pendingRefs(): List<BackupRef> {
         failOnPendingRefs?.let { throw it }
         return storedBackups.values.toList()
+    }
+
+    override fun inspectPending(): List<StoredBackup> {
+        failOnInspectPending?.let { throw it }
+        return storedBackups.values.map(StoredBackup::Valid) + unreadableBackups
     }
 
     fun seedBackup(ref: BackupRef) {
