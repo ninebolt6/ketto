@@ -2,6 +2,7 @@ package net.ninebolt.ketto.infrastructure.persistence
 
 import net.ninebolt.ketto.application.port.PersistenceException
 import net.ninebolt.ketto.infrastructure.paper.PaperInventorySnapshot
+import org.bukkit.configuration.InvalidConfigurationException
 import org.bukkit.configuration.file.YamlConfiguration
 import org.bukkit.inventory.ItemStack
 
@@ -17,7 +18,9 @@ internal object InventoryPayloadCodec {
     fun decode(payload: String): PaperInventorySnapshot {
         try {
             return readSnapshot(load(payload))
-        } catch (e: Exception) {
+        } catch (e: InvalidConfigurationException) {
+            throw PersistenceException("Could not decode inventory payload", e)
+        } catch (e: IllegalArgumentException) {
             throw PersistenceException("Could not decode inventory payload", e)
         }
     }
