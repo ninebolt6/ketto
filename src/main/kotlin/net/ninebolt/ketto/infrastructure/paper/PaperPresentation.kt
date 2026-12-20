@@ -64,6 +64,14 @@ class PaperPresentation(
         messenger.broadcast(server, Message.MatchChampion(arena.name, winnerName))
     }
 
+    override fun matchTimedOutDraw(arena: Arena.Id) {
+        messenger.broadcast(server, Message.MatchTimeoutDraw(arena.name))
+    }
+
+    override fun matchTimedOutWinner(arena: Arena.Id, winnerName: String) {
+        messenger.broadcast(server, Message.MatchTimeoutWinner(arena.name, winnerName))
+    }
+
     override fun championFirework(playerId: Uuid) {
         val player = player(playerId) ?: return
         // Free flight can end against a low ceiling, exploding within lethal range of the winner

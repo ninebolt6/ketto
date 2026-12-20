@@ -97,6 +97,13 @@ sealed class Message(val key: MessageKey, vararg val args: Arg) {
             Str("arena", arena),
             Str("name", name),
         )
+    class MatchTimeoutDraw(arena: String) : Message(MessageKey.MATCH_TIMEOUT_DRAW, Str("arena", arena))
+    class MatchTimeoutWinner(arena: String, name: String) :
+        Message(
+            MessageKey.MATCH_TIMEOUT_WINNER,
+            Str("arena", arena),
+            Str("name", name),
+        )
 
     class ChallengeSent(target: String, arena: String, seconds: Long) :
         Message(
@@ -214,6 +221,8 @@ enum class MessageKey {
     MATCH_ROUND_START,
     MATCH_ROUND_WINNER,
     MATCH_CHAMPION,
+    MATCH_TIMEOUT_DRAW,
+    MATCH_TIMEOUT_WINNER,
 
     CHALLENGE_SENT,
     CHALLENGE_RECEIVED,

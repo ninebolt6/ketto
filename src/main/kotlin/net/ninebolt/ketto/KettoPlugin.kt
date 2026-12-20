@@ -4,6 +4,7 @@ import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents
 import net.ninebolt.ketto.application.KettoServices
 import net.ninebolt.ketto.application.RepositoryPorts
 import net.ninebolt.ketto.application.RuntimePorts
+import net.ninebolt.ketto.domain.MatchTimeout
 import net.ninebolt.ketto.infrastructure.paper.ArenaGuardListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaMatchListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaSignListener
@@ -50,7 +51,14 @@ open class KettoPlugin : JavaPlugin() {
         // the store is created outside the module so it can be closed if wiring fails midway
         val store = SqliteStore(dataFolder, logger)
         try {
-            module = PluginModule(this, store, settings.requiredWins, settings.challengeTimeoutSeconds, messenger)
+            module = PluginModule(
+                this,
+                store,
+                settings.requiredWins,
+                settings.challengeTimeoutSeconds,
+                settings.matchTimeout,
+                messenger,
+            )
             module.registerCommands()
             module.registerListeners()
         } catch (e: Throwable) {
@@ -75,6 +83,7 @@ private class PluginModule(
     val store: SqliteStore,
     requiredWins: Int,
     challengeTimeoutSeconds: Long,
+    matchTimeout: MatchTimeout,
     private val messenger: Messenger,
 ) {
     private val arenaRepository = SqliteArenaRepository(store, plugin.logger)
@@ -110,6 +119,7 @@ private class PluginModule(
     private val services = KettoServices(
         requiredWins = requiredWins,
         challengeTimeoutSeconds = challengeTimeoutSeconds,
+        matchTimeout = matchTimeout,
         repositories = RepositoryPorts(
             arena = arenaRepository,
             sign = signRepository,

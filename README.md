@@ -93,12 +93,16 @@ player-language: auto
 server-language: en
 required-wins: 3
 challenge-timeout-seconds: 60
+match-timeout-seconds: 300
+match-timeout-rule: most-wins
 ```
 
 - `player-language`: `auto` renders chat in each player's client locale; a language code such as `ja` or `en` fixes it server-wide
 - `server-language`: language of shared surfaces (signs, scoreboard, console) and the fallback when a player's locale has no translation or a key is missing
 - `required-wins`: rounds needed to win a match
 - `challenge-timeout-seconds`: seconds before an unanswered `/ketto challenge` expires
+- `match-timeout-seconds`: maximum match duration in seconds (`0` disables the time limit)
+- `match-timeout-rule`: how a timed-out match is decided — `most-wins` awards the match to the player with more round wins (or a draw if tied), and `draw` always ends in a draw with no stats recorded
 
 Additional languages can be added as `messages/<lang>.yaml`. The bundled language files are copied there on first startup and then treated as local customizations; plugin updates only append new keys. To pick up corrected bundled wording, merge that key manually or remove the file after backing up any custom edits, then restart the server.
 

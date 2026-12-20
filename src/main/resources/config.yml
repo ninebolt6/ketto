@@ -2,3 +2,5 @@ player-language: auto
 server-language: en
 required-wins: 3
 challenge-timeout-seconds: 60
+match-timeout-seconds: 300
+match-timeout-rule: most-wins

@@ -253,4 +253,22 @@ class MatchE2ETest {
         server.awaitMaxHealth(duel.alice, 30.0)
         server.awaitHealthAbove(duel.alice, 20.0)
     }
+
+    @Test
+    fun `match timeout ends in a draw restores players and releases the arena`(server: PaperServer) {
+        val duel = DuelScenario(
+            server,
+            extraConfig = """
+                match-timeout-seconds: 3
+                match-timeout-rule: draw
+            """.trimIndent(),
+        )
+        duel.joinAndStart()
+
+        val timeout = duel.alice.markMessages()
+        duel.alice.awaitMessage(after = timeout) { it.contains("ended in a draw") }
+        duel.awaitRestored(duel.alice, "minecraft:bread", count = 3)
+        duel.awaitRestored(duel.bob, "minecraft:apple", count = 5)
+        duel.assertJoinableAgain()
+    }
 }

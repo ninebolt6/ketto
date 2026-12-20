@@ -21,7 +21,7 @@ class FakeScheduler : SchedulerPort {
         fun run() = action(this, runs++)
     }
 
-    class OneShot(val action: () -> Unit) : Cancellation {
+    class OneShot(val delayTicks: Long, val action: () -> Unit) : Cancellation {
         var cancelled = false
             private set
 
@@ -37,7 +37,9 @@ class FakeScheduler : SchedulerPort {
     val timers = mutableListOf<Timer>()
     val oneShots = mutableListOf<OneShot>()
 
-    override fun schedule(delayTicks: Long, action: () -> Unit): Cancellation = OneShot(action).also { oneShots += it }
+    override fun schedule(delayTicks: Long, action: () -> Unit): Cancellation = OneShot(delayTicks, action).also {
+        oneShots += it
+    }
 
     override fun repeat(
         initialDelayTicks: Long,

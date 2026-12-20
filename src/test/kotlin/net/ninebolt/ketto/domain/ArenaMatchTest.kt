@@ -246,6 +246,49 @@ class ArenaMatchTest {
     }
 
     @Test
+    fun `expire rejects non-active states without advancing epoch`() {
+        listOf(ArenaState.Kind.WAITING, ArenaState.Kind.ONEMORE, ArenaState.Kind.COUNTDOWN).forEach { kind ->
+            val current = matchForKind(kind)
+            val step = current.expire(MatchTimeoutRule.MOST_WINS)
+            assertEquals(TimeoutOutcome.Rejected, step.outcome)
+            assertSame(current, step.match)
+        }
+    }
+
+    @Test
+    fun `expire with draw rule ends an active match in a draw and releases the arena`() {
+        val leading = startedMatch(requiredWins = 3)
+            .recordDefeat(bob.id, DefeatCause.FALL).match
+            .resumeRound().match
+
+        val step = leading.expire(MatchTimeoutRule.DRAW)
+
+        assertEquals(TimeoutOutcome.Draw(alice, bob), step.outcome)
+        assertEquals(ArenaState.Kind.WAITING, step.match.state.kind)
+        assertTrue(step.match.participants.isEmpty())
+        assertTrue(step.match.epoch > leading.epoch)
+    }
+
+    @Test
+    fun `expire with most-wins rule awards the leader or draws when tied`() {
+        val tied = startedMatch(requiredWins = 3)
+        assertEquals(TimeoutOutcome.Draw(alice, bob), tied.expire(MatchTimeoutRule.MOST_WINS).outcome)
+
+        val aliceLeads = tied.recordDefeat(bob.id, DefeatCause.FALL).match
+        val aliceWin = aliceLeads.expire(MatchTimeoutRule.MOST_WINS)
+        assertEquals(TimeoutOutcome.Won(alice, bob), aliceWin.outcome)
+        assertEquals(ArenaState.Kind.WAITING, aliceWin.match.state.kind)
+
+        val bobLeads = tied.recordDefeat(alice.id, DefeatCause.FALL).match.resumeRound().match
+        val bobWin = bobLeads.expire(MatchTimeoutRule.MOST_WINS)
+        assertEquals(TimeoutOutcome.Won(bob, alice), bobWin.outcome)
+        assertEquals(ArenaState.Kind.WAITING, bobWin.match.state.kind)
+
+        val tiedOneOne = aliceLeads.resumeRound().match.recordDefeat(alice.id, DefeatCause.FALL).match
+        assertEquals(TimeoutOutcome.Draw(alice, bob), tiedOneOne.expire(MatchTimeoutRule.MOST_WINS).outcome)
+    }
+
+    @Test
     fun `factories reject invalid construction`() {
         assertFailsWith<IllegalArgumentException> {
             ArenaMatch.new(arenaId("a1"), 0)

@@ -46,6 +46,8 @@ MATCH_START_IN: "<green>開始まで: <n>秒"
 MATCH_ROUND_START: "<green>スタート！"
 MATCH_ROUND_WINNER: "<aqua>ラウンド[<gold><round><aqua>] 勝者: <name>"
 MATCH_CHAMPION: "<yellow>アリーナ: <arena>で<red><name>が優勝しました！"
+MATCH_TIMEOUT_DRAW: "<yellow>アリーナ: <arena>の試合は時間切れにより引き分けになりました"
+MATCH_TIMEOUT_WINNER: "<yellow>アリーナ: <arena>は時間切れにより<red><name>が優勝しました！"
 
 USAGE_CHALLENGE: "<yellow>/ketto challenge <player> [arena]"
 CHALLENGE_SENT: "<green>アリーナ: <arena>で<target>に対戦を申し込みました(<seconds>秒で期限切れ)"

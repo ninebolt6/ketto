@@ -1,6 +1,9 @@
 package net.ninebolt.ketto.infrastructure.paper
 
+import net.ninebolt.ketto.domain.MatchTimeout
+import net.ninebolt.ketto.domain.MatchTimeoutRule
 import org.bukkit.configuration.file.FileConfiguration
+import java.util.Locale
 import java.util.logging.Logger
 
 internal class PluginSettings private constructor(
@@ -8,10 +11,13 @@ internal class PluginSettings private constructor(
     val serverLanguage: LanguageCode,
     val playerLanguage: LanguageSetting,
     val challengeTimeoutSeconds: Long,
+    val matchTimeout: MatchTimeout,
 ) {
     companion object {
         private const val DEFAULT_REQUIRED_WINS = 3
         private const val DEFAULT_CHALLENGE_TIMEOUT_SECONDS = 60L
+        private const val DEFAULT_MATCH_TIMEOUT_SECONDS = 300L
+        private const val DEFAULT_MATCH_TIMEOUT_RULE = "most-wins"
         private val DEFAULT_SERVER_LANGUAGE = LanguageCode.of("en")
 
         fun load(config: FileConfiguration, logger: Logger): PluginSettings = PluginSettings(
@@ -24,6 +30,7 @@ internal class PluginSettings private constructor(
                 DEFAULT_CHALLENGE_TIMEOUT_SECONDS,
                 logger,
             ),
+            matchTimeout = matchTimeout(config, logger),
         )
 
         private fun positiveInt(config: FileConfiguration, key: String, fallback: Int, logger: Logger): Int {
@@ -36,6 +43,29 @@ internal class PluginSettings private constructor(
             val valid = (config.isInt(key) || config.isLong(key)) && config.getLong(key) >= 1
             warnIfPresent(config, key, valid, fallback, logger)
             return if (valid) config.getLong(key) else fallback
+        }
+
+        private fun nonNegativeLong(config: FileConfiguration, key: String, fallback: Long, logger: Logger): Long {
+            val valid = (config.isInt(key) || config.isLong(key)) && config.getLong(key) >= 0
+            warnIfPresent(config, key, valid, fallback, logger)
+            return if (valid) config.getLong(key) else fallback
+        }
+
+        private fun matchTimeout(config: FileConfiguration, logger: Logger): MatchTimeout {
+            val seconds = nonNegativeLong(config, "match-timeout-seconds", DEFAULT_MATCH_TIMEOUT_SECONDS, logger)
+            val rule = matchTimeoutRule(config, logger)
+            return if (seconds == 0L) MatchTimeout.Disabled else MatchTimeout.Enabled.of(seconds, rule)
+        }
+
+        private fun matchTimeoutRule(config: FileConfiguration, logger: Logger): MatchTimeoutRule {
+            val raw = config.getString("match-timeout-rule")?.takeIf { config.isString("match-timeout-rule") }
+            val parsed = when (raw?.lowercase(Locale.ROOT)) {
+                "most-wins" -> MatchTimeoutRule.MOST_WINS
+                "draw" -> MatchTimeoutRule.DRAW
+                else -> null
+            }
+            warnIfPresent(config, "match-timeout-rule", parsed != null, DEFAULT_MATCH_TIMEOUT_RULE, logger)
+            return parsed ?: MatchTimeoutRule.MOST_WINS
         }
 
         private fun serverLanguage(config: FileConfiguration, logger: Logger): LanguageCode {

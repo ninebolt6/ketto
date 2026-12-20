@@ -134,6 +134,20 @@ data class ArenaMatch private constructor(
         else -> Transition(this, false)
     }
 
+    fun expire(rule: MatchTimeoutRule): Transition<TimeoutOutcome> {
+        val s = state as? ArenaState.Active ?: return Transition(this, TimeoutOutcome.Rejected)
+        val outcome = when (rule) {
+            MatchTimeoutRule.DRAW -> TimeoutOutcome.Draw(s.first, s.second)
+
+            MatchTimeoutRule.MOST_WINS -> when {
+                s.firstWins > s.secondWins -> TimeoutOutcome.Won(s.first, s.second)
+                s.secondWins > s.firstWins -> TimeoutOutcome.Won(s.second, s.first)
+                else -> TimeoutOutcome.Draw(s.first, s.second)
+            }
+        }
+        return Transition(finished(), outcome)
+    }
+
     fun abort(): Transition<List<Participant>> = Transition(advance(ArenaState.Waiting), participants)
 
     private fun finished(): ArenaMatch = advance(ArenaState.Waiting)

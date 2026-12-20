@@ -36,7 +36,7 @@ class ArenaLifecycleService(
     fun shutdown() {
         sessions.matches().forEach { match ->
             val arenaId = match.arenaId
-            progression.cancelCountdown(arenaId)
+            progression.cancelTimers(arenaId)
             sessions.transact(arenaId) { it.abort() }
             progression.discardKitResidue(arenaId)
         }

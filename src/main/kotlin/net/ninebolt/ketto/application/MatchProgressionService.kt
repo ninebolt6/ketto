@@ -15,8 +15,11 @@ import net.ninebolt.ketto.domain.ArenaMatch
 import net.ninebolt.ketto.domain.ArenaState
 import net.ninebolt.ketto.domain.DefeatCause
 import net.ninebolt.ketto.domain.DefeatOutcome
+import net.ninebolt.ketto.domain.MatchTimeout
+import net.ninebolt.ketto.domain.MatchTimeoutRule
 import net.ninebolt.ketto.domain.Participant
 import net.ninebolt.ketto.domain.SlottedParticipant
+import net.ninebolt.ketto.domain.TimeoutOutcome
 import java.util.logging.Level
 import java.util.logging.Logger
 import kotlin.uuid.Uuid
@@ -34,9 +37,11 @@ class MatchProgressionService(
     private val presentationPort: PresentationPort,
     private val displayPort: DisplayPort,
     private val recovery: InventoryRecoveryService,
+    private val matchTimeout: MatchTimeout,
     private val logger: Logger,
 ) {
     private val timers = mutableMapOf<Arena.Id, Cancellation>()
+    private val matchTimeouts = mutableMapOf<Arena.Id, Pair<Any, Cancellation>>()
     private val championFireworksAfterRespawn = mutableSetOf<Uuid>()
     private val hardcoreSpectatorOverrides = mutableSetOf<Uuid>()
 
@@ -47,7 +52,7 @@ class MatchProgressionService(
     }
 
     fun abort(arenaId: Arena.Id) {
-        cancelCountdown(arenaId)
+        cancelTimers(arenaId)
         val wasActive = sessions.findMatch(arenaId)?.state is ArenaState.Active
         val step = sessions.transact(arenaId) { it.abort() } ?: return
         discardKitResidue(arenaId)
@@ -68,6 +73,15 @@ class MatchProgressionService(
 
     internal fun cancelCountdown(arenaId: Arena.Id) {
         timers.remove(arenaId)?.cancel()
+    }
+
+    internal fun cancelTimers(arenaId: Arena.Id) {
+        cancelCountdown(arenaId)
+        cancelMatchTimeout(arenaId)
+    }
+
+    private fun cancelMatchTimeout(arenaId: Arena.Id) {
+        matchTimeouts.remove(arenaId)?.second?.cancel()
     }
 
     internal fun endRound(match: ArenaMatch, outcome: DefeatOutcome.RoundWon, death: Boolean) {
@@ -121,7 +135,7 @@ class MatchProgressionService(
         cause: DefeatCause,
     ) {
         val arenaId = match.arenaId
-        cancelCountdown(arenaId)
+        cancelTimers(arenaId)
 
         // Backup refs must be secured first: the committing transition has already unregistered both participants
         val winnerRef = pendingOrNull(winner.id)
@@ -241,6 +255,7 @@ class MatchProgressionService(
                 presentationPort.matchStart(participantIds)
                 displayPort.updateScoreboard(began.match)
                 signService.refreshSign(began.match)
+                startMatchTimeout(arenaId)
             } catch (e: Exception) {
                 // Mid-swap failure: abort restores the players from the backups already taken
                 logger.log(
@@ -252,6 +267,69 @@ class MatchProgressionService(
             }
             true
         }
+    }
+
+    private fun startMatchTimeout(arenaId: Arena.Id) {
+        val timeout = matchTimeout as? MatchTimeout.Enabled ?: return
+        cancelMatchTimeout(arenaId)
+        val token = Any()
+        val cancellation = schedulerPort.schedule(timeout.seconds * TICKS_PER_SECOND) {
+            if (matchTimeouts[arenaId]?.first !== token) return@schedule
+            matchTimeouts.remove(arenaId)
+            timeoutMatch(arenaId, timeout.rule)
+        }
+        matchTimeouts[arenaId] = token to cancellation
+    }
+
+    private fun timeoutMatch(arenaId: Arena.Id, rule: MatchTimeoutRule) {
+        cancelCountdown(arenaId)
+        val step = sessions.transact(arenaId) { it.expire(rule) } ?: return
+        when (val outcome = step.outcome) {
+            TimeoutOutcome.Rejected -> Unit
+
+            is TimeoutOutcome.Won -> finishTimeout(
+                match = step.match,
+                first = outcome.winner,
+                second = outcome.loser,
+                present = { presentationPort.matchTimedOutWinner(arenaId, outcome.winner.name) },
+                recordStats = { recordResult(outcome.winner, outcome.loser) },
+            )
+
+            is TimeoutOutcome.Draw -> finishTimeout(
+                match = step.match,
+                first = outcome.first,
+                second = outcome.second,
+                present = { presentationPort.matchTimedOutDraw(arenaId) },
+                recordStats = {},
+            )
+        }
+    }
+
+    private fun finishTimeout(
+        match: ArenaMatch,
+        first: Participant,
+        second: Participant,
+        present: () -> Unit,
+        recordStats: () -> Unit,
+    ) {
+        val arenaId = match.arenaId
+        val firstRef = pendingOrNull(first.id)
+        val secondRef = pendingOrNull(second.id)
+        if (firstRef == null || secondRef == null) {
+            logger.severe(
+                "Match in arena ${arenaId.name} ended without a pending backup; retained rows restore on next login",
+            )
+        }
+        discardKitResidue(arenaId)
+        stepSafely("present the timeout result of arena ${arenaId.name}", present)
+        stepSafely("release ${first.name} from arena ${arenaId.name}") {
+            releaseNowOrAfterRespawn(first.id, firstRef)
+        }
+        stepSafely("release ${second.name} from arena ${arenaId.name}") {
+            releaseNowOrAfterRespawn(second.id, secondRef)
+        }
+        stepSafely("record the result of arena ${arenaId.name}", recordStats)
+        stepSafely("refresh the sign of arena ${arenaId.name}") { signService.refreshSign(match) }
     }
 
     private fun startRoundCountdown(arenaId: Arena.Id, epoch: Long) {
@@ -455,6 +533,7 @@ class MatchProgressionService(
         const val ROUND_REARM_TICKS = 7
         const val COUNTDOWN_START_DELAY_TICKS = 10L
         const val COUNTDOWN_PERIOD_TICKS = 20L
+        const val TICKS_PER_SECOND = 20L
         val ROUND_COUNTDOWN_ANNOUNCE_TICKS = 1..5
     }
 }

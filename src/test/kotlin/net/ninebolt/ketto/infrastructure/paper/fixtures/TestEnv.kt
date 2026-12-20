@@ -14,6 +14,7 @@ import net.ninebolt.ketto.application.RepositoryPorts
 import net.ninebolt.ketto.application.RuntimePorts
 import net.ninebolt.ketto.application.port.PlayerStatsRepository
 import net.ninebolt.ketto.domain.Arena
+import net.ninebolt.ketto.domain.MatchTimeout
 import net.ninebolt.ketto.domain.WorldPosition
 import net.ninebolt.ketto.domain.fixtures.arenaId
 import net.ninebolt.ketto.infrastructure.paper.ArenaGuardListener
@@ -74,7 +75,11 @@ import kotlin.uuid.Uuid
 import kotlin.uuid.toJavaUuid
 import kotlin.uuid.toKotlinUuid
 
-class TestEnv(val folder: File, val requiredWins: Int = 3) {
+class TestEnv(
+    val folder: File,
+    val requiredWins: Int = 3,
+    val matchTimeout: MatchTimeout = MatchTimeout.Disabled,
+) {
     // spyk is used only for fault injection; unstubbed calls delegate to real behavior
     val server: ServerMock = spyk(MockBukkit.mock())
 
@@ -145,6 +150,7 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
         val services = KettoServices(
             requiredWins = requiredWins,
             challengeTimeoutSeconds = CHALLENGE_TIMEOUT_TICKS,
+            matchTimeout = matchTimeout,
             repositories = RepositoryPorts(
                 arena = arenaRepository,
                 sign = signRepository,

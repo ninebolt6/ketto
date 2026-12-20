@@ -1,6 +1,8 @@
 package net.ninebolt.ketto.infrastructure.paper
 
 import net.ninebolt.ketto.domain.ArenaState
+import net.ninebolt.ketto.domain.MatchTimeout
+import net.ninebolt.ketto.domain.MatchTimeoutRule
 import net.ninebolt.ketto.infrastructure.paper.fixtures.TestEnv
 import net.ninebolt.ketto.infrastructure.paper.fixtures.drainMessages
 import net.ninebolt.ketto.infrastructure.paper.fixtures.fallIntoVoid
@@ -170,5 +172,64 @@ class PaperMatchProgressionTest {
         assertEquals(ArenaState.Kind.WAITING, env.view().state.kind)
         assertTrue(p1.activePotionEffects.isEmpty())
         assertTrue(p2.activePotionEffects.isEmpty())
+    }
+
+    @Test
+    fun `match timeout restores players and releases the arena`() {
+        env.close()
+        env = TestEnv(
+            folder,
+            requiredWins = 3,
+            matchTimeout = MatchTimeout.Enabled.of(3, MatchTimeoutRule.DRAW),
+        )
+        val arena = env.newArena()
+        env.setKit(arena, PaperInventorySnapshot(items = listOf(env.item(Material.IRON_SWORD))))
+        val p1 = env.player("Alice")
+        val p2 = env.player("Bob")
+        p1.inventory.setItem(0, env.item(Material.BREAD))
+        p2.inventory.setItem(0, env.item(Material.APPLE))
+        env.join(p1, arena)
+        env.join(p2, arena)
+        env.tick(6)
+        assertEquals(ArenaState.Kind.INGAME, env.view().state.kind)
+        p1.drainMessages()
+        p2.drainMessages()
+
+        env.tick(3)
+
+        assertEquals(ArenaState.Kind.WAITING, env.view().state.kind)
+        assertEquals(Material.BREAD, p1.inventory.getItem(0)?.type)
+        assertEquals(Material.APPLE, p2.inventory.getItem(0)?.type)
+        assertSame(env.mainBoard, p1.scoreboard)
+        assertSame(env.mainBoard, p2.scoreboard)
+        assertTrue(p1.drainMessages().any { it.contains("ended in a draw") })
+        assertTrue(p2.drainMessages().any { it.contains("ended in a draw") })
+    }
+
+    @Test
+    fun `normal match finish cancels the scheduled timeout`() {
+        env.close()
+        env = TestEnv(
+            folder,
+            requiredWins = 1,
+            matchTimeout = MatchTimeout.Enabled.of(3, MatchTimeoutRule.MOST_WINS),
+        )
+        val arena = env.newArena()
+        val p1 = env.player("Alice")
+        val p2 = env.player("Bob")
+        env.join(p1, arena)
+        env.join(p2, arena)
+        env.tick(6)
+
+        fallIntoVoid(p2)
+        assertEquals(ArenaState.Kind.WAITING, env.view().state.kind)
+        p1.drainMessages()
+        p2.drainMessages()
+
+        env.join(p1, arena)
+        env.join(p2, arena)
+        env.tick(6)
+        assertEquals(ArenaState.Kind.INGAME, env.view().state.kind)
+        assertTrue(p1.drainMessages().none { it.contains("Time is up") || it.contains("ended in a draw") })
     }
 }

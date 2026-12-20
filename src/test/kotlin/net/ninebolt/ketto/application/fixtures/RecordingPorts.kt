@@ -31,6 +31,8 @@ class RecordingPresentation :
     val roundEndSounds = mutableListOf<WorldPosition>()
     val champions = mutableListOf<Pair<Arena.Id, String>>()
     val fireworks = mutableListOf<Uuid>()
+    val timeoutDraws = mutableListOf<Arena.Id>()
+    val timeoutWinners = mutableListOf<Pair<Arena.Id, String>>()
     val scoreboards = mutableListOf<ArenaMatch>()
     val clearedScoreboards = mutableListOf<Uuid>()
     val signUpdates = mutableListOf<Triple<Arena, BlockPosition, ArenaState.Kind>>()
@@ -66,6 +68,14 @@ class RecordingPresentation :
 
     override fun championFirework(playerId: Uuid) {
         fireworks += playerId
+    }
+
+    override fun matchTimedOutDraw(arena: Arena.Id) {
+        timeoutDraws += arena
+    }
+
+    override fun matchTimedOutWinner(arena: Arena.Id, winnerName: String) {
+        timeoutWinners += arena to winnerName
     }
 
     override fun updateScoreboard(match: ArenaMatch) {
