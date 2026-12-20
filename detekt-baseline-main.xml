@@ -8,8 +8,6 @@
     <ID>ReturnCount:ArenaAdministrationService.kt:ArenaAdministrationService$fun create: CreateError?</ID>
     <ID>ReturnCount:ArenaGuardListener.kt:ArenaGuardListener$@EventHandler fun onPlace</ID>
     <ID>ReturnCount:ArenaGuardListener.kt:ArenaGuardListener$private fun foreignInventoryRestricted: Boolean</ID>
-    <ID>ReturnCount:ArenaMatch.kt:ArenaMatch$fun forfeit: Transition&lt;ForfeitOutcome&gt;</ID>
-    <ID>ReturnCount:ArenaMatch.kt:ArenaMatch$fun leaveWaiting: Transition&lt;LeaveOutcome&gt;</ID>
     <ID>ReturnCount:ArenaMatch.kt:ArenaMatch$private fun defeat: Transition&lt;DefeatOutcome&gt;</ID>
     <ID>ReturnCount:ArenaSignListener.kt:ArenaSignListener$@EventHandler fun onInteract</ID>
     <ID>ReturnCount:ArenaSignService.kt:ArenaSignService$fun clearSign: Boolean</ID>

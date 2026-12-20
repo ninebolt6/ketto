@@ -55,31 +55,37 @@ data class ArenaMatch private constructor(
         return Transition(advance(ArenaState.Countdown.consented(first, second)), JoinOutcome.MatchReady)
     }
 
-    fun leaveWaiting(id: Uuid): Transition<LeaveOutcome> {
-        val s = state as? ArenaState.OneMore ?: return Transition(this, LeaveOutcome.NotWaiting)
-        if (s.participant.id != id) return Transition(this, LeaveOutcome.NotWaiting)
-        return Transition(advance(ArenaState.Waiting), LeaveOutcome.Left(s.participant))
+    fun leaveWaiting(id: Uuid): Transition<LeaveOutcome> = when (val s = state) {
+        is ArenaState.OneMore ->
+            if (s.participant.id == id) {
+                Transition(advance(ArenaState.Waiting), LeaveOutcome.Left(s.participant))
+            } else {
+                Transition(this, LeaveOutcome.NotWaiting)
+            }
+
+        else -> Transition(this, LeaveOutcome.NotWaiting)
     }
 
     // COUNTDOWN is still pre-match (no teleport, backup, or scoring), so quitting unregisters instead of forfeiting.
     fun forfeit(id: Uuid): Transition<ForfeitOutcome> {
         val participant = participant(id) ?: return Transition(this, ForfeitOutcome.NotParticipant)
-        val s = state
-        if (s is ArenaState.Active) {
-            val winner = s.participants.first { it.id != id }
-            return Transition(finished(), ForfeitOutcome.MatchEnded(winner, participant))
-        }
-        val next: ArenaState = when (s) {
-            is ArenaState.Countdown ->
-                if (s.consentLocked) {
+        return when (val s = state) {
+            is ArenaState.Active -> {
+                val winner = s.participants.first { it.id != id }
+                Transition(finished(), ForfeitOutcome.MatchEnded(winner, participant))
+            }
+
+            is ArenaState.Countdown -> {
+                val next = if (s.consentLocked) {
                     ArenaState.Waiting
                 } else {
                     ArenaState.OneMore(if (s.first.id == id) s.second else s.first)
                 }
+                Transition(advance(next), ForfeitOutcome.WaitingExit(participant))
+            }
 
-            else -> ArenaState.Waiting
+            else -> Transition(advance(ArenaState.Waiting), ForfeitOutcome.WaitingExit(participant))
         }
-        return Transition(advance(next), ForfeitOutcome.WaitingExit(participant))
     }
 
     fun recordDefeat(id: Uuid, cause: DefeatCause): Transition<DefeatOutcome> = when (val s = state) {
