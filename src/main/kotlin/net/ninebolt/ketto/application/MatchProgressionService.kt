@@ -309,12 +309,19 @@ class MatchProgressionService(
     }
 
     private fun abortIfSpawnWorldsMissing(arenaId: Arena.Id): Boolean {
-        val arena = sessions.findEnabledArena(arenaId) ?: return false
-        val missing = listOf(arena.spawn1.world, arena.spawn2.world).distinct().filterNot(worldPort::isLoaded)
-        if (missing.isEmpty()) return false
-        logger.warning("Spawn world ${missing.joinToString()} for arena ${arenaId.name} is not loaded; match aborted")
-        abort(arenaId)
-        return true
+        val arena = sessions.findEnabledArena(arenaId)
+        val missing = arena?.let {
+            listOf(it.spawn1.world, it.spawn2.world).distinct().filterNot(worldPort::isLoaded)
+        }.orEmpty()
+        return if (missing.isEmpty()) {
+            false
+        } else {
+            logger.warning(
+                "Spawn world ${missing.joinToString()} for arena ${arenaId.name} is not loaded; match aborted",
+            )
+            abort(arenaId)
+            true
+        }
     }
 
     private fun rearm(arenaId: Arena.Id, participant: SlottedParticipant, handle: PlayerHandle) {

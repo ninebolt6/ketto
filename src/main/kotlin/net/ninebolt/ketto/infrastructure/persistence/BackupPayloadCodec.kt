@@ -4,6 +4,7 @@ import net.ninebolt.ketto.application.port.BackupRef
 import net.ninebolt.ketto.application.port.PersistenceException
 import org.bukkit.GameMode
 import org.bukkit.configuration.ConfigurationSection
+import org.bukkit.configuration.InvalidConfigurationException
 import org.bukkit.configuration.file.YamlConfiguration
 
 internal object BackupPayloadCodec {
@@ -69,7 +70,9 @@ internal object BackupPayloadCodec {
                 returnPosition = decodePosition(yaml.getConfigurationSection("return-position")),
                 selectedSlot = decodeSelectedSlot(yaml["selected-slot"]),
             )
-        } catch (e: Exception) {
+        } catch (e: InvalidConfigurationException) {
+            throw PersistenceException("Could not decode backup payload", e)
+        } catch (e: IllegalArgumentException) {
             throw PersistenceException("Could not decode backup payload", e)
         }
     }

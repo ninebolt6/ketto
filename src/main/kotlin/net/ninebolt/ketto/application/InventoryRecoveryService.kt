@@ -29,19 +29,24 @@ class InventoryRecoveryService(
     fun findPending(playerId: Uuid): BackupRef? = backupPort.findPending(playerId)
 
     fun restoreNow(handle: PlayerHandle, ref: BackupRef): RestoreOutput? {
-        if (handle.dead || backupPort.findPending(handle.id) != ref) return null
-        val position = restorePayload(handle, ref) ?: return null
-        try {
-            backupPort.discard(ref)
-        } catch (e: PersistenceException) {
-            // A failed delete leaves the record on disk; re-restoring on next startup is the safe side
-            logger.log(
-                Level.SEVERE,
-                "Could not discard restored backup for ${handle.name} (${handle.id}); record retained",
-                e,
-            )
+        val position = if (handle.dead || backupPort.findPending(handle.id) != ref) {
+            null
+        } else {
+            restorePayload(handle, ref)
         }
-        return RestoreOutput(position)
+        if (position != null) {
+            try {
+                backupPort.discard(ref)
+            } catch (e: PersistenceException) {
+                // A failed delete leaves the record on disk; re-restoring on next startup is the safe side
+                logger.log(
+                    Level.SEVERE,
+                    "Could not discard restored backup for ${handle.name} (${handle.id}); record retained",
+                    e,
+                )
+            }
+        }
+        return position?.let(::RestoreOutput)
     }
 
     private fun restorePayload(handle: PlayerHandle, ref: BackupRef): WorldPosition? {

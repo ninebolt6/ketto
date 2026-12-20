@@ -12,10 +12,12 @@ object DamageAdmission {
         val victimPolicy = victim?.policy() ?: DamagePolicy.UNRESTRICTED
         val attackerPolicy = attacker?.policy() ?: DamagePolicy.UNRESTRICTED
 
-        if (victimPolicy == DamagePolicy.UNRESTRICTED && attackerPolicy == DamagePolicy.UNRESTRICTED) return true
-        if (victim == null || attacker == null) return false
-        if (victimPolicy != DamagePolicy.OPPONENT_ONLY) return false
-        return attacker.id == victim.id || victim.match.participants.any { it.id == attacker.id }
+        return when {
+            victimPolicy == DamagePolicy.UNRESTRICTED && attackerPolicy == DamagePolicy.UNRESTRICTED -> true
+            victim == null || attacker == null -> false
+            victimPolicy != DamagePolicy.OPPONENT_ONLY -> false
+            else -> attacker.id == victim.id || victim.match.participants.any { it.id == attacker.id }
+        }
     }
 
     private fun Side.policy(): DamagePolicy = ParticipantRestrictions.forState(match.state.kind).damagePolicy

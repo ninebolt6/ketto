@@ -55,31 +55,39 @@ data class ArenaMatch private constructor(
         return Transition(advance(ArenaState.Countdown.consented(first, second)), JoinOutcome.MatchReady)
     }
 
-    fun leaveWaiting(id: Uuid): Transition<LeaveOutcome> {
-        val s = state as? ArenaState.OneMore ?: return Transition(this, LeaveOutcome.NotWaiting)
-        if (s.participant.id != id) return Transition(this, LeaveOutcome.NotWaiting)
-        return Transition(advance(ArenaState.Waiting), LeaveOutcome.Left(s.participant))
+    fun leaveWaiting(id: Uuid): Transition<LeaveOutcome> = when (val s = state as? ArenaState.OneMore) {
+        null -> Transition(this, LeaveOutcome.NotWaiting)
+
+        else -> if (s.participant.id != id) {
+            Transition(this, LeaveOutcome.NotWaiting)
+        } else {
+            Transition(advance(ArenaState.Waiting), LeaveOutcome.Left(s.participant))
+        }
     }
 
     // COUNTDOWN is still pre-match (no teleport, backup, or scoring), so quitting unregisters instead of forfeiting.
-    fun forfeit(id: Uuid): Transition<ForfeitOutcome> {
-        val participant = participant(id) ?: return Transition(this, ForfeitOutcome.NotParticipant)
-        val s = state
-        if (s is ArenaState.Active) {
-            val winner = s.participants.first { it.id != id }
-            return Transition(finished(), ForfeitOutcome.MatchEnded(winner, participant))
-        }
-        val next: ArenaState = when (s) {
-            is ArenaState.Countdown ->
-                if (s.consentLocked) {
-                    ArenaState.Waiting
-                } else {
-                    ArenaState.OneMore(if (s.first.id == id) s.second else s.first)
-                }
+    fun forfeit(id: Uuid): Transition<ForfeitOutcome> = when (val participant = participant(id)) {
+        null -> Transition(this, ForfeitOutcome.NotParticipant)
 
-            else -> ArenaState.Waiting
+        else -> {
+            val s = state
+            if (s is ArenaState.Active) {
+                val winner = s.participants.first { it.id != id }
+                Transition(finished(), ForfeitOutcome.MatchEnded(winner, participant))
+            } else {
+                val next: ArenaState = when (s) {
+                    is ArenaState.Countdown ->
+                        if (s.consentLocked) {
+                            ArenaState.Waiting
+                        } else {
+                            ArenaState.OneMore(if (s.first.id == id) s.second else s.first)
+                        }
+
+                    else -> ArenaState.Waiting
+                }
+                Transition(advance(next), ForfeitOutcome.WaitingExit(participant))
+            }
         }
-        return Transition(advance(next), ForfeitOutcome.WaitingExit(participant))
     }
 
     fun recordDefeat(id: Uuid, cause: DefeatCause): Transition<DefeatOutcome> = when (val s = state) {
@@ -97,27 +105,32 @@ data class ArenaMatch private constructor(
 
     private fun defeat(id: Uuid, state: ArenaState.Active): Transition<DefeatOutcome> {
         val slotted = state.slotted.toList()
-        val loser = slotted.firstOrNull { it.id == id }
-            ?: return Transition(this, DefeatOutcome.Rejected)
-        val winner = slotted.first { it.id != id }
-        // End is judged on the win count before adding; the final kill is not added to the count.
-        if (state.winsOf(winner.id) >= requiredWins - 1) {
-            return Transition(finished(), DefeatOutcome.MatchEnded(winner.participant, loser.participant))
+        return when (val loser = slotted.firstOrNull { it.id == id }) {
+            null -> Transition(this, DefeatOutcome.Rejected)
+
+            else -> {
+                val winner = slotted.first { it.id != id }
+                // End is judged on the win count before adding; the final kill is not added to the count.
+                if (state.winsOf(winner.id) >= requiredWins - 1) {
+                    Transition(finished(), DefeatOutcome.MatchEnded(winner.participant, loser.participant))
+                } else {
+                    val next = ArenaState.RoundCountdown.of(
+                        first = state.first,
+                        second = state.second,
+                        firstWins = state.firstWins + if (state.first.id == winner.id) 1 else 0,
+                        secondWins = state.secondWins + if (state.second.id == winner.id) 1 else 0,
+                    )
+                    Transition(
+                        advance(next),
+                        DefeatOutcome.RoundWon(
+                            round = next.firstWins + next.secondWins,
+                            winner = winner,
+                            loser = loser,
+                        ),
+                    )
+                }
+            }
         }
-        val next = ArenaState.RoundCountdown.of(
-            first = state.first,
-            second = state.second,
-            firstWins = state.firstWins + if (state.first.id == winner.id) 1 else 0,
-            secondWins = state.secondWins + if (state.second.id == winner.id) 1 else 0,
-        )
-        return Transition(
-            advance(next),
-            DefeatOutcome.RoundWon(
-                round = next.firstWins + next.secondWins,
-                winner = winner,
-                loser = loser,
-            ),
-        )
     }
 
     fun beginMatch(): Transition<Boolean> = when (val s = state) {

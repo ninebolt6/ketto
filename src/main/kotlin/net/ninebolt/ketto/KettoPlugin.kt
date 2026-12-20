@@ -4,8 +4,12 @@ import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents
 import net.ninebolt.ketto.application.KettoServices
 import net.ninebolt.ketto.application.RepositoryPorts
 import net.ninebolt.ketto.application.RuntimePorts
-import net.ninebolt.ketto.infrastructure.paper.ArenaGuardListener
+import net.ninebolt.ketto.infrastructure.paper.ArenaBlockGuardListener
+import net.ninebolt.ketto.infrastructure.paper.ArenaEntityGuardListener
+import net.ninebolt.ketto.infrastructure.paper.ArenaInventoryGuardListener
+import net.ninebolt.ketto.infrastructure.paper.ArenaItemGuardListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaMatchListener
+import net.ninebolt.ketto.infrastructure.paper.ArenaProjectileGuardListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaSignListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaTeleportListener
 import net.ninebolt.ketto.infrastructure.paper.PaperDisplay
@@ -48,14 +52,15 @@ open class KettoPlugin : JavaPlugin() {
 
         // the store is created outside the module so it can be closed if wiring fails midway
         val store = SqliteStore(dataFolder, logger)
-        try {
+        val wiring = runCatching {
             module = PluginModule(this, store, settings.requiredWins, settings.challengeTimeoutSeconds, messenger)
             module.registerCommands()
             module.registerListeners()
-        } catch (e: Throwable) {
-            val _ = runCatching { store.close() }
-            throw e
         }
+        if (wiring.isFailure) {
+            val _ = runCatching { store.close() }
+        }
+        wiring.getOrThrow()
     }
 
     override fun onDisable() {
@@ -146,7 +151,11 @@ private class PluginModule(
             ArenaMatchListener(services.participation, services.progression, services.challenges, lookup, messenger),
             plugin,
         )
-        manager.registerEvents(ArenaGuardListener(services.participation), plugin)
+        manager.registerEvents(ArenaBlockGuardListener(services.participation), plugin)
+        manager.registerEvents(ArenaEntityGuardListener(services.participation), plugin)
+        manager.registerEvents(ArenaInventoryGuardListener(services.participation), plugin)
+        manager.registerEvents(ArenaItemGuardListener(services.participation), plugin)
+        manager.registerEvents(ArenaProjectileGuardListener(services.participation), plugin)
         manager.registerEvents(ArenaTeleportListener(services.participation, lookup), plugin)
         manager.registerEvents(ArenaSignListener(services.participation, services.signService, messenger), plugin)
     }

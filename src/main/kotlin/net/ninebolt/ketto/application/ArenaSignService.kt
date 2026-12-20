@@ -15,12 +15,16 @@ class ArenaSignService(
     fun findSignOwner(position: BlockPosition): Arena.Id? = signRepository.findSignOwner(position)
 
     fun setSign(id: Arena.Id, position: BlockPosition): Boolean {
-        val (arena, match) = sessions.findEntry(id) ?: return false
+        val entry = sessions.findEntry(id)
         val owner = signRepository.findSignOwner(position)
-        if (owner != null && owner != arena.id) return false
-        signRepository.setSign(arena.id, position)
-        displayPort.updateSign(arena, position, match.state.kind)
-        return true
+        return if (entry == null || (owner != null && owner != entry.first.id)) {
+            false
+        } else {
+            val (arena, match) = entry
+            signRepository.setSign(arena.id, position)
+            displayPort.updateSign(arena, position, match.state.kind)
+            true
+        }
     }
 
     fun refreshSign(arena: Arena.Id, state: ArenaState) {
@@ -35,9 +39,12 @@ class ArenaSignService(
     }
 
     fun clearSign(id: Arena.Id): Boolean {
-        val arena = sessions.findArena(id) ?: return false
-        if (signRepository.findSignLocation(arena.id) == null) return false
-        signRepository.clearSign(arena.id)
-        return true
+        val arena = sessions.findArena(id)
+        return if (arena == null || signRepository.findSignLocation(arena.id) == null) {
+            false
+        } else {
+            signRepository.clearSign(arena.id)
+            true
+        }
     }
 }

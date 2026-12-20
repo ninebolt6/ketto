@@ -28,15 +28,16 @@ class ArenaSignListener(
 
     @EventHandler
     fun onInteract(event: PlayerInteractEvent) {
-        if (event.action != Action.RIGHT_CLICK_BLOCK) return
-        if (event.hand != EquipmentSlot.HAND) return
-        val block = event.clickedBlock ?: return
-        if (block.state !is Sign) return
-        val id = signService.findSignOwner(block.toBlockPosition()) ?: return
-        // Vanilla lets anyone open the sign edit screen by right-clicking an unwaxed sign
-        event.denyUse()
-        val output = participation.join(event.player.uniqueId.toKotlinUuid(), event.player.name, id)
-        renderJoin(event.player, id.name, output)
+        if (event.action == Action.RIGHT_CLICK_BLOCK && event.hand == EquipmentSlot.HAND) {
+            val block = event.clickedBlock
+            val id = block?.takeIf { it.state is Sign }?.let { signService.findSignOwner(it.toBlockPosition()) }
+            if (id != null) {
+                // Vanilla lets anyone open the sign edit screen by right-clicking an unwaxed sign
+                event.denyUse()
+                val output = participation.join(event.player.uniqueId.toKotlinUuid(), event.player.name, id)
+                renderJoin(event.player, id.name, output)
+            }
+        }
     }
 
     @EventHandler

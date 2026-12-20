@@ -33,7 +33,7 @@ class SqliteStore(folder: File, private val logger: Logger) : AutoCloseable {
         } catch (e: SQLException) {
             throw PersistenceException("Could not open database ${file.path}", e)
         }
-        try {
+        val initialization = runCatching {
             logger.info("SQLite ${connection.metaData.driverVersion} at ${file.name}")
             val migrations = SqliteMigrations(connection)
             // a newer file must be rejected before pragmas touch it:
@@ -41,10 +41,11 @@ class SqliteStore(folder: File, private val logger: Logger) : AutoCloseable {
             migrations.checkSupported()
             applyPragmas()
             migrations.migrate()
-        } catch (e: Throwable) {
-            val _ = runCatching { connection.close() }
-            throw e
         }
+        if (initialization.isFailure) {
+            val _ = runCatching { connection.close() }
+        }
+        initialization.getOrThrow()
     }
 
     private fun applyPragmas() {
@@ -63,14 +64,16 @@ class SqliteStore(folder: File, private val logger: Logger) : AutoCloseable {
         }
         txActive = true
         connection.autoCommit = false
-        try {
+        val outcome = runCatching {
             val result = block()
             connection.commit()
-            return result
-        } catch (e: Throwable) {
-            rollbackQuietly()
-            throw asFailure(e)
+            result
+        }
+        try {
+            outcome.exceptionOrNull()?.let { throw asFailure(it) }
+            return outcome.getOrThrow()
         } finally {
+            if (outcome.isFailure) rollbackQuietly()
             txActive = false
             try {
                 connection.autoCommit = true
@@ -79,30 +82,32 @@ class SqliteStore(folder: File, private val logger: Logger) : AutoCloseable {
         }
     }
 
-    internal fun exec(sql: String, vararg params: Any?) {
+    internal fun exec(sql: String, vararg params: Any?) = exec(sql, params.asIterable())
+
+    internal fun exec(sql: String, params: Iterable<Any?>) {
         try {
             connection.prepareStatement(sql).use { ps ->
                 bind(ps, params)
                 ps.executeUpdate()
             }
-        } catch (e: Throwable) {
-            throw asFailure(e)
+        } catch (e: SQLException) {
+            throw PersistenceException("SQLite operation failed", e)
         }
     }
 
     internal fun <T> query(sql: String, vararg params: Any?, map: (ResultSet) -> T): List<T> {
-        try {
+        val outcome = runCatching {
             connection.prepareStatement(sql).use { ps ->
-                bind(ps, params)
+                bind(ps, params.asIterable())
                 ps.executeQuery().use { rs ->
-                    return buildList {
+                    buildList {
                         while (rs.next()) add(map(rs))
                     }
                 }
             }
-        } catch (e: Throwable) {
-            throw asFailure(e)
         }
+        outcome.exceptionOrNull()?.let { throw asFailure(it) }
+        return outcome.getOrThrow()
     }
 
     internal fun <T> queryOne(
@@ -115,7 +120,7 @@ class SqliteStore(folder: File, private val logger: Logger) : AutoCloseable {
         map = map,
     ).firstOrNull()
 
-    private fun bind(ps: PreparedStatement, params: Array<out Any?>) {
+    private fun bind(ps: PreparedStatement, params: Iterable<Any?>) {
         params.forEachIndexed { i, value ->
             when (value) {
                 is Boolean -> ps.setInt(i + 1, if (value) 1 else 0)
@@ -124,17 +129,17 @@ class SqliteStore(folder: File, private val logger: Logger) : AutoCloseable {
         }
     }
 
+    private fun asFailure(e: Throwable): Throwable = if (e is Exception) {
+        e as? PersistenceException ?: PersistenceException("SQLite operation failed", e)
+    } else {
+        e
+    }
+
     private fun rollbackQuietly() {
         try {
             connection.rollback()
         } catch (_: SQLException) {
         }
-    }
-
-    private fun asFailure(e: Throwable): Throwable = if (e is Exception) {
-        e as? PersistenceException ?: PersistenceException("SQLite operation failed", e)
-    } else {
-        e
     }
 
     override fun close() {

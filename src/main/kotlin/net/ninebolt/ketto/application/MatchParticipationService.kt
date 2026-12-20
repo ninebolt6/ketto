@@ -6,9 +6,7 @@ import net.ninebolt.ketto.domain.ArenaMatch
 import net.ninebolt.ketto.domain.DefeatCause
 import net.ninebolt.ketto.domain.DefeatOutcome
 import net.ninebolt.ketto.domain.ForfeitOutcome
-import net.ninebolt.ketto.domain.JoinOutcome
 import net.ninebolt.ketto.domain.LeaveOutcome
-import net.ninebolt.ketto.domain.Participant
 import kotlin.uuid.Uuid
 
 class MatchParticipationService(
@@ -19,30 +17,17 @@ class MatchParticipationService(
     private val signService: ArenaSignService,
 ) {
 
+    private val joiner = MatchJoiner(sessions, playerPort, recovery, progression, signService)
+
     fun findMatchOf(playerId: Uuid): ArenaMatch? = sessions.findMatchOf(playerId)
 
     fun findMatchIn(name: String): ArenaMatch? = sessions.findArenaId(name)?.let { sessions.findMatch(it) }
 
-    fun join(playerId: Uuid, playerName: String, arenaId: Arena.Id): JoinOutput {
-        if (sessions.isJoined(playerId)) return JoinOutput.AlreadyJoined
-        val (arena, match) = sessions.findEntry(arenaId) ?: return JoinOutput.NotFound
-        if (arena !is Arena.Enabled) return JoinOutput.NotEnabled
-        val participant = Participant.new(playerId, playerName)
-
-        val step = match.join(participant)
-        val output = when (step.outcome) {
-            JoinOutcome.FirstJoined -> JoinOutput.JoinedWaiting
-            JoinOutcome.MatchReady -> JoinOutput.JoinedStarting
-            JoinOutcome.Rejected -> return JoinOutput.Rejected
-        }
-
-        restoreIfPending(playerId)?.let { return it }
-
-        sessions.putMatch(step.match)
-        if (step.outcome == JoinOutcome.MatchReady) progression.startInitialCountdown(arenaId, step.match.epoch)
-        signService.refreshSign(step.match)
-        return output
-    }
+    fun join(
+        playerId: Uuid,
+        playerName: String,
+        arenaId: Arena.Id,
+    ): JoinOutput = joiner.join(playerId, playerName, arenaId)
 
     fun joinConsentedPair(
         firstId: Uuid,
@@ -50,42 +35,19 @@ class MatchParticipationService(
         secondId: Uuid,
         secondName: String,
         arenaId: Arena.Id,
-    ): JoinPairError? {
-        if (sessions.isJoined(firstId) || sessions.isJoined(secondId)) return JoinPairError.AlreadyJoined
-        val (arena, match) = sessions.findEntry(arenaId) ?: return JoinPairError.NotFound
-        if (arena !is Arena.Enabled) return JoinPairError.NotEnabled
+    ): JoinPairError? = joiner.joinConsentedPair(firstId, firstName, secondId, secondName, arenaId)
 
-        val step = match.joinConsentedPair(Participant.new(firstId, firstName), Participant.new(secondId, secondName))
-        if (step.outcome != JoinOutcome.MatchReady) return JoinPairError.Busy
-        if (restoreIfPending(firstId) != null) return JoinPairError.RestorePending
-        if (restoreIfPending(secondId) != null) return JoinPairError.RestorePending
-
-        sessions.putMatch(step.match)
-        progression.startInitialCountdown(match.arenaId, step.match.epoch)
-        signService.refreshSign(step.match)
-        return null
-    }
-
-    private fun restoreIfPending(playerId: Uuid): JoinOutput? {
-        val ref = recovery.findPending(playerId)
-        val handle = playerPort.findHandle(playerId)
-        return when {
-            ref == null -> null
-            handle == null || handle.dead -> JoinOutput.Rejected
-            recovery.restoreNow(handle, ref) == null -> JoinOutput.RestorePending
-            else -> null
-        }
-    }
-
-    fun leave(playerId: Uuid): LeaveError? {
+    fun leave(playerId: Uuid): LeaveError? = when (
         val step = sessions.transactFor(playerId) { it.leaveWaiting(playerId) }
-            ?: return LeaveError.NotJoined
-        when (step.outcome) {
-            LeaveOutcome.NotWaiting -> return LeaveError.NotWaiting
+    ) {
+        null -> LeaveError.NotJoined
+
+        else -> when (step.outcome) {
+            LeaveOutcome.NotWaiting -> LeaveError.NotWaiting
 
             is LeaveOutcome.Left -> {
                 signService.refreshSign(step.match)
-                return null
+                null
             }
         }
     }
@@ -115,14 +77,17 @@ class MatchParticipationService(
     }
 
     fun restorePending(playerId: Uuid) {
-        if (sessions.isJoined(playerId)) return
-        val ref = recovery.findPending(playerId) ?: return
-        val handle = playerPort.findHandle(playerId) ?: return
-        if (handle.dead) {
-            progression.requestRespawn(playerId)
-            return
+        if (!sessions.isJoined(playerId)) {
+            val ref = recovery.findPending(playerId)
+            val handle = playerPort.findHandle(playerId)
+            if (ref != null && handle != null) {
+                if (handle.dead) {
+                    progression.requestRespawn(playerId)
+                } else {
+                    recovery.restoreNow(handle, ref)?.let { recovery.teleportBack(handle, it.returnPosition) }
+                }
+            }
         }
-        recovery.restoreNow(handle, ref)?.let { recovery.teleportBack(handle, it.returnPosition) }
     }
 
     fun respawned(playerId: Uuid) {
@@ -148,24 +113,6 @@ class MatchParticipationService(
     }
 
     fun requestRespawn(playerId: Uuid) = progression.requestRespawn(playerId)
-}
-
-sealed interface JoinOutput {
-    data object JoinedWaiting : JoinOutput
-    data object JoinedStarting : JoinOutput
-    data object AlreadyJoined : JoinOutput
-    data object NotEnabled : JoinOutput
-    data object Rejected : JoinOutput
-    data object RestorePending : JoinOutput
-    data object NotFound : JoinOutput
-}
-
-sealed interface JoinPairError {
-    data object AlreadyJoined : JoinPairError
-    data object NotFound : JoinPairError
-    data object NotEnabled : JoinPairError
-    data object RestorePending : JoinPairError
-    data object Busy : JoinPairError
 }
 
 sealed interface LeaveError {

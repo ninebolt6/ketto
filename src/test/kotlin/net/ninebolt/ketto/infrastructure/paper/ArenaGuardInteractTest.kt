@@ -64,7 +64,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
-class ArenaGuardListenerInteractTest {
+class ArenaGuardInteractTest {
 
     @TempDir
     lateinit var folder: File
