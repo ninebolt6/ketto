@@ -31,6 +31,27 @@ class InventoryRecoveryService(
     fun restoreNow(handle: PlayerHandle, ref: BackupRef): RestoreOutput? {
         if (handle.dead || backupPort.findPending(handle.id) != ref) return null
         val returnState = restorePayload(handle, ref) ?: return null
+        return RestoreOutput(returnState)
+    }
+
+    private fun restorePayload(handle: PlayerHandle, ref: BackupRef): ReturnState? {
+        handle.clearPotionEffects()
+        displayPort.clearScoreboard(handle.id)
+        return try {
+            backupPort.restore(ref) {
+                discardRestored(handle, ref)
+            }
+        } catch (e: PersistenceException) {
+            logger.log(
+                Level.SEVERE,
+                "Could not restore inventory for ${handle.name} (${handle.id}); backup retained",
+                e,
+            )
+            null
+        }
+    }
+
+    private fun discardRestored(handle: PlayerHandle, ref: BackupRef) {
         try {
             backupPort.discard(ref)
         } catch (e: PersistenceException) {
@@ -40,22 +61,6 @@ class InventoryRecoveryService(
                 "Could not discard restored backup for ${handle.name} (${handle.id}); record retained",
                 e,
             )
-        }
-        return RestoreOutput(returnState)
-    }
-
-    private fun restorePayload(handle: PlayerHandle, ref: BackupRef): ReturnState? {
-        handle.clearPotionEffects()
-        displayPort.clearScoreboard(handle.id)
-        return try {
-            backupPort.restore(ref)
-        } catch (e: PersistenceException) {
-            logger.log(
-                Level.SEVERE,
-                "Could not restore inventory for ${handle.name} (${handle.id}); backup retained",
-                e,
-            )
-            null
         }
     }
 
