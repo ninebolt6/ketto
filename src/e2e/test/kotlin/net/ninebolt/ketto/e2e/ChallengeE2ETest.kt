@@ -18,7 +18,7 @@ class ChallengeE2ETest {
         val duel = DuelScenario(server)
 
         duel.alice.commandExpect("ketto challenge Bob e2e", "Challenge sent to Bob in arena e2e")
-        duel.bob.awaitMessage { it.contains("Alice has challenged you in arena e2e!") }
+        duel.bob.awaitMessage { it.contains("Alice has challenged you in arena e2e (first to 1)!") }
         duel.bob.commandExpect("ketto accept", "You accepted Alice's challenge!")
         duel.alice.awaitMessage { it.contains("Bob accepted your challenge!") }
         server.awaitSign(duel.sign, "Countdown", "Cannot join")

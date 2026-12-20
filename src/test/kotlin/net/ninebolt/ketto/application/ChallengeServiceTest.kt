@@ -12,13 +12,13 @@ class ChallengeServiceTest {
 
     @Test
     fun `challenge sends and schedules expiry`() {
-        val app = TestApp()
+        val app = TestApp(requiredWins = 5)
         app.newArena()
         val alice = app.players.add("Alice")
         app.players.add("Bob")
 
         val output = app.challenges.challenge(alice.id, alice.name, "Bob", "arena1")
-        assertEquals(ChallengeOutput.Sent("Bob", "arena1", app.challengeTimeoutSeconds), output)
+        assertEquals(ChallengeOutput.Sent("Bob", "arena1", 5, app.challengeTimeoutSeconds), output)
         assertEquals(1, app.scheduler.oneShots.size)
         assertTrue(app.scheduler.oneShots.none { it.cancelled })
     }
@@ -31,7 +31,7 @@ class ChallengeServiceTest {
         app.players.add("Bob")
 
         assertEquals(
-            ChallengeOutput.Sent("Bob", "arena1", app.challengeTimeoutSeconds),
+            ChallengeOutput.Sent("Bob", "arena1", app.requiredWins, app.challengeTimeoutSeconds),
             app.challenges.challenge(alice.id, alice.name, "Bob", null),
         )
     }
