@@ -52,15 +52,26 @@ sealed class Message(val key: MessageKey, vararg val args: Arg) {
             Str("name", name),
             Str("slots", slots.joinToString(", ") { it.number.toString() }),
         )
-    class ArenaSetupMissingSpawns(name: String, slots: List<SpawnSlot>) :
+    class ArenaSetupMissingSpawns(name: String, commandArg: String, slots: List<SpawnSlot>) :
         Message(
             MessageKey.ARENA_SETUP_MISSING_SPAWNS,
             Str("name", name),
+            Str("arg", commandArg),
             Str("slots", slots.joinToString(", ") { it.number.toString() }),
         )
-    class ArenaSetupMissingKit(name: String) : Message(MessageKey.ARENA_SETUP_MISSING_KIT, Str("name", name))
+    class ArenaSetupMissingKit(name: String, commandArg: String) :
+        Message(
+            MessageKey.ARENA_SETUP_MISSING_KIT,
+            Str("name", name),
+            Str("arg", commandArg),
+        )
     data object ArenaSetupMissingLobby : Message(MessageKey.ARENA_SETUP_MISSING_LOBBY)
-    class ArenaSetupMissingSign(name: String) : Message(MessageKey.ARENA_SETUP_MISSING_SIGN, Str("name", name))
+    class ArenaSetupMissingSign(name: String, commandArg: String) :
+        Message(
+            MessageKey.ARENA_SETUP_MISSING_SIGN,
+            Str("name", name),
+            Str("arg", commandArg),
+        )
     class ArenaKitSet(name: String) : Message(MessageKey.ARENA_KIT_SET, Str("name", name))
     data object ArenaNotEnabled : Message(MessageKey.ARENA_NOT_ENABLED)
 

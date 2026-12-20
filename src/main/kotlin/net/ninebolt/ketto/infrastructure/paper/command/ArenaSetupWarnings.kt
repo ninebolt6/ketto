@@ -7,16 +7,17 @@ import org.bukkit.command.CommandSender
 
 internal fun Messenger.sendSetupWarnings(sender: CommandSender, status: ArenaSetupStatus) {
     val name = status.arenaId.name
+    val arg = quoteArenaName(name)
     if (status.missingSpawns.isNotEmpty()) {
-        send(sender, Message.ArenaSetupMissingSpawns(name, status.missingSpawns))
+        send(sender, Message.ArenaSetupMissingSpawns(name, arg, status.missingSpawns))
     }
     if (!status.hasKit) {
-        send(sender, Message.ArenaSetupMissingKit(name))
+        send(sender, Message.ArenaSetupMissingKit(name, arg))
     }
     if (!status.hasLobby) {
         send(sender, Message.ArenaSetupMissingLobby)
     }
     if (!status.hasSign) {
-        send(sender, Message.ArenaSetupMissingSign(name))
+        send(sender, Message.ArenaSetupMissingSign(name, arg))
     }
 }

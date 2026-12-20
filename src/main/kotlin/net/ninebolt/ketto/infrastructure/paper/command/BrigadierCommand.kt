@@ -37,18 +37,5 @@ open class BrigadierCommand(protected val messenger: Messenger) {
 
     protected fun suggestArenaNames(names: List<String>, builder: SuggestionsBuilder) = names
         .filter { it.startsWith(builder.remaining, ignoreCase = true) }
-        .forEach { builder.suggest(quotable(it)) }
-
-    // The parser stops unquoted names at whitespace, so completion must insert quotes to stay replayable
-    private fun quotable(name: String): String {
-        if (name.none(Char::isWhitespace)) return name
-        return buildString {
-            append('"')
-            name.forEach { c ->
-                if (c == '"' || c == '\\') append('\\')
-                append(c)
-            }
-            append('"')
-        }
-    }
+        .forEach { builder.suggest(quoteArenaName(it)) }
 }

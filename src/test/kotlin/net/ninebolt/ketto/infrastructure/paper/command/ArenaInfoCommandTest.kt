@@ -102,4 +102,17 @@ class ArenaInfoCommandTest {
         assertFalse(msgs.any { it.contains("Lobby is not set") })
         assertFalse(msgs.any { it.contains("No join sign is set") })
     }
+
+    @Test
+    fun `setup warnings quote arena names with spaces in suggested commands`() {
+        val op = env.opPlayer("Op")
+        env.runCommand(op, "arena", "create", "\"my arena\"")
+        op.drainMessages()
+
+        env.runCommand(op, "arena", "\"my arena\"")
+        val msgs = op.drainMessages()
+        assertTrue(msgs.any { it.contains("/ketto arena \"my arena\" spawn set <1|2>") })
+        assertTrue(msgs.any { it.contains("/ketto arena \"my arena\" kit set") })
+        assertTrue(msgs.any { it.contains("/ketto arena \"my arena\" sign set") })
+    }
 }
