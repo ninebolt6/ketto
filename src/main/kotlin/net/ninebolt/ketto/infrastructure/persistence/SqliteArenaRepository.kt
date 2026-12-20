@@ -42,10 +42,12 @@ class SqliteArenaRepository(
               spawn2_y = excluded.spawn2_y, spawn2_z = excluded.spawn2_z,
               spawn2_yaw = excluded.spawn2_yaw, spawn2_pitch = excluded.spawn2_pitch
             """.trimIndent(),
-            arena.name,
-            arena.enabled,
-            *locationParams(arena.spawn1),
-            *locationParams(arena.spawn2),
+            buildList {
+                add(arena.name)
+                add(arena.enabled)
+                addAll(locationParams(arena.spawn1))
+                addAll(locationParams(arena.spawn2))
+            },
         )
     }
 
@@ -93,9 +95,9 @@ class SqliteArenaRepository(
         )
     }
 
-    private fun locationParams(loc: WorldPosition?): Array<Any?> = if (loc == null) {
-        arrayOf(null, null, null, null, null, null)
+    private fun locationParams(loc: WorldPosition?): List<Any?> = if (loc == null) {
+        listOf(null, null, null, null, null, null)
     } else {
-        arrayOf(loc.world, loc.x, loc.y, loc.z, loc.yaw, loc.pitch)
+        listOf(loc.world, loc.x, loc.y, loc.z, loc.yaw, loc.pitch)
     }
 }

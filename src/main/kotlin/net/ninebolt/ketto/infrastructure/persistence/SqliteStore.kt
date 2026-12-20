@@ -79,21 +79,23 @@ class SqliteStore(folder: File, private val logger: Logger) : AutoCloseable {
         }
     }
 
-    internal fun exec(sql: String, vararg params: Any?) {
+    internal fun exec(sql: String, vararg params: Any?) = exec(sql, params.asIterable())
+
+    internal fun exec(sql: String, params: Iterable<Any?>) {
         try {
             connection.prepareStatement(sql).use { ps ->
                 bind(ps, params)
                 ps.executeUpdate()
             }
-        } catch (e: Throwable) {
-            throw asFailure(e)
+        } catch (e: SQLException) {
+            throw PersistenceException("SQLite operation failed", e)
         }
     }
 
     internal fun <T> query(sql: String, vararg params: Any?, map: (ResultSet) -> T): List<T> {
         try {
             connection.prepareStatement(sql).use { ps ->
-                bind(ps, params)
+                bind(ps, params.asIterable())
                 ps.executeQuery().use { rs ->
                     return buildList {
                         while (rs.next()) add(map(rs))
@@ -115,7 +117,7 @@ class SqliteStore(folder: File, private val logger: Logger) : AutoCloseable {
         map = map,
     ).firstOrNull()
 
-    private fun bind(ps: PreparedStatement, params: Array<out Any?>) {
+    private fun bind(ps: PreparedStatement, params: Iterable<Any?>) {
         params.forEachIndexed { i, value ->
             when (value) {
                 is Boolean -> ps.setInt(i + 1, if (value) 1 else 0)

@@ -2,7 +2,6 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>InstanceOfCheckForException:SqliteMigrations.kt:SqliteMigrations$e !is Exception</ID>
     <ID>LongParameterList:MatchProgressionService.kt:MatchProgressionService</ID>
     <ID>LongParameterList:WorldPosition.kt:WorldPosition.Companion$fun new: WorldPosition</ID>
     <ID>ReturnCount:ArenaAdministrationService.kt:ArenaAdministrationService$fun create: CreateError?</ID>
@@ -21,15 +20,10 @@
     <ID>ReturnCount:MatchParticipationService.kt:MatchParticipationService$fun joinConsentedPair: JoinPairError?</ID>
     <ID>ReturnCount:MatchParticipationService.kt:MatchParticipationService$fun restorePending</ID>
     <ID>ReturnCount:MatchProgressionService.kt:MatchProgressionService$private fun abortIfSpawnWorldsMissing: Boolean</ID>
-    <ID>SpreadOperator:Messenger.kt:Messenger$( template(lang, message.key.name), *message.args.map { arg -&gt; when (arg) { is Message.Str -&gt; Placeholder.unparsed(arg.name, arg.value) is Message.Nested -&gt; Placeholder.component(arg.name, render(arg.message, lang)) } }.toTypedArray&lt;TagResolver&gt;(), )</ID>
-    <ID>SpreadOperator:SqliteArenaRepository.kt:SqliteArenaRepository$( """ INSERT INTO arenas(name, enabled, spawn1_world, spawn1_x, spawn1_y, spawn1_z, spawn1_yaw, spawn1_pitch, spawn2_world, spawn2_x, spawn2_y, spawn2_z, spawn2_yaw, spawn2_pitch, seq) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(seq), 0) + 1 FROM arenas)) ON CONFLICT(name) DO UPDATE SET enabled = excluded.enabled, spawn1_world = excluded.spawn1_world, spawn1_x = excluded.spawn1_x, spawn1_y = excluded.spawn1_y, spawn1_z = excluded.spawn1_z, spawn1_yaw = excluded.spawn1_yaw, spawn1_pitch = excluded.spawn1_pitch, spawn2_world = excluded.spawn2_world, spawn2_x = excluded.spawn2_x, spawn2_y = excluded.spawn2_y, spawn2_z = excluded.spawn2_z, spawn2_yaw = excluded.spawn2_yaw, spawn2_pitch = excluded.spawn2_pitch """.trimIndent(), arena.name, arena.enabled, *locationParams(arena.spawn1), *locationParams(arena.spawn2), )</ID>
-    <ID>TooGenericExceptionCaught:BackupPayloadCodec.kt:BackupPayloadCodec$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:InventoryPayloadCodec.kt:InventoryPayloadCodec$e: Exception</ID>
     <ID>TooGenericExceptionCaught:KettoPlugin.kt:KettoPlugin$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:MatchProgressionService.kt:MatchProgressionService$e: Exception</ID>
     <ID>TooGenericExceptionCaught:PaperScheduler.kt:PaperScheduler$e: Exception</ID>
     <ID>TooGenericExceptionCaught:PaperScheduler.kt:PaperScheduler.&lt;no name provided&gt;$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:SqliteMigrations.kt:SqliteMigrations$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:SqliteStore.kt:SqliteStore$e: Throwable</ID>
     <ID>TooManyFunctions:ArenaGuardListener.kt:ArenaGuardListener : Listener</ID>
     <ID>TooManyFunctions:ArenaMatch.kt:ArenaMatch</ID>
