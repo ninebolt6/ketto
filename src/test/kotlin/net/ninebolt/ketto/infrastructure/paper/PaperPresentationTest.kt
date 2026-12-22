@@ -136,4 +136,28 @@ class PaperPresentationTest {
 
         assertSame(env.boards.last(), p1.scoreboard)
     }
+
+    @Test
+    fun `countdownCancelled notifies online opponent according to return state and ignores offline opponent`() {
+        val p1 = env.player("Alice")
+        val p2 = env.player("Bob")
+        p1.drainMessages()
+
+        env.presentation.countdownCancelled(p1.uuid, p2.name, opponentReturnedToWaiting = true)
+        assertTrue(
+            p1.drainMessages().any {
+                it.contains("Bob left during the countdown") && it.contains("Waiting for one more player")
+            },
+        )
+
+        env.presentation.countdownCancelled(p1.uuid, p2.name, opponentReturnedToWaiting = false)
+        assertTrue(
+            p1.drainMessages().any {
+                it.contains("Bob left during the countdown") && it.contains("The match was cancelled")
+            },
+        )
+
+        env.disconnectWithoutQuitHandler(p2)
+        env.presentation.countdownCancelled(p2.uuid, p1.name, opponentReturnedToWaiting = true)
+    }
 }

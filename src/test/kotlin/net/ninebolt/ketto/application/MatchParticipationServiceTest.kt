@@ -268,14 +268,17 @@ class MatchParticipationServiceTest {
     }
 
     @Test
-    fun `leave allowed only while onemore`() {
+    fun `leave while not joined or while active is rejected`() {
         val app = TestApp()
-        app.newArena()
-        val p1 = app.players.add("Alice")
-        assertEquals(LeaveError.NotJoined, app.participation.leave(p1.id))
-        app.participation.join(p1.id, p1.name, arenaId("arena1"))
-        val p2 = app.players.add("Bob")
-        app.participation.join(p2.id, p2.name, arenaId("arena1"))
+        val outsider = app.players.add("Carol")
+        assertEquals(LeaveError.NotJoined, app.participation.leave(outsider.id))
+
+        val (p1, p2) = app.startMatch()
+        assertEquals(LeaveError.NotWaiting, app.participation.leave(p1.id))
+        assertEquals(arenaId("arena1"), app.sessions.findArenaIdOf(p1.id))
+
+        assertTrue(app.participation.defeat(p2.id, DefeatCause.FALL))
+        assertEquals(ArenaState.Kind.ROUNDCOUNTDOWN, app.state())
         assertEquals(LeaveError.NotWaiting, app.participation.leave(p1.id))
         assertEquals(arenaId("arena1"), app.sessions.findArenaIdOf(p1.id))
     }
@@ -290,6 +293,50 @@ class MatchParticipationServiceTest {
         assertEquals(ArenaState.Kind.WAITING, app.state())
         assertNull(app.sessions.findArenaIdOf(p1.id))
         assertTrue(app.equipment.restored.isEmpty())
+    }
+
+    @Test
+    fun `leave during countdown cancels timer notifies opponent and keeps opponent waiting`() {
+        val app = TestApp()
+        val (p1, p2) = app.joinedTwo()
+        assertEquals(ArenaState.Kind.COUNTDOWN, app.state())
+
+        assertNull(app.participation.leave(p1.id))
+
+        assertEquals(ArenaState.Kind.ONEMORE, app.state())
+        assertNull(app.sessions.findArenaIdOf(p1.id))
+        assertEquals(arenaId("arena1"), app.sessions.findArenaIdOf(p2.id))
+        assertTrue(app.scheduler.timers.single().cancelled)
+        assertEquals(1, app.presentation.countdownCancellations.size)
+        val notice = app.presentation.countdownCancellations.single()
+        assertEquals(p2.id, notice.opponentId)
+        assertEquals(p1.name, notice.leaverName)
+        assertTrue(notice.opponentReturnedToWaiting)
+        assertTrue(app.statsRepository.stats.isEmpty())
+        assertTrue(app.equipment.restored.isEmpty())
+        app.scheduler.tick(6)
+        assertEquals(ArenaState.Kind.ONEMORE, app.state())
+    }
+
+    @Test
+    fun `leave during consent-locked countdown notifies opponent and releases both`() {
+        val app = TestApp()
+        app.newArena()
+        val p1 = app.players.add("Alice")
+        val p2 = app.players.add("Bob")
+        assertNull(app.participation.joinConsentedPair(p1.id, p1.name, p2.id, p2.name, arenaId("arena1")))
+
+        assertNull(app.participation.leave(p1.id))
+
+        assertEquals(ArenaState.Kind.WAITING, app.state())
+        assertNull(app.sessions.findArenaIdOf(p1.id))
+        assertNull(app.sessions.findArenaIdOf(p2.id))
+        assertTrue(app.scheduler.timers.single().cancelled)
+        val notice = app.presentation.countdownCancellations.single()
+        assertEquals(p2.id, notice.opponentId)
+        assertEquals(p1.name, notice.leaverName)
+        assertFalse(notice.opponentReturnedToWaiting)
+        assertTrue(app.statsRepository.stats.isEmpty())
     }
 
     @Test

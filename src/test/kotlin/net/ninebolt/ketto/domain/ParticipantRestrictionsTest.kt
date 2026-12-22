@@ -9,17 +9,17 @@ class ParticipantRestrictionsTest {
     fun `restrictions matrix matches waiting states`() {
         assertRestrictions(
             ArenaState.Kind.WAITING,
-            ExpectedRestrictions(commandsBlocked = true),
+            ExpectedRestrictions(commandRestriction = CommandRestriction.BLOCKED),
         )
         assertRestrictions(
             ArenaState.Kind.ONEMORE,
-            ExpectedRestrictions(),
+            ExpectedRestrictions(commandRestriction = CommandRestriction.UNRESTRICTED),
         )
         assertRestrictions(
             ArenaState.Kind.COUNTDOWN,
             ExpectedRestrictions(
                 teleportRestriction = TeleportRestriction.ENDER_PEARL_ONLY,
-                commandsBlocked = true,
+                commandRestriction = CommandRestriction.LEAVE_ONLY,
             ),
         )
     }
@@ -37,7 +37,7 @@ class ParticipantRestrictionsTest {
                 itemDropCancelled = true,
                 inventoryTransferCancelled = true,
                 itemPickupCancelled = true,
-                commandsBlocked = true,
+                commandRestriction = CommandRestriction.BLOCKED,
             ),
         )
         assertRestrictions(
@@ -50,7 +50,7 @@ class ParticipantRestrictionsTest {
                 itemDropCancelled = true,
                 inventoryTransferCancelled = true,
                 itemPickupCancelled = true,
-                commandsBlocked = true,
+                commandRestriction = CommandRestriction.BLOCKED,
             ),
         )
     }
@@ -69,7 +69,7 @@ class ParticipantRestrictionsTest {
             "$state.inventoryTransferCancelled",
         )
         assertEquals(expected.itemPickupCancelled, r.itemPickupCancelled, "$state.itemPickupCancelled")
-        assertEquals(expected.commandsBlocked, r.commandsBlocked, "$state.commandsBlocked")
+        assertEquals(expected.commandRestriction, r.commandRestriction, "$state.commandRestriction")
     }
 }
 
@@ -82,5 +82,5 @@ private data class ExpectedRestrictions(
     val itemDropCancelled: Boolean = false,
     val inventoryTransferCancelled: Boolean = false,
     val itemPickupCancelled: Boolean = false,
-    val commandsBlocked: Boolean = false,
+    val commandRestriction: CommandRestriction = CommandRestriction.UNRESTRICTED,
 )
