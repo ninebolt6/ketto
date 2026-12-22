@@ -21,6 +21,7 @@ import net.ninebolt.ketto.infrastructure.paper.PaperPlayerLookup
 import net.ninebolt.ketto.infrastructure.paper.PaperPlayers
 import net.ninebolt.ketto.infrastructure.paper.PaperPresentation
 import net.ninebolt.ketto.infrastructure.paper.PaperScheduler
+import net.ninebolt.ketto.infrastructure.paper.PaperVitalsSettle
 import net.ninebolt.ketto.infrastructure.paper.PaperWorlds
 import net.ninebolt.ketto.infrastructure.paper.PluginSettings
 import net.ninebolt.ketto.infrastructure.paper.RestrictionLookup
@@ -101,20 +102,26 @@ private class PluginModule(
         { plugin.server.worlds.first().gameTime },
         scheduler,
     )
+    private val vitalsSettle = PaperVitalsSettle(
+        backupStore = equipmentBackupStore,
+        lookup = lookup,
+        runNextTick = { task ->
+            // Paper rejects new tasks once the plugin is disabled
+            if (plugin.isEnabled) {
+                plugin.server.scheduler.runTaskLater(plugin, Runnable { task() }, 1)
+            }
+        },
+    )
     private val equipmentBackup = PaperInventoryBackup(
         backupStore = equipmentBackupStore,
         backupClock = backupClock,
         codec = PaperBackupCodec(
             backupStore = equipmentBackupStore,
             lookup = lookup,
+            vitalsSettle = vitalsSettle,
             backupClock = backupClock,
-            runNextTick = { task ->
-                // Paper rejects new tasks once the plugin is disabled
-                if (plugin.isEnabled) {
-                    plugin.server.scheduler.runTaskLater(plugin, Runnable { task() }, 1)
-                }
-            },
         ),
+        vitalsSettle = vitalsSettle,
     )
     private val equipmentKits = PaperKits(
         kitStore = SqliteKitStore(store),
@@ -175,7 +182,7 @@ private class PluginModule(
         manager.registerEvents(
             ArenaMatchListener(
                 services.participation,
-                services.progression,
+                services.release,
                 services.challenges,
                 lookup,
                 messenger,

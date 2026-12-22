@@ -103,13 +103,17 @@ class ArchitectureTest {
 
     @Test
     fun `infrastructure tests use events instead of calling progression entrypoints`() {
+        val entrypointOwners = setOf(
+            "net.ninebolt.ketto.application.MatchParticipationService",
+            "net.ninebolt.ketto.application.PlayerReleaseService",
+        )
         val forbiddenNames = setOf("defeat", "quit", "restorePending")
         // Kotlin appends a hash to JVM method names that accept value classes.
         val directCalls = testClasses
             .filter { it.packageName.startsWith("net.ninebolt.ketto.infrastructure") }
             .flatMap { it.methodCallsFromSelf }
             .filter {
-                it.targetOwner.name == "net.ninebolt.ketto.application.MatchParticipationService" &&
+                it.targetOwner.name in entrypointOwners &&
                     it.name.substringBefore('-') in forbiddenNames
             }
         assertTrue(directCalls.isEmpty(), "progression entrypoints called directly: $directCalls")

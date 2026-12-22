@@ -122,23 +122,6 @@ class MatchParticipationService(
         }
     }
 
-    fun restorePending(playerId: Uuid) {
-        if (sessions.isJoined(playerId)) return
-        recovery.restoreVitalsCorrection(playerId)
-        val ref = recovery.findPending(playerId) ?: return
-        val handle = playerPort.findHandle(playerId) ?: return
-        if (handle.dead) {
-            progression.requestRespawn(playerId)
-            return
-        }
-        recovery.restoreNow(handle, ref)?.let { recovery.teleportBack(handle, it.returnState) }
-    }
-
-    fun respawned(playerId: Uuid) {
-        if (sessions.isJoined(playerId)) return
-        progression.releaseAfterRespawn(playerId)
-    }
-
     fun defeat(playerId: Uuid, cause: DefeatCause): Boolean {
         val step = sessions.transactFor(playerId) { it.recordDefeat(playerId, cause) } ?: return false
         return when (val outcome = step.outcome) {
@@ -155,8 +138,6 @@ class MatchParticipationService(
             }
         }
     }
-
-    fun requestRespawn(playerId: Uuid) = progression.requestRespawn(playerId)
 }
 
 private fun restoreIfPending(

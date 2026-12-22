@@ -16,6 +16,7 @@ class PaperInventoryBackup(
     private val backupStore: SqliteBackupStore,
     private val backupClock: BackupGameClock,
     private val codec: PaperBackupCodec,
+    private val vitalsSettle: PaperVitalsSettle,
 ) : InventoryBackupPort {
 
     override fun backupBeforeMatch(match: MatchId, participants: List<Participant>): List<BackupRef> {
@@ -32,7 +33,7 @@ class PaperInventoryBackup(
         backupStore.deleteBackup(backup)
     }
 
-    override fun restoreVitalsCorrection(playerId: Uuid) = codec.restoreVitalsCorrection(playerId)
+    override fun restoreVitalsCorrection(playerId: Uuid) = vitalsSettle.restoreVitalsCorrection(playerId)
 
     override fun findPending(playerId: Uuid): BackupRef? = backupStore.findPending(playerId)
 
