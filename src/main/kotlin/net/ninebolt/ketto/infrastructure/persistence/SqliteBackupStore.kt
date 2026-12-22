@@ -83,6 +83,12 @@ class SqliteBackupStore(
         store.exec("DELETE FROM backups WHERE backup_id = ?", ref.backupId.toString())
     }
 
+    // keyed on the raw column so unreadable rows (whose id may not be a uuid) can be dropped
+    fun deleteBackupById(backupId: String): Boolean {
+        val deleted = store.exec("DELETE FROM backups WHERE backup_id = ?", backupId)
+        return deleted > 0
+    }
+
     fun backupFor(ref: BackupRef): PersistedBackup? = store.queryOne(
         "SELECT payload FROM backups WHERE backup_id = ?",
         ref.backupId.toString(),

@@ -229,6 +229,23 @@ sealed class Message(val key: MessageKey, vararg val args: Arg) {
             },
         )
     data object RecoveryUnavailable : Message(MessageKey.RECOVERY_UNAVAILABLE)
+    class RecoveryApplied(id: String) : Message(MessageKey.RECOVERY_APPLIED, Str("id", id))
+    class RecoveryNotFound(id: String) : Message(MessageKey.RECOVERY_NOT_FOUND, Str("id", id))
+    class RecoveryApplyUnreadable(id: String) : Message(MessageKey.RECOVERY_APPLY_UNREADABLE, Str("id", id))
+    class RecoveryApplyOffline(player: String, id: String) :
+        Message(
+            MessageKey.RECOVERY_APPLY_OFFLINE,
+            Str("player", player),
+            Str("id", id),
+        )
+    class RecoveryApplyDead(player: String, id: String) :
+        Message(
+            MessageKey.RECOVERY_APPLY_DEAD,
+            Str("player", player),
+            Str("id", id),
+        )
+    class RecoveryApplyFailed(id: String) : Message(MessageKey.RECOVERY_APPLY_FAILED, Str("id", id))
+    class RecoveryDiscarded(id: String) : Message(MessageKey.RECOVERY_DISCARDED, Str("id", id))
 }
 
 enum class MessageKey {
@@ -344,4 +361,11 @@ enum class MessageKey {
     RECOVERY_STATUS_ONLINE,
     RECOVERY_STATUS_UNREADABLE,
     RECOVERY_UNAVAILABLE,
+    RECOVERY_APPLIED,
+    RECOVERY_NOT_FOUND,
+    RECOVERY_APPLY_UNREADABLE,
+    RECOVERY_APPLY_OFFLINE,
+    RECOVERY_APPLY_DEAD,
+    RECOVERY_APPLY_FAILED,
+    RECOVERY_DISCARDED,
 }

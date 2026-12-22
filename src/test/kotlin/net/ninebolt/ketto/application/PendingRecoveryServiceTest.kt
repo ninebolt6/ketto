@@ -7,7 +7,9 @@ import net.ninebolt.ketto.application.port.StoredBackup
 import net.ninebolt.ketto.domain.MatchId
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.uuid.Uuid
 
 class PendingRecoveryServiceTest {
 
@@ -92,5 +94,87 @@ class PendingRecoveryServiceTest {
 
         assertEquals(PendingRecoveryOutput.Unavailable, app.pendingRecovery.inspect())
         assertTrue(app.logger.warnings.any { it.contains("Could not inspect pending recoveries") })
+    }
+
+    @Test
+    fun `apply restores and teleports an online player and clears custody`() {
+        val app = TestApp()
+        val player = app.players.add("Alice")
+        val ref = BackupRef.new(MatchId.new(), player.id, player.name)
+        app.equipment.seedBackup(ref)
+
+        assertNull(app.pendingRecovery.apply(ref.backupId.toString()))
+
+        assertEquals(listOf(ref), app.equipment.restored)
+        assertEquals(listOf(app.equipment.returnPosition), player.teleports)
+        assertNull(app.equipment.findPending(player.id))
+        assertTrue(app.logger.records.any { it.message.contains("Applied recovery backup") })
+    }
+
+    @Test
+    fun `apply rejects an offline player with a reason`() {
+        val app = TestApp()
+        val player = app.players.add("Alice")
+        app.players.disconnect(player)
+        val ref = BackupRef.new(MatchId.new(), player.id, player.name)
+        app.equipment.seedBackup(ref)
+
+        assertEquals(RecoveryApplyError.Offline("Alice"), app.pendingRecovery.apply(ref.backupId.toString()))
+        assertTrue(app.equipment.restored.isEmpty())
+        assertEquals(ref, app.equipment.findPending(player.id))
+    }
+
+    @Test
+    fun `apply rejects a dead player with a reason`() {
+        val app = TestApp()
+        val player = app.players.add("Alice")
+        player.dead = true
+        val ref = BackupRef.new(MatchId.new(), player.id, player.name)
+        app.equipment.seedBackup(ref)
+
+        assertEquals(RecoveryApplyError.Dead("Alice"), app.pendingRecovery.apply(ref.backupId.toString()))
+        assertTrue(app.equipment.restored.isEmpty())
+    }
+
+    @Test
+    fun `apply rejects unreadable and unknown backups with a reason`() {
+        val app = TestApp()
+        app.equipment.unreadableBackups += StoredBackup.Unreadable("corrupt-row", null, "CorruptPlayer")
+
+        assertEquals(RecoveryApplyError.Unreadable, app.pendingRecovery.apply("corrupt-row"))
+        assertEquals(RecoveryApplyError.NotFound, app.pendingRecovery.apply(Uuid.random().toString()))
+        assertTrue(app.equipment.restored.isEmpty())
+    }
+
+    @Test
+    fun `apply reports unavailable when inspection fails`() {
+        val app = TestApp()
+        app.equipment.failOnInspectPending = PersistenceException("db unreadable")
+
+        assertEquals(RecoveryApplyError.Unavailable, app.pendingRecovery.apply("anything"))
+    }
+
+    @Test
+    fun `discard removes a corrupt row and lifts custody`() {
+        val app = TestApp()
+        val player = app.players.add("Alice")
+        val ref = BackupRef.new(MatchId.new(), player.id, player.name)
+        app.equipment.seedBackup(ref)
+
+        assertNull(app.pendingRecovery.discard(ref.backupId.toString()))
+
+        assertNull(app.equipment.findPending(player.id))
+        assertTrue(app.logger.records.any { it.message.contains("Discarded recovery backup") })
+    }
+
+    @Test
+    fun `discard removes an unreadable row by its raw id`() {
+        val app = TestApp()
+        app.equipment.unreadableBackups += StoredBackup.Unreadable("corrupt-row", null, "CorruptPlayer")
+
+        assertNull(app.pendingRecovery.discard("corrupt-row"))
+
+        assertTrue(app.equipment.unreadableBackups.isEmpty())
+        assertEquals(RecoveryDiscardError.NotFound, app.pendingRecovery.discard("corrupt-row"))
     }
 }

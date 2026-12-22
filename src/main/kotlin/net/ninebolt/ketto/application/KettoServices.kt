@@ -55,6 +55,7 @@ class KettoServices(
         sessions = sessions,
         backupPort = runtime.backup,
         playerPort = runtime.player,
+        recovery = recovery,
         logger = logger,
     )
     val statsService = PlayerStatsService(

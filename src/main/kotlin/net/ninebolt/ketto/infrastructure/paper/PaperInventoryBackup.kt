@@ -35,6 +35,8 @@ class PaperInventoryBackup(
 
     override fun restoreVitalsCorrection(playerId: Uuid) = vitalsSettle.restoreVitalsCorrection(playerId)
 
+    override fun discardById(backupId: String): Boolean = backupStore.deleteBackupById(backupId)
+
     override fun findPending(playerId: Uuid): BackupRef? = backupStore.findPending(playerId)
 
     override fun pendingRefs(): List<BackupRef> = backupStore.pendingRefs()

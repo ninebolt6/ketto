@@ -1,7 +1,10 @@
 package net.ninebolt.ketto.infrastructure.paper.command
 
+import com.mojang.brigadier.suggestion.SuggestionsBuilder
 import net.ninebolt.ketto.application.PendingRecoveryOutput
 import net.ninebolt.ketto.application.PendingRecoveryService
+import net.ninebolt.ketto.application.RecoveryApplyError
+import net.ninebolt.ketto.application.RecoveryDiscardError
 import net.ninebolt.ketto.infrastructure.paper.message.Message
 import net.ninebolt.ketto.infrastructure.paper.message.Messenger
 import org.bukkit.command.CommandSender
@@ -28,5 +31,42 @@ class RecoveryCommand(
                 }
             }
         }
+    }
+
+    fun apply(sender: CommandSender, backupId: String) {
+        when (val error = pendingRecovery.apply(backupId)) {
+            null -> messenger.send(sender, Message.RecoveryApplied(backupId))
+
+            RecoveryApplyError.NotFound -> messenger.send(sender, Message.RecoveryNotFound(backupId))
+
+            RecoveryApplyError.Unavailable -> messenger.send(sender, Message.RecoveryUnavailable)
+
+            RecoveryApplyError.Unreadable -> messenger.send(sender, Message.RecoveryApplyUnreadable(backupId))
+
+            is RecoveryApplyError.Offline ->
+                messenger.send(sender, Message.RecoveryApplyOffline(error.playerName, backupId))
+
+            is RecoveryApplyError.Dead ->
+                messenger.send(sender, Message.RecoveryApplyDead(error.playerName, backupId))
+
+            RecoveryApplyError.RestoreFailed -> messenger.send(sender, Message.RecoveryApplyFailed(backupId))
+        }
+    }
+
+    fun discard(sender: CommandSender, backupId: String) {
+        when (pendingRecovery.discard(backupId)) {
+            null -> messenger.send(sender, Message.RecoveryDiscarded(backupId))
+            RecoveryDiscardError.NotFound -> messenger.send(sender, Message.RecoveryNotFound(backupId))
+            RecoveryDiscardError.Unavailable -> messenger.send(sender, Message.RecoveryUnavailable)
+        }
+    }
+
+    fun suggestIds(builder: SuggestionsBuilder) {
+        val output = pendingRecovery.inspect()
+        if (output !is PendingRecoveryOutput.Listed) return
+        output.entries
+            .map { it.backupId }
+            .filter { it.startsWith(builder.remaining, ignoreCase = true) }
+            .forEach(builder::suggest)
     }
 }
