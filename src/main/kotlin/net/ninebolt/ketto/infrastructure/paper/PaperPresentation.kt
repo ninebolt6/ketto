@@ -28,6 +28,15 @@ class PaperPresentation(
         1f,
     )
 
+    override fun countdownCancelled(opponentId: Uuid, leaverName: String, opponentReturnedToWaiting: Boolean) {
+        val message = if (opponentReturnedToWaiting) {
+            Message.MatchCountdownCancelledWaiting(leaverName)
+        } else {
+            Message.MatchCountdownCancelled(leaverName)
+        }
+        announcer.send(opponentId, message)
+    }
+
     override fun roundCountdownTick(participantIds: List<Uuid>, secondsLeft: Int) = announcer.announce(
         participantIds,
         Message.MatchStartIn(secondsLeft),

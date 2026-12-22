@@ -16,6 +16,11 @@ class RecordingPresentation :
     PresentationPort,
     DisplayPort {
     data class Countdown(val ids: List<Uuid>, val seconds: Int)
+    data class CountdownCancellation(
+        val opponentId: Uuid,
+        val leaverName: String,
+        val opponentReturnedToWaiting: Boolean,
+    )
     data class ExpiredChallenge(
         val challengerId: Uuid,
         val challengerName: String,
@@ -24,6 +29,7 @@ class RecordingPresentation :
     )
 
     val countdownTicks = mutableListOf<Countdown>()
+    val countdownCancellations = mutableListOf<CountdownCancellation>()
     val roundCountdownTicks = mutableListOf<Countdown>()
     val matchStarts = mutableListOf<List<Uuid>>()
     val roundStarts = mutableListOf<List<Uuid>>()
@@ -38,6 +44,10 @@ class RecordingPresentation :
 
     override fun countdownTick(participantIds: List<Uuid>, secondsLeft: Int) {
         countdownTicks += Countdown(participantIds, secondsLeft)
+    }
+
+    override fun countdownCancelled(opponentId: Uuid, leaverName: String, opponentReturnedToWaiting: Boolean) {
+        countdownCancellations += CountdownCancellation(opponentId, leaverName, opponentReturnedToWaiting)
     }
 
     override fun roundCountdownTick(participantIds: List<Uuid>, secondsLeft: Int) {

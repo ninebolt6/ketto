@@ -18,6 +18,7 @@ import org.bukkit.block.Biome
 import org.bukkit.damage.DamageType
 import org.bukkit.entity.EntityType
 import org.bukkit.event.entity.PlayerDeathEvent
+import org.bukkit.event.player.PlayerCommandPreprocessEvent
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -241,5 +242,50 @@ class ArenaMatchListenerTest {
         val target = Location(env.world(), 5.0, 64.0, 5.0)
         val event = outsider.simulation().simulatePlayerMove(target)
         assertEquals(target, event.to)
+    }
+
+    @Test
+    fun `command preprocess allows only ketto leave during countdown`() {
+        val arena = env.newArena()
+        val p1 = env.player("Alice")
+        val p2 = env.player("Bob")
+        env.join(p1, arena)
+        env.join(p2, arena)
+        assertEquals(ArenaState.Kind.COUNTDOWN, env.state())
+
+        listOf("/ketto leave", "/KETTO LEAVE", "/ketto:ketto leave").forEach { raw ->
+            val allowed = PlayerCommandPreprocessEvent(p1, raw)
+            env.fire(allowed)
+            assertFalse(allowed.isCancelled, raw)
+        }
+
+        listOf("/ketto leave extra", "/ketto stats", "/spawn").forEach { raw ->
+            val blocked = PlayerCommandPreprocessEvent(p1, raw)
+            env.fire(blocked)
+            assertTrue(blocked.isCancelled, raw)
+        }
+    }
+
+    @Test
+    fun `command preprocess allows only ketto leave during ingame and roundcountdown`() {
+        val (p1, p2) = env.twoPlayerIngame()
+
+        fun assertLeaveOnly() {
+            listOf("/ketto leave", "/KETTO LEAVE", "/ketto:ketto leave").forEach { raw ->
+                val allowed = PlayerCommandPreprocessEvent(p1, raw)
+                env.fire(allowed)
+                assertFalse(allowed.isCancelled, raw)
+            }
+            listOf("/ketto leave extra", "/ketto stats", "/spawn").forEach { raw ->
+                val blocked = PlayerCommandPreprocessEvent(p1, raw)
+                env.fire(blocked)
+                assertTrue(blocked.isCancelled, raw)
+            }
+        }
+
+        assertLeaveOnly()
+        fallIntoVoid(p2)
+        assertEquals(ArenaState.Kind.ROUNDCOUNTDOWN, env.state())
+        assertLeaveOnly()
     }
 }

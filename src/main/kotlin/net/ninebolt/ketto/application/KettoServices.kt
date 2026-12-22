@@ -78,6 +78,7 @@ class KettoServices(
     val participation = MatchParticipationService(
         sessions = sessions,
         playerPort = runtime.player,
+        presentationPort = runtime.presentation,
         recovery = recovery,
         progression = progression,
         signService = signService,

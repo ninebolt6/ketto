@@ -61,20 +61,73 @@ class ArenaMatchTest {
     }
 
     @Test
-    fun `leaveWaiting only allowed while ONEMORE`() {
-        var m = match()
-        m = m.join(alice).match
-        m = m.join(bob).match
-        assertEquals(LeaveOutcome.NotWaiting, m.leaveWaiting(alice.id).outcome)
-        assertEquals(2, m.participants.size)
-
-        var waiting = match()
-        waiting = waiting.join(alice).match
-        val step = waiting.leaveWaiting(alice.id)
-        assertTrue(step.outcome is LeaveOutcome.Left)
-        assertEquals(alice, step.outcome.participant)
+    fun `leave while onemore resets to waiting`() {
+        val waiting = match().join(alice).match
+        val step = waiting.leave(alice.id)
+        assertEquals(LeaveOutcome.Left(alice), step.outcome)
         assertEquals(ArenaState.Kind.WAITING, step.match.state.kind)
         assertEquals(0, step.match.participants.size)
+    }
+
+    @Test
+    fun `leave during countdown cancels countdown and returns opponent to waiting`() {
+        val countdown = match().join(alice).match.join(bob).match
+        val step = countdown.leave(alice.id)
+        assertEquals(
+            LeaveOutcome.CountdownCancelled(alice, bob, opponentReturnedToWaiting = true),
+            step.outcome,
+        )
+        assertEquals(ArenaState.Kind.ONEMORE, step.match.state.kind)
+        assertEquals(listOf(bob), step.match.participants)
+        assertTrue(step.match.epoch > countdown.epoch)
+
+        val secondLeaves = countdown.leave(bob.id)
+        assertEquals(
+            LeaveOutcome.CountdownCancelled(bob, alice, opponentReturnedToWaiting = true),
+            secondLeaves.outcome,
+        )
+        assertEquals(ArenaState.Kind.ONEMORE, secondLeaves.match.state.kind)
+        assertEquals(listOf(alice), secondLeaves.match.participants)
+    }
+
+    @Test
+    fun `leave during consent-locked countdown releases both sides`() {
+        val countdown = match().joinConsentedPair(alice, bob, RequiredWins.of(3)).match
+        val step = countdown.leave(alice.id)
+        assertEquals(
+            LeaveOutcome.CountdownCancelled(alice, bob, opponentReturnedToWaiting = false),
+            step.outcome,
+        )
+        assertEquals(ArenaState.Kind.WAITING, step.match.state.kind)
+        assertTrue(step.match.participants.isEmpty())
+        assertTrue(step.match.epoch > countdown.epoch)
+    }
+
+    @Test
+    fun `leave during active match forfeits and awards win to opponent`() {
+        val ingame = startedMatch()
+        val fromIngame = ingame.leave(alice.id)
+        assertEquals(LeaveOutcome.Forfeited(bob, alice), fromIngame.outcome)
+        assertEquals(ArenaState.Kind.WAITING, fromIngame.match.state.kind)
+        assertTrue(fromIngame.match.participants.isEmpty())
+        assertTrue(fromIngame.match.epoch > ingame.epoch)
+
+        val roundCountdown = ingame.recordDefeat(bob.id, DefeatCause.FALL).match
+        val fromRoundCountdown = roundCountdown.leave(bob.id)
+        assertEquals(LeaveOutcome.Forfeited(alice, bob), fromRoundCountdown.outcome)
+        assertEquals(ArenaState.Kind.WAITING, fromRoundCountdown.match.state.kind)
+        assertTrue(fromRoundCountdown.match.participants.isEmpty())
+        assertTrue(fromRoundCountdown.match.epoch > roundCountdown.epoch)
+    }
+
+    @Test
+    fun `leave is rejected for a non participant`() {
+        assertEquals(LeaveOutcome.NotParticipant, match().leave(alice.id).outcome)
+        val countdown = match().join(alice).match.join(bob).match
+        assertEquals(LeaveOutcome.NotParticipant, countdown.leave(carol.id).outcome)
+        val ingame = startedMatch()
+        assertEquals(LeaveOutcome.NotParticipant, ingame.leave(carol.id).outcome)
+        assertEquals(2, ingame.participants.size)
     }
 
     @Test
@@ -239,9 +292,9 @@ class ArenaMatchTest {
     }
 
     @Test
-    fun `leaveWaiting rejects a non participant while onemore`() {
+    fun `leave rejects a non participant while onemore`() {
         val onemore = match().join(alice).match
-        assertEquals(LeaveOutcome.NotWaiting, onemore.leaveWaiting(bob.id).outcome)
+        assertEquals(LeaveOutcome.NotParticipant, onemore.leave(bob.id).outcome)
         assertEquals(1, onemore.participants.size)
     }
 

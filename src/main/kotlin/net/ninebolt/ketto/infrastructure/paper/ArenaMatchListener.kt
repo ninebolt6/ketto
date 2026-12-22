@@ -4,6 +4,7 @@ import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent
 import net.ninebolt.ketto.application.ChallengeService
 import net.ninebolt.ketto.application.MatchParticipationService
 import net.ninebolt.ketto.application.MatchProgressionService
+import net.ninebolt.ketto.domain.CommandKind
 import net.ninebolt.ketto.domain.DamageAdmission
 import net.ninebolt.ketto.domain.DamagePolicy
 import net.ninebolt.ketto.domain.DefeatCause
@@ -118,9 +119,22 @@ class ArenaMatchListener(
 
     @EventHandler
     fun onCommand(event: PlayerCommandPreprocessEvent) {
-        if (participation.findRestrictions(event.player)?.commandsBlocked == true) {
+        val restrictions = participation.findRestrictions(event.player) ?: return
+        if (!restrictions.commandRestriction.allows(classifyCommand(event.message))) {
             event.isCancelled = true
             messenger.send(event.player, Message.CommandBlocked)
         }
     }
 }
+
+internal fun classifyCommand(rawMessage: String): CommandKind {
+    val tokens = rawMessage.trim().removePrefix("/").split(WHITESPACE)
+    val root = tokens.firstOrNull()?.lowercase()
+    return when {
+        tokens.size != 2 || (root != "ketto" && root != "ketto:ketto") -> CommandKind.OTHER
+        tokens[1].equals("leave", ignoreCase = true) -> CommandKind.LEAVE
+        else -> CommandKind.OTHER
+    }
+}
+
+private val WHITESPACE = Regex("\\s+")

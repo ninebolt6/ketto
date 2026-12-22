@@ -228,7 +228,7 @@ class ChallengeServiceTest {
         assertEquals(ArenaState.Kind.ONEMORE, app.state())
         assertTrue(app.scheduler.oneShots.all { it.cancelled })
 
-        assertEquals(null, app.participation.leave(carol.id))
+        assertEquals(LeaveOutput.Left, app.participation.leave(carol.id))
         assertEquals(AcceptOutput.NoChallenge, app.challenges.accept(bob.id, bob.name))
     }
 
