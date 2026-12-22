@@ -65,12 +65,7 @@ class KettoServices(
         sessions = sessions,
         signService = signService,
         statsService = statsService,
-        kitPort = runtime.kit,
-        playerPort = runtime.player,
-        worldPort = runtime.world,
-        schedulerPort = runtime.scheduler,
-        presentationPort = runtime.presentation,
-        displayPort = runtime.display,
+        runtime = runtime,
         recovery = recovery,
         logger = logger,
     )

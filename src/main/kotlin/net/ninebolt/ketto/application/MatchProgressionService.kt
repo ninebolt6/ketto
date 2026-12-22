@@ -2,14 +2,8 @@ package net.ninebolt.ketto.application
 
 import net.ninebolt.ketto.application.port.BackupRef
 import net.ninebolt.ketto.application.port.Cancellation
-import net.ninebolt.ketto.application.port.DisplayPort
-import net.ninebolt.ketto.application.port.KitPort
 import net.ninebolt.ketto.application.port.PersistenceException
 import net.ninebolt.ketto.application.port.PlayerHandle
-import net.ninebolt.ketto.application.port.PlayerPort
-import net.ninebolt.ketto.application.port.PresentationPort
-import net.ninebolt.ketto.application.port.SchedulerPort
-import net.ninebolt.ketto.application.port.WorldPort
 import net.ninebolt.ketto.domain.Arena
 import net.ninebolt.ketto.domain.ArenaMatch
 import net.ninebolt.ketto.domain.ArenaState
@@ -27,15 +21,17 @@ class MatchProgressionService(
     private val sessions: ArenaSessions,
     private val signService: ArenaSignService,
     private val statsService: PlayerStatsService,
-    private val kitPort: KitPort,
-    private val playerPort: PlayerPort,
-    private val worldPort: WorldPort,
-    private val schedulerPort: SchedulerPort,
-    private val presentationPort: PresentationPort,
-    private val displayPort: DisplayPort,
+    runtime: RuntimePorts,
     private val recovery: InventoryRecoveryService,
     private val logger: Logger,
 ) {
+    private val kitPort = runtime.kit
+    private val playerPort = runtime.player
+    private val worldPort = runtime.world
+    private val schedulerPort = runtime.scheduler
+    private val presentationPort = runtime.presentation
+    private val displayPort = runtime.display
+
     private val timers = mutableMapOf<Arena.Id, Cancellation>()
     private val championFireworksAfterRespawn = mutableSetOf<Uuid>()
     private val hardcoreSpectatorOverrides = mutableSetOf<Uuid>()
