@@ -42,6 +42,19 @@ class ChallengeE2ETest {
     }
 
     @Test
+    fun `challenge cancel notifies both players and leaves the arena open`(server: PaperServer) {
+        val duel = DuelScenario(server)
+
+        duel.alice.commandExpect("ketto challenge Bob e2e", "Challenge sent to Bob in arena e2e")
+        duel.bob.awaitMessage { it.contains("Alice has challenged you in arena e2e") }
+        duel.alice.commandExpect("ketto cancel", "You cancelled your challenge to Bob")
+        duel.bob.awaitMessage { it.contains("Alice cancelled their challenge") }
+        duel.bob.commandExpect("ketto accept", "You have no pending challenge")
+
+        duel.assertJoinableAgain()
+    }
+
+    @Test
     fun `a disconnect before a challenged match starts leaves the survivor free`(server: PaperServer) {
         val duel = DuelScenario(server)
 

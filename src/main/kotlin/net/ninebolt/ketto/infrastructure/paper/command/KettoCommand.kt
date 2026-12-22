@@ -22,6 +22,7 @@ class KettoCommand(
     private val challenge = ChallengeCommand(services.challenges, messenger)
     private val accept = AcceptCommand(services.challenges, messenger)
     private val deny = DenyCommand(services.challenges, messenger)
+    private val cancel = CancelCommand(services.challenges, messenger)
     private val recovery = RecoveryCommand(services.pendingRecovery, messenger)
 
     fun node(): LiteralCommandNode<CommandSourceStack> = Commands.literal("ketto")
@@ -31,6 +32,7 @@ class KettoCommand(
         .then(challengeNode())
         .then(Commands.literal("accept").executes(playerOnly { player, _ -> accept.execute(player) }))
         .then(Commands.literal("deny").executes(playerOnly { player, _ -> deny.execute(player) }))
+        .then(Commands.literal("cancel").executes(playerOnly { player, _ -> cancel.execute(player) }))
         .then(recoveryNode())
         .then(arenaCommand.lobbyNode())
         .then(arenaCommand.arenaNode())

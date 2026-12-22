@@ -227,7 +227,10 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
         server.pluginManager.registerEvents(ArenaInventoryGuardListener(participation), plugin)
         server.pluginManager.registerEvents(ArenaItemGuardListener(participation), plugin)
         server.pluginManager.registerEvents(ArenaTeleportListener(participation, lookup), plugin)
-        server.pluginManager.registerEvents(ArenaSignListener(participation, signService, messenger), plugin)
+        server.pluginManager.registerEvents(
+            ArenaSignListener(participation, signService, deps.services.challenges, messenger),
+            plugin,
+        )
     }
 
     fun fire(event: Event) {

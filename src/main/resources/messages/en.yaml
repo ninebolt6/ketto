@@ -2,7 +2,7 @@
 # MiniMessage format. <name> etc. are placeholders. Add a language by placing messages/<lang>.yaml.
 PREFIX: "<dark_gray>[<gold>ketto<dark_gray>] "
 
-USAGE_ROOT: "<yellow>/ketto challenge <player> [arena] | /ketto accept | /ketto deny | /ketto stats [player] | /ketto leave | /ketto arena <arena>"
+USAGE_ROOT: "<yellow>/ketto challenge <player> [arena] | /ketto accept | /ketto deny | /ketto cancel | /ketto stats [player] | /ketto leave | /ketto arena <arena>"
 USAGE_ARENA: "<yellow>/ketto arena <arena>"
 USAGE_ARENA_OPS: "<red>/ketto arena create <arena> | /ketto arena <arena> <remove|enable|disable|spawn|kit|sign>"
 USAGE_LOBBY: "<red>/ketto lobby set"
@@ -59,6 +59,8 @@ CHALLENGE_ACCEPTED_BY: "<green><name> accepted your challenge!"
 CHALLENGE_ACCEPTED_OF: "<green>You accepted <name>'s challenge!"
 CHALLENGE_DENIED_BY: "<red><name> denied your challenge"
 CHALLENGE_DENIED_OF: "<red>You denied <name>'s challenge"
+CHALLENGE_CANCELLED_TO: "<yellow>You cancelled your challenge to <name>"
+CHALLENGE_CANCELLED_BY: "<yellow><name> cancelled their challenge"
 CHALLENGE_EXPIRED_TO: "<yellow>Your challenge to <name> expired"
 CHALLENGE_EXPIRED_FROM: "<yellow><name>'s challenge to you expired"
 CHALLENGE_NONE: "<red>You have no pending challenge"
