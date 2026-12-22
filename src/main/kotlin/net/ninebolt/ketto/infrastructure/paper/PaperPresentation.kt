@@ -12,7 +12,6 @@ import org.bukkit.Server
 import org.bukkit.Sound
 import org.bukkit.entity.EntityType
 import org.bukkit.entity.Firework
-import org.bukkit.entity.Player
 import kotlin.uuid.Uuid
 import kotlin.uuid.toJavaUuid
 
@@ -21,38 +20,30 @@ class PaperPresentation(
     private val messenger: Messenger,
 ) : PresentationPort {
 
-    private fun player(id: Uuid): Player? = server.getPlayer(id.toJavaUuid())
+    private val announcer = PaperAnnouncer(server, messenger)
 
-    private fun online(ids: List<Uuid>): List<Player> = ids.mapNotNull(::player)
-
-    private fun pling(player: Player, pitch: Float) {
-        player.playSound(player.location, Sound.BLOCK_NOTE_BLOCK_PLING, NOTIFICATION_SOUND_VOLUME, pitch)
-    }
-
-    private fun announce(ids: List<Uuid>, message: Message, pitch: Float) = online(ids).forEach { p ->
-        messenger.send(p, message)
-        pling(p, pitch)
-    }
-
-    override fun countdownTick(participantIds: List<Uuid>, secondsLeft: Int) = announce(
+    override fun countdownTick(participantIds: List<Uuid>, secondsLeft: Int) = announcer.announce(
         participantIds,
         Message.MatchTeleportIn(secondsLeft),
         1f,
     )
 
-    override fun roundCountdownTick(participantIds: List<Uuid>, secondsLeft: Int) = announce(
+    override fun roundCountdownTick(participantIds: List<Uuid>, secondsLeft: Int) = announcer.announce(
         participantIds,
         Message.MatchStartIn(secondsLeft),
         1f,
     )
 
-    override fun matchStart(participantIds: List<Uuid>) = announce(participantIds, Message.MatchGameStart, 2f)
+    override fun matchStart(participantIds: List<Uuid>) = announcer.announce(participantIds, Message.MatchGameStart, 2f)
 
-    override fun roundStart(participantIds: List<Uuid>) = announce(participantIds, Message.MatchRoundStart, 2f)
+    override fun roundStart(participantIds: List<Uuid>) = announcer.announce(
+        participantIds,
+        Message.MatchRoundStart,
+        2f,
+    )
 
     override fun roundWon(participantIds: List<Uuid>, round: Int, winnerName: String) {
-        val message = Message.MatchRoundWinner(round, winnerName)
-        online(participantIds).forEach { messenger.send(it, message) }
+        announcer.send(participantIds, Message.MatchRoundWinner(round, winnerName))
     }
 
     override fun roundEndSound(position: WorldPosition) {
@@ -65,7 +56,7 @@ class PaperPresentation(
     }
 
     override fun championFirework(playerId: Uuid) {
-        val player = player(playerId) ?: return
+        val player = server.getPlayer(playerId.toJavaUuid()) ?: return
         // Free flight can end against a low ceiling, exploding within lethal range of the winner
         val spawn = player.location.add(0.0, 8.0, 0.0)
         val firework = player.world.spawnEntity(spawn, EntityType.FIREWORK_ROCKET) as? Firework ?: return
@@ -82,11 +73,7 @@ class PaperPresentation(
     }
 
     override fun challengeExpired(challengerId: Uuid, challengerName: String, targetId: Uuid, targetName: String) {
-        player(challengerId)?.let { messenger.send(it, Message.ChallengeExpiredTo(targetName)) }
-        player(targetId)?.let { messenger.send(it, Message.ChallengeExpiredFrom(challengerName)) }
-    }
-
-    private companion object {
-        const val NOTIFICATION_SOUND_VOLUME = 5f
+        announcer.send(challengerId, Message.ChallengeExpiredTo(targetName))
+        announcer.send(targetId, Message.ChallengeExpiredFrom(challengerName))
     }
 }
