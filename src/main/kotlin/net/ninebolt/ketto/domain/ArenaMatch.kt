@@ -82,6 +82,18 @@ data class ArenaMatch private constructor(
         else -> Transition(this, LeaveOutcome.NotWaiting)
     }
 
+    fun forfeitActive(id: Uuid): Transition<ForfeitOutcome> {
+        val participant = participant(id) ?: return Transition(this, ForfeitOutcome.NotParticipant)
+        return when (val s = state) {
+            is ArenaState.Active -> {
+                val winner = s.participants.first { it.id != id }
+                Transition(finished(), ForfeitOutcome.MatchEnded(winner, participant))
+            }
+
+            else -> Transition(this, ForfeitOutcome.NotActive)
+        }
+    }
+
     // COUNTDOWN is still pre-match (no teleport, backup, or scoring), so quitting unregisters instead of forfeiting.
     fun forfeit(id: Uuid): Transition<ForfeitOutcome> {
         val participant = participant(id) ?: return Transition(this, ForfeitOutcome.NotParticipant)

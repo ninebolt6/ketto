@@ -118,6 +118,28 @@ class ArenaMatchTest {
     }
 
     @Test
+    fun `forfeitActive ends match only while active`() {
+        val onemore = match().join(alice).match
+        assertEquals(ForfeitOutcome.NotActive, onemore.forfeitActive(alice.id).outcome)
+
+        val countdown = onemore.join(bob).match
+        assertEquals(ForfeitOutcome.NotActive, countdown.forfeitActive(alice.id).outcome)
+        assertEquals(ForfeitOutcome.NotParticipant, countdown.forfeitActive(carol.id).outcome)
+
+        val ingame = startedMatch()
+        val fromIngame = ingame.forfeitActive(alice.id)
+        assertEquals(ForfeitOutcome.MatchEnded(bob, alice), fromIngame.outcome)
+        assertEquals(ArenaState.Kind.WAITING, fromIngame.match.state.kind)
+        assertTrue(fromIngame.match.epoch > ingame.epoch)
+
+        val roundCountdown = ingame.recordDefeat(bob.id, DefeatCause.FALL).match
+        val fromRoundCountdown = roundCountdown.forfeitActive(bob.id)
+        assertEquals(ForfeitOutcome.MatchEnded(alice, bob), fromRoundCountdown.outcome)
+        assertEquals(ArenaState.Kind.WAITING, fromRoundCountdown.match.state.kind)
+        assertTrue(fromRoundCountdown.match.epoch > roundCountdown.epoch)
+    }
+
+    @Test
     fun `beginMatch requires COUNTDOWN with two participants`() {
         var m = match()
         assertFalse(m.beginMatch().outcome)

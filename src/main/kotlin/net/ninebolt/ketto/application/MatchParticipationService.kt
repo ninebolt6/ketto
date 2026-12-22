@@ -92,6 +92,22 @@ class MatchParticipationService(
         }
     }
 
+    fun forfeit(playerId: Uuid): ForfeitError? {
+        val step = sessions.transactFor(playerId) { it.forfeitActive(playerId) }
+            ?: return ForfeitError.NotJoined
+        return when (val outcome = step.outcome) {
+            is ForfeitOutcome.MatchEnded -> {
+                progression.finishMatch(step.match, outcome.winner, outcome.loser, DefeatCause.FORFEIT)
+                null
+            }
+
+            ForfeitOutcome.NotActive,
+            ForfeitOutcome.NotParticipant,
+            is ForfeitOutcome.WaitingExit,
+            -> ForfeitError.NotInMatch
+        }
+    }
+
     // During QuitEvent the adapter provides the disconnecting player's handle, so only the UUID is needed
     fun quit(playerId: Uuid) {
         val step = sessions.transactFor(playerId) { it.forfeit(playerId) }
@@ -113,7 +129,9 @@ class MatchParticipationService(
                 progression.finishMatch(step.match, outcome.winner, outcome.loser, DefeatCause.FORFEIT)
             }
 
-            ForfeitOutcome.NotParticipant -> Unit
+            ForfeitOutcome.NotParticipant,
+            ForfeitOutcome.NotActive,
+            -> Unit
         }
     }
 
@@ -189,4 +207,9 @@ sealed interface JoinPairError {
 sealed interface LeaveError {
     data object NotWaiting : LeaveError
     data object NotJoined : LeaveError
+}
+
+sealed interface ForfeitError {
+    data object NotJoined : ForfeitError
+    data object NotInMatch : ForfeitError
 }

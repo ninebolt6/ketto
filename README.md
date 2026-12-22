@@ -84,6 +84,7 @@ any unset items.
 | `/ketto accept` / `/ketto deny`         | everyone      | Answer a pending challenge                         |
 | `/ketto cancel`                         | everyone      | Cancel your outgoing pending challenge             |
 | `/ketto leave`                          | everyone      | Leave while waiting for an opponent or during the pre-match countdown |
+| `/ketto forfeit`                        | everyone      | Forfeit the current match                          |
 | `/ketto arena <arena>`                  | everyone      | Show arena state, matchup, and (for admins) unset setup items |
 | `/ketto lobby set`                      | `ketto.admin` | Save your position as the fallback lobby           |
 | `/ketto arena create <arena>`           | `ketto.admin` | Create an arena                                    |

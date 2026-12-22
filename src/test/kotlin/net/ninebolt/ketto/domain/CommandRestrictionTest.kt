@@ -16,7 +16,15 @@ class CommandRestrictionTest {
     @Test
     fun `leave only allows leave and blocks everything else`() {
         assertTrue(CommandRestriction.LEAVE_ONLY.allows(CommandKind.LEAVE))
+        assertFalse(CommandRestriction.LEAVE_ONLY.allows(CommandKind.FORFEIT))
         assertFalse(CommandRestriction.LEAVE_ONLY.allows(CommandKind.OTHER))
+    }
+
+    @Test
+    fun `forfeit only allows forfeit and blocks everything else`() {
+        assertFalse(CommandRestriction.FORFEIT_ONLY.allows(CommandKind.LEAVE))
+        assertTrue(CommandRestriction.FORFEIT_ONLY.allows(CommandKind.FORFEIT))
+        assertFalse(CommandRestriction.FORFEIT_ONLY.allows(CommandKind.OTHER))
     }
 
     @Test

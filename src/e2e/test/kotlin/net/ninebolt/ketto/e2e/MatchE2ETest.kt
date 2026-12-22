@@ -255,14 +255,14 @@ class MatchE2ETest {
     }
 
     @Test
-    fun `players can leave during countdown without penalty`(server: PaperServer) {
+    fun `players can leave during countdown and forfeit an active match`(server: PaperServer) {
         val duel = DuelScenario(server)
         duel.joinAlice()
         val bobJoined = duel.bob.markMessages()
         duel.bob.useBlock(duel.sign.x, duel.sign.y, duel.sign.z, Direction.SOUTH)
         duel.bob.awaitMessage(after = bobJoined) { it.contains("Joined arena: e2e") }
 
-        duel.alice.commandExpect("ketto stats", "You cannot use commands")
+        duel.alice.commandExpect("ketto forfeit", "You cannot use commands")
         val bobNotice = duel.bob.markMessages()
         duel.alice.commandExpect("ketto leave", "You left the arena")
         duel.bob.awaitMessage(after = bobNotice) {
@@ -281,5 +281,13 @@ class MatchE2ETest {
         duel.bob.awaitMessage(after = bobStart) { it.contains("Game start!") }
 
         duel.bob.commandExpect("ketto leave", "You cannot use commands")
+        val aliceWin = duel.alice.markMessages()
+        duel.bob.commandExpect("ketto forfeit", "You forfeited the match")
+        duel.alice.awaitMessage(after = aliceWin) { it.contains("Alice won the match") }
+        duel.awaitRestored(duel.alice, "minecraft:bread", count = 3)
+        duel.awaitRestored(duel.bob, "minecraft:apple", count = 5)
+        duel.assertStats(duel.alice, wins = 1, losses = 0)
+        duel.assertStats(duel.bob, wins = 0, losses = 1)
+        duel.assertJoinableAgain()
     }
 }

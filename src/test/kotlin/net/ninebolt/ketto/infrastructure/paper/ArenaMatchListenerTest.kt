@@ -259,7 +259,7 @@ class ArenaMatchListenerTest {
             assertFalse(allowed.isCancelled, raw)
         }
 
-        listOf("/ketto leave extra", "/ketto stats", "/spawn").forEach { raw ->
+        listOf("/ketto forfeit", "/ketto leave extra", "/ketto stats", "/spawn").forEach { raw ->
             val blocked = PlayerCommandPreprocessEvent(p1, raw)
             env.fire(blocked)
             assertTrue(blocked.isCancelled, raw)
@@ -267,20 +267,25 @@ class ArenaMatchListenerTest {
     }
 
     @Test
-    fun `command preprocess blocks all commands during ingame and roundcountdown`() {
+    fun `command preprocess allows only ketto forfeit during ingame and roundcountdown`() {
         val (p1, p2) = env.twoPlayerIngame()
 
-        fun assertAllBlocked() {
-            listOf("/ketto leave", "/ketto stats", "/spawn").forEach { raw ->
+        fun assertForfeitOnly() {
+            listOf("/ketto forfeit", "/KETTO FORFEIT", "/ketto:ketto forfeit").forEach { raw ->
+                val allowed = PlayerCommandPreprocessEvent(p1, raw)
+                env.fire(allowed)
+                assertFalse(allowed.isCancelled, raw)
+            }
+            listOf("/ketto leave", "/ketto forfeit extra", "/ketto stats", "/spawn").forEach { raw ->
                 val blocked = PlayerCommandPreprocessEvent(p1, raw)
                 env.fire(blocked)
                 assertTrue(blocked.isCancelled, raw)
             }
         }
 
-        assertAllBlocked()
+        assertForfeitOnly()
         fallIntoVoid(p2)
         assertEquals(ArenaState.Kind.ROUNDCOUNTDOWN, env.state())
-        assertAllBlocked()
+        assertForfeitOnly()
     }
 }

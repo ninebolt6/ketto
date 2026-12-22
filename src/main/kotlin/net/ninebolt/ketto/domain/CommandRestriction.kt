@@ -5,6 +5,8 @@ enum class CommandRestriction {
 
     LEAVE_ONLY,
 
+    FORFEIT_ONLY,
+
     BLOCKED,
 
     ;
@@ -12,6 +14,7 @@ enum class CommandRestriction {
     fun allows(command: CommandKind): Boolean = when (this) {
         UNRESTRICTED -> true
         LEAVE_ONLY -> command == CommandKind.LEAVE
+        FORFEIT_ONLY -> command == CommandKind.FORFEIT
         BLOCKED -> false
     }
 }

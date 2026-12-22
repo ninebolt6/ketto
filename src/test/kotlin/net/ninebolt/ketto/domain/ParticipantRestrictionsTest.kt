@@ -37,7 +37,7 @@ class ParticipantRestrictionsTest {
                 itemDropCancelled = true,
                 inventoryTransferCancelled = true,
                 itemPickupCancelled = true,
-                commandRestriction = CommandRestriction.BLOCKED,
+                commandRestriction = CommandRestriction.FORFEIT_ONLY,
             ),
         )
         assertRestrictions(
@@ -50,7 +50,7 @@ class ParticipantRestrictionsTest {
                 itemDropCancelled = true,
                 inventoryTransferCancelled = true,
                 itemPickupCancelled = true,
-                commandRestriction = CommandRestriction.BLOCKED,
+                commandRestriction = CommandRestriction.FORFEIT_ONLY,
             ),
         )
     }

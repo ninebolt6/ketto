@@ -340,6 +340,59 @@ class MatchParticipationServiceTest {
     }
 
     @Test
+    fun `forfeit during ingame awards win to opponent and restores both players`() {
+        val app = TestApp()
+        val (p1, p2) = app.startMatch()
+
+        assertNull(app.participation.forfeit(p1.id))
+
+        assertEquals(ArenaState.Kind.WAITING, app.state())
+        assertNull(app.sessions.findArenaIdOf(p1.id))
+        assertNull(app.sessions.findArenaIdOf(p2.id))
+        assertEquals(listOf(arenaId("arena1") to "Bob"), app.presentation.champions)
+        assertTrue(app.presentation.fireworks.isEmpty())
+        assertEquals(1, app.statsRepository.stats[p2.id]?.wins)
+        assertEquals(1, app.statsRepository.stats[p1.id]?.losses)
+        assertEquals(2, app.equipment.restored.size)
+        assertTrue(app.equipment.storedBackups.isEmpty())
+    }
+
+    @Test
+    fun `forfeit during roundcountdown cancels countdown awards win and restores both players`() {
+        val app = TestApp()
+        val (p1, p2) = app.startMatch()
+        assertTrue(app.participation.defeat(p2.id, DefeatCause.FALL))
+        assertEquals(ArenaState.Kind.ROUNDCOUNTDOWN, app.state())
+
+        assertNull(app.participation.forfeit(p2.id))
+
+        assertEquals(ArenaState.Kind.WAITING, app.state())
+        assertTrue(app.scheduler.timers.last().cancelled)
+        assertEquals(listOf(arenaId("arena1") to "Alice"), app.presentation.champions)
+        assertEquals(1, app.statsRepository.stats[p1.id]?.wins)
+        assertEquals(1, app.statsRepository.stats[p2.id]?.losses)
+        assertEquals(2, app.equipment.restored.size)
+        assertTrue(app.equipment.storedBackups.isEmpty())
+    }
+
+    @Test
+    fun `forfeit rejects players not in an active match`() {
+        val app = TestApp()
+        app.newArena()
+        val p1 = app.players.add("Alice")
+        assertEquals(ForfeitError.NotJoined, app.participation.forfeit(p1.id))
+
+        app.participation.join(p1.id, p1.name, arenaId("arena1"))
+        assertEquals(ForfeitError.NotInMatch, app.participation.forfeit(p1.id))
+        assertEquals(ArenaState.Kind.ONEMORE, app.state())
+
+        val p2 = app.players.add("Bob")
+        app.participation.join(p2.id, p2.name, arenaId("arena1"))
+        assertEquals(ForfeitError.NotInMatch, app.participation.forfeit(p1.id))
+        assertEquals(ArenaState.Kind.COUNTDOWN, app.state())
+    }
+
+    @Test
     fun `round countdown restores INGAME and releases resolution at completion`() {
         val app = TestApp()
         val (_, p2) = app.startMatch()
