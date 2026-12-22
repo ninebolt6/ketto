@@ -18,8 +18,6 @@
     <ID>ReturnCount:MatchParticipationService.kt:MatchParticipationService$fun joinConsentedPair: JoinPairError?</ID>
     <ID>ReturnCount:MatchParticipationService.kt:MatchParticipationService$fun restorePending</ID>
     <ID>ReturnCount:MatchProgressionService.kt:MatchProgressionService$private fun abortIfSpawnWorldsMissing: Boolean</ID>
-    <ID>TooManyFunctions:ArenaMatch.kt:ArenaMatch</ID>
-    <ID>TooManyFunctions:ArenaSessions.kt:ArenaSessions</ID>
     <ID>TooManyFunctions:MatchProgressionService.kt:MatchProgressionService</ID>
     <ID>TooManyFunctions:PaperEquipment.kt:PaperEquipment : KitPortInventoryBackupPort</ID>
   </CurrentIssues>

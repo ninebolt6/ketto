@@ -5,6 +5,8 @@ import net.ninebolt.ketto.domain.ArenaMatch
 import net.ninebolt.ketto.domain.Transition
 import kotlin.uuid.Uuid
 
+// A registry of one-line accessors over the slot map; there is no cohesion gain in splitting it
+@Suppress("TooManyFunctions")
 class ArenaSessions(private val requiredWins: Int) {
 
     private data class Slot(val arena: Arena, val match: ArenaMatch)

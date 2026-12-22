@@ -2,6 +2,8 @@ package net.ninebolt.ketto.domain
 
 import kotlin.uuid.Uuid
 
+// One function per state-machine transition; splitting the class would fragment the transitions
+@Suppress("TooManyFunctions")
 data class ArenaMatch private constructor(
     val arenaId: Arena.Id,
     val requiredWins: Int,
