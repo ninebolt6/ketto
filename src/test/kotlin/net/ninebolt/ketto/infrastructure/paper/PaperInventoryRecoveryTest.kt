@@ -3,6 +3,7 @@ package net.ninebolt.ketto.infrastructure.paper
 import net.ninebolt.ketto.application.port.BackupRef
 import net.ninebolt.ketto.domain.ArenaState
 import net.ninebolt.ketto.domain.MatchId
+import net.ninebolt.ketto.domain.Participant
 import net.ninebolt.ketto.domain.WorldPosition
 import net.ninebolt.ketto.domain.fixtures.newParticipant
 import net.ninebolt.ketto.infrastructure.paper.fixtures.TestEnv
@@ -25,8 +26,10 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.uuid.toKotlinUuid
 
 class PaperInventoryRecoveryTest {
 
@@ -243,6 +246,34 @@ class PaperInventoryRecoveryTest {
 
         assertNull(p1.inventory.contents[0])
         assertNull(env.backupByName("Alice"))
+    }
+
+    @Test
+    fun `vitals clamped by unsettled attributes at restore complete on rejoin`() {
+        val p1 = env.player("Alice")
+        val maxHealth = p1.getAttribute(Attribute.MAX_HEALTH)!!
+        maxHealth.baseValue = 30.0
+        p1.health = 30.0
+        val ref = env.equipment.backupBeforeMatch(MatchId.new(), listOf(Participant.new(p1.uuid, "Alice"))).single()
+
+        maxHealth.baseValue = 20.0
+        p1.health = 5.0
+        env.equipment.restore(ref)
+        env.equipment.discard(ref)
+        assertEquals(20.0, p1.health)
+
+        p1.disconnect()
+        env.tick()
+        assertEquals(20.0, p1.health)
+        assertNotNull(env.backupStore.vitalsCorrectionFor(p1.uniqueId.toKotlinUuid()))
+
+        p1.reconnect()
+        assertEquals(20.0, p1.health)
+
+        maxHealth.baseValue = 30.0
+        env.tick()
+        assertEquals(30.0, p1.health)
+        assertNull(env.backupStore.vitalsCorrectionFor(p1.uniqueId.toKotlinUuid()))
     }
 
     @Test

@@ -34,6 +34,8 @@ class FakeEquipment(var players: FakePlayers? = null) :
     var failOnPendingRefs: PersistenceException? = null
     var failOnFindPending: PersistenceException? = null
     var failOnInspectPending: PersistenceException? = null
+    var failOnRestoreVitalsCorrection = false
+    val resumedCorrections = mutableListOf<Uuid>()
     val unreadableBackups = mutableListOf<StoredBackup.Unreadable>()
 
     override fun backupBeforeMatch(match: MatchId, participants: List<Participant>): List<BackupRef> {
@@ -58,6 +60,11 @@ class FakeEquipment(var players: FakePlayers? = null) :
         if (failOnDiscard) throw PersistenceException("discard failed")
         discarded += backup
         storedBackups.remove(backup.backupId)
+    }
+
+    override fun restoreVitalsCorrection(playerId: Uuid) {
+        if (failOnRestoreVitalsCorrection) throw PersistenceException("vitals correction failed")
+        resumedCorrections += playerId
     }
 
     override fun findPending(playerId: Uuid): BackupRef? {

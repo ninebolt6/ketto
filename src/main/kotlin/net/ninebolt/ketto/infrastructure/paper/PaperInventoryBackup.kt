@@ -32,6 +32,8 @@ class PaperInventoryBackup(
         backupStore.deleteBackup(backup)
     }
 
+    override fun restoreVitalsCorrection(playerId: Uuid) = codec.restoreVitalsCorrection(playerId)
+
     override fun findPending(playerId: Uuid): BackupRef? = backupStore.findPending(playerId)
 
     override fun pendingRefs(): List<BackupRef> = backupStore.pendingRefs()

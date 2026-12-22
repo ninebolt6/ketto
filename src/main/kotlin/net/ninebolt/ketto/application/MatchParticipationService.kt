@@ -124,6 +124,7 @@ class MatchParticipationService(
 
     fun restorePending(playerId: Uuid) {
         if (sessions.isJoined(playerId)) return
+        recovery.restoreVitalsCorrection(playerId)
         val ref = recovery.findPending(playerId) ?: return
         val handle = playerPort.findHandle(playerId) ?: return
         if (handle.dead) {

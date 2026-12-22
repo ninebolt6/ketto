@@ -11,18 +11,19 @@ import net.ninebolt.ketto.infrastructure.persistence.PersistedBackup
 import net.ninebolt.ketto.infrastructure.persistence.PersistedPosition
 import net.ninebolt.ketto.infrastructure.persistence.PersistedPotionEffect
 import net.ninebolt.ketto.infrastructure.persistence.SqliteBackupStore
-import org.bukkit.attribute.Attribute
 import org.bukkit.entity.Player
 import org.bukkit.potion.PotionEffectType
+import kotlin.uuid.Uuid
 
 class PaperBackupCodec(
     private val backupStore: SqliteBackupStore,
     private val lookup: PaperPlayerLookup,
     backupClock: BackupGameClock,
-    private val runNextTick: (() -> Unit) -> Unit,
+    runNextTick: (() -> Unit) -> Unit,
 ) {
 
     private val persistedPotionEffects = PaperPotionEffects(backupClock)
+    private val vitalsSettle = PaperVitalsSettle(backupStore, lookup, runNextTick)
 
     fun capture(match: MatchId, participant: Participant, capturedAtTick: Long): PersistedBackup {
         val player = lookup.find(participant.id)
@@ -130,29 +131,15 @@ class PaperBackupCodec(
         }
     }
 
+    fun restoreVitalsCorrection(playerId: Uuid) = vitalsSettle.restoreVitalsCorrection(playerId)
+
     private fun restoreCappedState(
         player: Player,
         persisted: PersistedBackup,
         restoredEffectTypes: Set<String>,
     ) {
         if (player.isDead) return
-        val absorptionAmount = desiredAbsorption(persisted, restoredEffectTypes)
-        val maxAbsorption = player.getAttribute(Attribute.MAX_ABSORPTION)?.value
-        player.absorptionAmount = maxAbsorption?.let { minOf(absorptionAmount, it) } ?: absorptionAmount
-        val maxHealth = player.getAttribute(Attribute.MAX_HEALTH)?.value ?: 20.0
-        player.health = minOf(persisted.health, maxHealth)
-        val absorptionExact = maxAbsorption == null || absorptionAmount <= maxAbsorption
-        if (absorptionExact && persisted.health <= maxHealth) return
-        runNextTick {
-            if (!player.isDead && player.isOnline && player.isValid) {
-                val settledMaxAbsorption = player.getAttribute(Attribute.MAX_ABSORPTION)?.value
-                player.absorptionAmount = settledMaxAbsorption
-                    ?.let { minOf(absorptionAmount, it) }
-                    ?: absorptionAmount
-                val settledMaxHealth = player.getAttribute(Attribute.MAX_HEALTH)?.value ?: 20.0
-                player.health = minOf(persisted.health, settledMaxHealth)
-            }
-        }
+        vitalsSettle.settle(player, persisted.health, desiredAbsorption(persisted, restoredEffectTypes))
     }
 
     private fun restoreVitals(player: Player, persisted: PersistedBackup) {

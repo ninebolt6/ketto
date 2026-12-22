@@ -2,6 +2,7 @@ package net.ninebolt.ketto.infrastructure.persistence
 
 import net.ninebolt.ketto.application.port.BackupRef
 import net.ninebolt.ketto.application.port.PersistenceException
+import net.ninebolt.ketto.application.port.VitalsCorrection
 import net.ninebolt.ketto.domain.MatchId
 import net.ninebolt.ketto.domain.fixtures.newParticipant
 import net.ninebolt.ketto.infrastructure.paper.PaperInventorySnapshot
@@ -33,6 +34,23 @@ class SqliteBackupStoreTest {
         backups.deleteBackup(ref)
         assertEquals(0, backups.pendingRefs().size)
         assertNull(backups.backupFor(ref))
+    }
+
+    @Test
+    fun `vitals correction round trip and delete by player`() = withStore(folder) { store ->
+        val backups = SqliteBackupStore(store)
+        val p = newParticipant("Alice")
+
+        assertNull(backups.vitalsCorrectionFor(p.id))
+
+        backups.saveVitalsCorrection(p.id, VitalsCorrection(health = 30.0, absorption = 6.0))
+        assertEquals(VitalsCorrection(health = 30.0, absorption = 6.0), backups.vitalsCorrectionFor(p.id))
+
+        backups.saveVitalsCorrection(p.id, VitalsCorrection(health = 25.0, absorption = 0.0))
+        assertEquals(VitalsCorrection(health = 25.0, absorption = 0.0), backups.vitalsCorrectionFor(p.id))
+
+        backups.deleteVitalsCorrection(p.id)
+        assertNull(backups.vitalsCorrectionFor(p.id))
     }
 
     @Test
