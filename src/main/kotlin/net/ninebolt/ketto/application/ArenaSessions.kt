@@ -13,6 +13,11 @@ class ArenaSessions(val defaultRequiredWins: RequiredWins) {
     private data class Slot(val arena: Arena, val match: ArenaMatch)
 
     private val slots = linkedMapOf<Arena.Id, Slot>()
+    private val matchStateListeners = mutableListOf<(MatchStateChanged) -> Unit>()
+
+    fun onMatchStateChanged(listener: (MatchStateChanged) -> Unit) {
+        matchStateListeners += listener
+    }
 
     fun findArena(id: Arena.Id): Arena? = slots[id]?.arena
 
@@ -49,7 +54,7 @@ class ArenaSessions(val defaultRequiredWins: RequiredWins) {
 
     fun putMatch(match: ArenaMatch) {
         val slot = slots[match.arenaId] ?: return
-        slots[match.arenaId] = slot.copy(match = match)
+        replaceMatch(slot, match)
     }
 
     fun <O> transact(
@@ -58,8 +63,15 @@ class ArenaSessions(val defaultRequiredWins: RequiredWins) {
     ): Transition<O>? {
         val slot = slots[id] ?: return null
         val transition = operation(slot.match)
-        slots[id] = slot.copy(match = transition.match)
+        replaceMatch(slot, transition.match)
         return transition
+    }
+
+    private fun replaceMatch(slot: Slot, next: ArenaMatch) {
+        slots[next.arenaId] = slot.copy(match = next)
+        if (next.state == slot.match.state) return
+        val event = MatchStateChanged(next.arenaId)
+        matchStateListeners.forEach { it(event) }
     }
 
     fun findMatchOf(playerId: Uuid): ArenaMatch? = findArenaIdOf(playerId)?.let(::findMatch)

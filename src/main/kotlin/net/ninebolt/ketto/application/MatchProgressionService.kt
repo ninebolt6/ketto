@@ -22,7 +22,6 @@ import kotlin.uuid.Uuid
 @Suppress("TooManyFunctions")
 class MatchProgressionService(
     private val sessions: ArenaSessions,
-    private val signService: ArenaSignService,
     private val statsService: PlayerStatsService,
     runtime: RuntimePorts,
     private val release: PlayerReleaseService,
@@ -46,7 +45,6 @@ class MatchProgressionService(
         val left = step.outcome
         val pendingRefs = left.map { it to release.pendingOrNull(it.id) }
         pendingRefs.forEach { (participant, ref) -> release.releaseAborted(participant.id, ref, wasActive) }
-        stepSafely("refresh the sign of arena ${arenaId.name}") { signService.refreshSign(step.match) }
     }
 
     internal fun cancelCountdown(arenaId: Arena.Id) {
@@ -85,7 +83,6 @@ class MatchProgressionService(
             }
             winnerHandle?.let { h -> teleportToSlot(arenaId, outcome.winner, h) }
 
-            signService.refreshSign(match)
             startRoundCountdown(arenaId, epoch)
         } catch (e: Exception) {
             // A failure after the resolution commit would leave a timer-less ROUNDCOUNTDOWN stuck, so abort
@@ -143,7 +140,6 @@ class MatchProgressionService(
         }
 
         stepSafely("record the result of arena ${arenaId.name}") { recordResult(winner, loser) }
-        stepSafely("refresh the sign of arena ${arenaId.name}") { signService.refreshSign(match) }
     }
 
     // Stats failures are reported per participant so one failure never blocks the other's record
@@ -206,7 +202,6 @@ class MatchProgressionService(
                 }
                 presentationPort.matchStart(participantIds)
                 displayPort.updateScoreboard(began.match)
-                signService.refreshSign(began.match)
             } catch (e: Exception) {
                 // Mid-swap failure: abort restores the players from the backups already taken
                 logger.log(
@@ -229,10 +224,7 @@ class MatchProgressionService(
 
                 0 -> {
                     val resumed = sessions.transact(arenaId) { it.resumeRound() } ?: return@runCountdown true
-                    if (resumed.outcome) {
-                        presentationPort.roundStart(participantIds)
-                        signService.refreshSign(resumed.match)
-                    }
+                    if (resumed.outcome) presentationPort.roundStart(participantIds)
                 }
             }
             remaining == 0

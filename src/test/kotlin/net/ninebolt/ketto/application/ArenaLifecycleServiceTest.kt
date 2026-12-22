@@ -45,7 +45,7 @@ class ArenaLifecycleServiceTest {
         app.arenaRepository.failOnSignRead = true
         app.lifecycle.load()
         assertTrue(arenaId("a1") in app.sessions.arenaIds())
-        assertTrue(app.logger.warnings.any { it.contains("Could not update sign") })
+        assertTrue(app.logger.reports.any { it.message.contains("refresh the sign") })
     }
 
     @Test

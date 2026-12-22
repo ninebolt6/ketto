@@ -51,7 +51,7 @@ class ArenaAdministrationService(
             is EnableOutcome.Ready -> {
                 arenaRepository.save(outcome.arena)
                 sessions.replaceArena(outcome.arena)
-                sessions.findMatch(arena.id)?.let(signService::refreshSign)
+                signService.refreshSign(arena.id)
                 null
             }
         }
@@ -67,6 +67,7 @@ class ArenaAdministrationService(
             arenaRepository.save(next)
             sessions.replaceArena(next)
             progression.abort(arena.id)
+            signService.refreshSign(arena.id)
             null
         }
     }

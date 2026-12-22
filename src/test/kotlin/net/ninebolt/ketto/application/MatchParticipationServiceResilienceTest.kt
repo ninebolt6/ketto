@@ -182,4 +182,32 @@ class MatchParticipationServiceResilienceTest {
         assertEquals(1, app.statsRepository.stats[p2.id]?.losses)
         assertTrue(app.logger.reports.any { it.message.contains("refresh the sign") })
     }
+
+    @Test
+    fun `sign refresh failure at round end keeps the match running`() {
+        val app = TestApp()
+        val (p1, p2) = app.startMatch()
+        app.arenaRepository.failOnSignRead = true
+
+        assertTrue(app.participation.defeat(p2.id, DefeatCause.FALL))
+
+        assertEquals(ArenaState.Kind.ROUNDCOUNTDOWN, app.state())
+        assertTrue(app.equipment.restored.isEmpty())
+        assertTrue(app.logger.reports.any { it.message.contains("refresh the sign") })
+        app.scheduler.tick(8)
+        assertEquals(ArenaState.Kind.INGAME, app.state())
+        assertEquals(1, app.participation.findMatchIn("arena1")!!.winsOf(p1.id))
+    }
+
+    @Test
+    fun `sign refresh failure at match start keeps the match running`() {
+        val app = TestApp()
+        app.joinedTwo()
+        app.arenaRepository.failOnSignRead = true
+
+        app.scheduler.tick(6)
+
+        assertEquals(ArenaState.Kind.INGAME, app.state())
+        assertTrue(app.equipment.restored.isEmpty())
+    }
 }
