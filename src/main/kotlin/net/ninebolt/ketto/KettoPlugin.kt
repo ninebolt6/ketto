@@ -5,6 +5,7 @@ import net.ninebolt.ketto.application.KettoServices
 import net.ninebolt.ketto.application.RepositoryPorts
 import net.ninebolt.ketto.application.RuntimePorts
 import net.ninebolt.ketto.infrastructure.paper.ArenaGuardListener
+import net.ninebolt.ketto.infrastructure.paper.ArenaInventoryGuardListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaMatchListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaSignListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaTeleportListener
@@ -159,6 +160,7 @@ private class PluginModule(
             plugin,
         )
         manager.registerEvents(ArenaGuardListener(services.participation), plugin)
+        manager.registerEvents(ArenaInventoryGuardListener(services.participation), plugin)
         manager.registerEvents(ArenaTeleportListener(services.participation, lookup), plugin)
         manager.registerEvents(ArenaSignListener(services.participation, services.signService, messenger), plugin)
     }
