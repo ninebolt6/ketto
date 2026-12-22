@@ -9,6 +9,8 @@ data class WorldPosition private constructor(
     val pitch: Float = 0f,
 ) {
     companion object {
+        // world + xyz + yaw/pitch are the position itself, so the arity cannot shrink
+        @Suppress("LongParameterList")
         fun new(
             world: String,
             x: Double,
