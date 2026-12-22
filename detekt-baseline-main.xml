@@ -20,11 +20,6 @@
     <ID>ReturnCount:MatchParticipationService.kt:MatchParticipationService$fun joinConsentedPair: JoinPairError?</ID>
     <ID>ReturnCount:MatchParticipationService.kt:MatchParticipationService$fun restorePending</ID>
     <ID>ReturnCount:MatchProgressionService.kt:MatchProgressionService$private fun abortIfSpawnWorldsMissing: Boolean</ID>
-    <ID>TooGenericExceptionCaught:KettoPlugin.kt:KettoPlugin$e: Throwable</ID>
-    <ID>TooGenericExceptionCaught:MatchProgressionService.kt:MatchProgressionService$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:PaperScheduler.kt:PaperScheduler$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:PaperScheduler.kt:PaperScheduler.&lt;no name provided&gt;$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:SqliteStore.kt:SqliteStore$e: Throwable</ID>
     <ID>TooManyFunctions:ArenaMatch.kt:ArenaMatch</ID>
     <ID>TooManyFunctions:ArenaSessions.kt:ArenaSessions</ID>
     <ID>TooManyFunctions:MatchProgressionService.kt:MatchProgressionService</ID>
