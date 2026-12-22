@@ -8,8 +8,8 @@ interface InventoryBackupPort {
     // on failure throws PersistenceException leaving both inventories untouched
     fun backupBeforeMatch(match: MatchId, participants: List<Participant>): List<BackupRef>
 
-    // onExactRestore runs only after deferred state correction finishes; on failure the backup record is kept
-    fun restore(backup: BackupRef, onExactRestore: () -> Unit): ReturnState
+    // Applies the whole backup synchronously; only health and absorption settling may lag one tick
+    fun restore(backup: BackupRef): ReturnState
 
     fun discard(backup: BackupRef)
 

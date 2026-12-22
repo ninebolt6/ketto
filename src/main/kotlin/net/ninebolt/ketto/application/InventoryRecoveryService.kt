@@ -27,6 +27,13 @@ class InventoryRecoveryService(
         backupPort.backupBeforeMatch(MatchId.new(), participants)
     }
 
+    fun custodyOutstanding(playerId: Uuid): Boolean = try {
+        backupPort.findPending(playerId) != null
+    } catch (e: PersistenceException) {
+        logger.log(Level.WARNING, "Could not check custody of $playerId; treating the inventory as free", e)
+        false
+    }
+
     fun findPending(playerId: Uuid): BackupRef? = backupPort.findPending(playerId)
 
     fun restoreNow(handle: PlayerHandle, ref: BackupRef): RestoreOutput? {
@@ -39,9 +46,9 @@ class InventoryRecoveryService(
         handle.clearPotionEffects()
         displayPort.clearScoreboard(handle.id)
         return try {
-            backupPort.restore(ref) {
-                discardRestored(handle, ref)
-            }
+            val returnState = backupPort.restore(ref)
+            discardRestored(handle, ref)
+            returnState
         } catch (e: PersistenceException) {
             logger.log(
                 Level.SEVERE,

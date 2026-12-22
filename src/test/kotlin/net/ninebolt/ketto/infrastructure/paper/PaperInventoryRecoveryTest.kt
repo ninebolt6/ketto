@@ -15,6 +15,7 @@ import net.ninebolt.ketto.infrastructure.paper.fixtures.view
 import net.ninebolt.ketto.infrastructure.persistence.PersistedPosition
 import net.ninebolt.ketto.infrastructure.persistence.fixtures.persistedBackup
 import org.bukkit.Material
+import org.bukkit.attribute.Attribute
 import org.bukkit.potion.PotionEffect
 import org.bukkit.potion.PotionEffectType
 import org.junit.jupiter.api.AfterEach
@@ -212,6 +213,36 @@ class PaperInventoryRecoveryTest {
         assertEquals(p2.uniqueId.toString(), env.backupByName("Bob")!!.playerUuid)
         env.runCommand(env.opPlayer("Op"), "arena", "arena1", "disable")
         assertEquals(Material.APPLE, p1.inventory.contents[0]?.type)
+    }
+
+    @Test
+    fun `quit before vitals settle does not duplicate the restored inventory`() {
+        env.close()
+        env = TestEnv(folder, requiredWins = 1)
+        val arena = env.newArena()
+        val p1 = env.player("Alice")
+        val p2 = env.player("Bob")
+        p1.inventory.setItem(0, env.item(Material.BREAD))
+        val maxHealth = p1.getAttribute(Attribute.MAX_HEALTH)!!
+        maxHealth.baseValue = 30.0
+        p1.health = 30.0
+        env.join(p1, arena)
+        env.join(p2, arena)
+        env.tick(6)
+        maxHealth.baseValue = 20.0
+
+        p2.simulateDamage(100.0, genericDamage())
+        env.runOneShots()
+        assertEquals(Material.BREAD, p1.inventory.contents[0]?.type)
+        assertNull(env.backupByName("Alice"))
+
+        p1.inventory.setItem(0, null)
+        p1.disconnect()
+        env.tick()
+        p1.reconnect()
+
+        assertNull(p1.inventory.contents[0])
+        assertNull(env.backupByName("Alice"))
     }
 
     @Test
