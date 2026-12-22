@@ -32,12 +32,27 @@ jobs:
           distribution: temurin
           java-version: ${{ matrix.java }}
 
+      - name: Locate Gradle cache
+        id: gradle-home
+        run: echo "path=${GRADLE_USER_HOME:-$HOME/.gradle}" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v6
+        with:
+          path: |
+            ${{ steps.gradle-home.outputs.path }}/caches
+            ${{ steps.gradle-home.outputs.path }}/wrapper
+          key: ketto-gradle-v2-${{ runner.os }}-${{ runner.arch }}-build-java${{ matrix.java }}-${{ hashFiles('**/*.gradle*', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            ketto-gradle-v2-${{ runner.os }}-${{ runner.arch }}-build-java${{ matrix.java }}-
+            setup-java-${{ runner.os }}-x64-gradle-
+
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
         with:
-          cache-provider: basic
+          cache-provider: external
 
       - name: Build
-        run: ./gradlew clean build --warning-mode all ${{ matrix.gradle-args }}
+        run: ./gradlew build --warning-mode all ${{ matrix.gradle-args }}
 
       - name: Upload test reports
         if: failure()
@@ -47,16 +62,18 @@ jobs:
           path: build/reports/tests/test
           retention-days: 7
 
-  e2e:
+  e2e-shard:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
+        java: [21, 25]
+        shard: [1, 2, 3, 4]
         include:
           - { java: 21, gradle-args: "" }
           - { java: 25, gradle-args: "-PpaperNext" }
-    name: e2e (java ${{ matrix.java }})
+    name: e2e (java ${{ matrix.java }}, shard ${{ matrix.shard }})
     steps:
       - uses: actions/checkout@v7
 
@@ -65,12 +82,29 @@ jobs:
           distribution: temurin
           java-version: ${{ matrix.java }}
 
+      - name: Locate Gradle cache
+        id: gradle-home
+        run: echo "path=${GRADLE_USER_HOME:-$HOME/.gradle}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Gradle cache
+        id: gradle-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ${{ steps.gradle-home.outputs.path }}/caches
+            ${{ steps.gradle-home.outputs.path }}/wrapper
+          key: ketto-gradle-v2-${{ runner.os }}-${{ runner.arch }}-e2e-java${{ matrix.java }}-${{ hashFiles('**/*.gradle*', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            ketto-gradle-v2-${{ runner.os }}-${{ runner.arch }}-e2e-java${{ matrix.java }}-
+            setup-java-${{ runner.os }}-x64-gradle-
+
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
         with:
-          cache-provider: basic
+          cache-provider: external
 
-      - name: Cache Paper downloads
-        uses: actions/cache@v6
+      - name: Restore Paper downloads
+        id: paper-cache
+        uses: actions/cache/restore@v6
         with:
           path: ~/.gradle/caches/run-task-jars/paper
           key: ${{ runner.os }}-run-paper-java${{ matrix.java }}-${{ hashFiles('gradle/libs.versions.toml') }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -78,15 +112,32 @@ jobs:
             ${{ runner.os }}-run-paper-java${{ matrix.java }}-${{ hashFiles('gradle/libs.versions.toml') }}-
 
       - name: E2E tests
-        run: ./gradlew e2eTest ${{ matrix.gradle-args }}
+        run: ./gradlew e2eTest -Pe2eShardIndex=$((${{ matrix.shard }} - 1)) -Pe2eShardCount=4 ${{ matrix.gradle-args }}
+
+      - name: Save Paper downloads
+        if: matrix.shard == 1 && steps.paper-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.gradle/caches/run-task-jars/paper
+          key: ${{ steps.paper-cache.outputs.cache-primary-key }}
+
+      - name: Save Gradle cache
+        if: matrix.shard == '1' && steps.gradle-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ${{ steps.gradle-home.outputs.path }}/caches
+            ${{ steps.gradle-home.outputs.path }}/wrapper
+          key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
 
       - name: Upload E2E diagnostics
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: e2e-reports-java${{ matrix.java }}
+          name: e2e-reports-java${{ matrix.java }}-shard${{ matrix.shard }}
           path: |
             build/e2e/
             build/reports/tests/e2eTest/
             build/test-results/e2eTest/
+          overwrite: true
           retention-days: 7
