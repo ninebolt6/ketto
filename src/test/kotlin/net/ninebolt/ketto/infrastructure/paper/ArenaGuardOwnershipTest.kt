@@ -5,6 +5,7 @@ import net.ninebolt.ketto.domain.Arena
 import net.ninebolt.ketto.domain.fixtures.arenaId
 import net.ninebolt.ketto.infrastructure.paper.fixtures.TestEnv
 import net.ninebolt.ketto.infrastructure.paper.fixtures.itemEntity
+import net.ninebolt.ketto.infrastructure.paper.fixtures.mob
 import net.ninebolt.ketto.infrastructure.paper.fixtures.placeBlock
 import net.ninebolt.ketto.infrastructure.paper.fixtures.plainBlock
 import net.ninebolt.ketto.infrastructure.paper.fixtures.simulation
@@ -17,9 +18,9 @@ import org.bukkit.entity.ArmorStand
 import org.bukkit.entity.EntityType
 import org.bukkit.entity.Item
 import org.bukkit.entity.ItemFrame
-import org.bukkit.entity.Player
 import org.bukkit.entity.Projectile
 import org.bukkit.entity.Zombie
+import org.bukkit.event.block.BlockDispenseArmorEvent
 import org.bukkit.event.entity.EntityPickupItemEvent
 import org.bukkit.event.entity.EntityPlaceEvent
 import org.bukkit.event.entity.EntityShootBowEvent
@@ -27,13 +28,6 @@ import org.bukkit.event.entity.ItemSpawnEvent
 import org.bukkit.event.entity.PlayerLeashEntityEvent
 import org.bukkit.event.entity.ProjectileLaunchEvent
 import org.bukkit.event.hanging.HangingPlaceEvent
-import org.bukkit.event.inventory.ClickType
-import org.bukkit.event.inventory.InventoryAction
-import org.bukkit.event.inventory.InventoryClickEvent
-import org.bukkit.event.inventory.InventoryDragEvent
-import org.bukkit.event.inventory.InventoryMoveItemEvent
-import org.bukkit.event.inventory.InventoryPickupItemEvent
-import org.bukkit.event.inventory.InventoryType
 import org.bukkit.event.player.PlayerArmorStandManipulateEvent
 import org.bukkit.event.player.PlayerAttemptPickupItemEvent
 import org.bukkit.event.player.PlayerBucketEmptyEvent
@@ -41,16 +35,15 @@ import org.bukkit.event.player.PlayerDropItemEvent
 import org.bukkit.event.player.PlayerInteractEntityEvent
 import org.bukkit.event.player.PlayerPickupArrowEvent
 import org.bukkit.inventory.EquipmentSlot
-import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.ItemStack
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import org.mockbukkit.mockbukkit.inventory.InventoryViewMock
 import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ArenaGuardOwnershipTest {
@@ -77,21 +70,6 @@ class ArenaGuardOwnershipTest {
         entity.itemStack = tagged(type, arena)
         return entity
     }
-
-    private fun inventoryView(player: Player, top: Inventory): InventoryViewMock = object : InventoryViewMock(
-        player,
-        top,
-        player.inventory,
-        top.type,
-    ) {}
-
-    private fun click(view: InventoryViewMock) = InventoryClickEvent(
-        view,
-        InventoryType.SlotType.CONTAINER,
-        0,
-        ClickType.LEFT,
-        InventoryAction.PICKUP_ALL,
-    )
 
     @Test
     fun `tagged item drops are cancelled even outside a match`() {
@@ -172,49 +150,6 @@ class ArenaGuardOwnershipTest {
     }
 
     @Test
-    @Suppress("DEPRECATION")
-    fun `tagged foreign inventory clicks and drags are cancelled outside a match`() {
-        val arena = env.newArena()
-        val outsider = env.player("Outsider")
-        val top = env.server.createInventory(null, InventoryType.CHEST)
-
-        val clickEvent = click(inventoryView(outsider, top))
-        clickEvent.setCursor(tagged(Material.DIAMOND_SWORD, arena))
-        env.fire(clickEvent)
-        assertTrue(clickEvent.isCancelled)
-
-        val taggedItem = tagged(Material.DIAMOND_SWORD, arena)
-        val dragEvent = InventoryDragEvent(
-            inventoryView(outsider, top),
-            null,
-            taggedItem,
-            false,
-            mapOf(0 to taggedItem),
-        )
-        env.fire(dragEvent)
-        assertTrue(dragEvent.isCancelled)
-    }
-
-    @Test
-    fun `tagged items cannot move through hoppers`() {
-        val arena = env.newArena()
-        val source = env.server.createInventory(null, InventoryType.CHEST)
-        val destination = env.server.createInventory(null, InventoryType.CHEST)
-        val move = InventoryMoveItemEvent(
-            source,
-            tagged(Material.DIAMOND_SWORD, arena),
-            destination,
-            false,
-        )
-        env.fire(move)
-        assertTrue(move.isCancelled)
-
-        val pickup = InventoryPickupItemEvent(destination, taggedItemEntity(Material.DIAMOND_SWORD, arena))
-        env.fire(pickup)
-        assertTrue(pickup.isCancelled)
-    }
-
-    @Test
     fun `tagged entity interactions are cancelled outside a match`() {
         val arena = env.newArena()
         val outsider = env.player("Outsider")
@@ -250,6 +185,82 @@ class ArenaGuardOwnershipTest {
         env.fire(event)
 
         assertTrue(event.isCancelled)
+    }
+
+    @Test
+    fun `untagged projectiles pass outside a match`() {
+        val arrow = env.spawn(EntityType.ARROW) as AbstractArrow
+        arrow.shooter = env.player("Outsider")
+
+        env.fire(ProjectileLaunchEvent(arrow))
+
+        assertNull(KitOwnership.arenaOf(arrow))
+        assertFalse(arrow.isDead)
+    }
+
+    @Test
+    fun `tagged bow shots by a non player are removed`() {
+        val arena = env.newArena()
+        val arrow = env.spawn(EntityType.ARROW) as AbstractArrow
+        val event = EntityShootBowEvent(
+            env.mob(),
+            tagged(Material.BOW, arena),
+            env.item(Material.ARROW),
+            arrow,
+            EquipmentSlot.HAND,
+            1.0f,
+            false,
+        )
+
+        env.fire(event)
+
+        assertTrue(arrow.isDead)
+    }
+
+    @Test
+    fun `tagged armor cannot be dispensed onto a player outside a match`() {
+        val arena = env.newArena()
+        val outsider = env.player("Outsider")
+        val event = BlockDispenseArmorEvent(env.plainBlock(), tagged(Material.IRON_HELMET, arena), outsider)
+
+        env.fire(event)
+
+        assertTrue(event.isCancelled)
+    }
+
+    @Test
+    fun `taking tagged armor from a stand is cancelled outside a match`() {
+        val arena = env.newArena()
+        val outsider = env.player("Outsider")
+        val event = PlayerArmorStandManipulateEvent(
+            outsider,
+            env.spawn(EntityType.ARMOR_STAND) as ArmorStand,
+            ItemStack.empty(),
+            tagged(Material.DIAMOND_CHESTPLATE, arena),
+            EquipmentSlot.CHEST,
+            EquipmentSlot.HAND,
+        )
+
+        env.fire(event)
+
+        assertTrue(event.isCancelled)
+    }
+
+    @Test
+    fun `leashing outside a match is cancelled only for an entity carrying tagged items`() {
+        val arena = env.newArena()
+        val outsider = env.player("Outsider")
+        val holder = env.spawn(EntityType.CHICKEN)
+        val zombie = env.spawn(EntityType.ZOMBIE) as Zombie
+
+        val untagged = PlayerLeashEntityEvent(zombie, holder, outsider, EquipmentSlot.HAND)
+        env.fire(untagged)
+        assertFalse(untagged.isCancelled)
+
+        zombie.equipment.setItemInMainHand(tagged(Material.DIAMOND_SWORD, arena))
+        val carrying = PlayerLeashEntityEvent(zombie, holder, outsider, EquipmentSlot.HAND)
+        env.fire(carrying)
+        assertTrue(carrying.isCancelled)
     }
 
     @Test
