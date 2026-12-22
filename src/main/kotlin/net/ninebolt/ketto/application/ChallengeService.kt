@@ -1,20 +1,21 @@
 package net.ninebolt.ketto.application
 
 import net.ninebolt.ketto.application.port.Cancellation
+import net.ninebolt.ketto.application.port.KitPort
 import net.ninebolt.ketto.application.port.PlayerPort
 import net.ninebolt.ketto.application.port.PresentationPort
 import net.ninebolt.ketto.application.port.SchedulerPort
 import net.ninebolt.ketto.domain.Arena
 import net.ninebolt.ketto.domain.ArenaMatch
 import net.ninebolt.ketto.domain.ArenaState
+import net.ninebolt.ketto.domain.Participant
+import net.ninebolt.ketto.domain.RequiredWins
 import kotlin.uuid.Uuid
 
 class ChallengeService(
     private val sessions: ArenaSessions,
-    private val playerPort: PlayerPort,
     private val participation: MatchParticipationService,
-    private val schedulerPort: SchedulerPort,
-    private val presentationPort: PresentationPort,
+    private val ports: ChallengePorts,
     private val timeoutSeconds: Long,
 ) {
     private data class Pending(
@@ -23,14 +24,22 @@ class ChallengeService(
         val targetId: Uuid,
         val targetName: String,
         val arenaId: Arena.Id,
+        val requiredWins: RequiredWins,
         val expiry: Cancellation,
     )
 
     private val byTarget = mutableMapOf<Uuid, Pending>()
 
-    fun challenge(challengerId: Uuid, challengerName: String, targetName: String, arenaName: String?): ChallengeOutput {
+    fun challenge(
+        challengerId: Uuid,
+        challengerName: String,
+        targetName: String,
+        arenaName: String?,
+        requestedWins: Int? = null,
+    ): ChallengeOutput {
+        if (requestedWins != null && requestedWins < 1) return ChallengeOutput.InvalidWins
         if (sessions.isJoined(challengerId)) return ChallengeOutput.ChallengerInMatch
-        val target = playerPort.findVisibleOnline(challengerId, targetName) ?: return ChallengeOutput.TargetNotOnline
+        val target = ports.player.findVisibleOnline(challengerId, targetName) ?: return ChallengeOutput.TargetNotOnline
         if (target.id == challengerId) return ChallengeOutput.SelfChallenge
         if (sessions.isJoined(target.id)) return ChallengeOutput.TargetInMatch
         if (byTarget.containsKey(target.id)) return ChallengeOutput.TargetAlreadyChallenged
@@ -40,27 +49,36 @@ class ChallengeService(
             is ArenaResolution.Missing -> return resolution.output
         }
 
-        val expiry = schedulerPort.schedule(timeoutSeconds * TICKS_PER_SECOND) {
+        val requiredWins = requestedWins?.let(RequiredWins::of) ?: match.defaultRequiredWins
+        val hasKit = ports.kit.hasKit(match.arenaId)
+        val expiry = ports.scheduler.schedule(timeoutSeconds * TICKS_PER_SECOND) {
             val current = byTarget.remove(target.id) ?: return@schedule
-            presentationPort.challengeExpired(
+            ports.presentation.challengeExpired(
                 current.challengerId,
                 current.challengerName,
                 target.id,
                 current.targetName,
             )
         }
-        byTarget[target.id] = Pending(challengerId, challengerName, target.id, target.name, match.arenaId, expiry)
-        return ChallengeOutput.Sent(target.name, match.arenaId.name, match.requiredWins, timeoutSeconds)
+        byTarget[target.id] = Pending(
+            challengerId,
+            challengerName,
+            target.id,
+            target.name,
+            match.arenaId,
+            requiredWins,
+            expiry,
+        )
+        return ChallengeOutput.Sent(target.name, match.arenaId.name, requiredWins, hasKit, timeoutSeconds)
     }
 
     fun accept(targetId: Uuid, targetName: String): AcceptOutput {
         val pending = byTarget[targetId] ?: return AcceptOutput.NoChallenge
         val error = participation.joinConsentedPair(
-            pending.challengerId,
-            pending.challengerName,
-            targetId,
-            targetName,
+            Participant.new(pending.challengerId, pending.challengerName),
+            Participant.new(targetId, targetName),
             pending.arenaId,
+            pending.requiredWins,
         )
         if (error != null) {
             when (error) {
@@ -127,11 +145,19 @@ class ChallengeService(
     }
 }
 
+data class ChallengePorts(
+    val player: PlayerPort,
+    val kit: KitPort,
+    val scheduler: SchedulerPort,
+    val presentation: PresentationPort,
+)
+
 sealed interface ChallengeOutput {
     data class Sent(
         val targetName: String,
         val arenaName: String,
-        val requiredWins: Int,
+        val requiredWins: RequiredWins,
+        val hasKit: Boolean,
         val expirySeconds: Long,
     ) : ChallengeOutput
     data object ChallengerInMatch : ChallengeOutput
@@ -140,6 +166,7 @@ sealed interface ChallengeOutput {
     data object TargetInMatch : ChallengeOutput
     data object TargetAlreadyChallenged : ChallengeOutput
     data object ChallengerAlreadyPending : ChallengeOutput
+    data object InvalidWins : ChallengeOutput
     data object ArenaNotFound : ChallengeOutput
     data object ArenaNotEnabled : ChallengeOutput
     data object ArenaBusy : ChallengeOutput

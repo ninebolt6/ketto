@@ -66,7 +66,7 @@ class QuickSetupE2ETest {
         server.give(bob, "minecraft:apple", 5)
 
         alice.commandExpect("ketto challenge Bob", "Challenge sent to Bob in arena quick")
-        bob.awaitMessage { it.contains("Alice has challenged you in arena quick (first to 1)!") }
+        bob.awaitMessage { it.contains("Alice has challenged you in arena quick (first to 1, no kit)!") }
         bob.commandExpect("ketto accept", "You accepted Alice's challenge!")
         alice.awaitMessage { it.contains("Game start!") }
         bob.awaitMessage { it.contains("Game start!") }

@@ -41,7 +41,14 @@ class MatchParticipationServiceTest {
         val p1 = app.players.add("Alice")
         val p2 = app.players.add("Bob")
 
-        assertNull(app.participation.joinConsentedPair(p1.id, p1.name, p2.id, p2.name, arenaId("arena1")))
+        assertNull(
+            app.participation.joinConsentedPair(
+                p1.participant(),
+                p2.participant(),
+                arenaId("arena1"),
+                app.requiredWins,
+            ),
+        )
         assertEquals(ArenaState.Kind.COUNTDOWN, app.state())
         assertEquals(arenaId("arena1"), app.sessions.findArenaIdOf(p1.id))
         assertEquals(arenaId("arena1"), app.sessions.findArenaIdOf(p2.id))
@@ -59,7 +66,12 @@ class MatchParticipationServiceTest {
         val p2 = app.players.add("Bob")
         assertEquals(
             JoinPairError.Busy,
-            app.participation.joinConsentedPair(p1.id, p1.name, p2.id, p2.name, arenaId("arena1")),
+            app.participation.joinConsentedPair(
+                p1.participant(),
+                p2.participant(),
+                arenaId("arena1"),
+                app.requiredWins,
+            ),
         )
         assertEquals(ArenaState.Kind.ONEMORE, app.state())
         assertEquals(1, app.participation.findMatchIn("arena1")!!.participants.size)
@@ -77,11 +89,21 @@ class MatchParticipationServiceTest {
 
         assertEquals(
             JoinPairError.AlreadyJoined,
-            app.participation.joinConsentedPair(p1.id, p1.name, p2.id, p2.name, arenaId("a2")),
+            app.participation.joinConsentedPair(
+                p1.participant(),
+                p2.participant(),
+                arenaId("a2"),
+                app.requiredWins,
+            ),
         )
         assertEquals(
             JoinPairError.AlreadyJoined,
-            app.participation.joinConsentedPair(p2.id, p2.name, p1.id, p1.name, arenaId("a2")),
+            app.participation.joinConsentedPair(
+                p2.participant(),
+                p1.participant(),
+                arenaId("a2"),
+                app.requiredWins,
+            ),
         )
         assertEquals(ArenaState.Kind.WAITING, app.participation.findMatchIn("a2")!!.state.kind)
     }
@@ -214,7 +236,14 @@ class MatchParticipationServiceTest {
         app.newArena()
         val p1 = app.players.add("Alice")
         val p2 = app.players.add("Bob")
-        assertNull(app.participation.joinConsentedPair(p1.id, p1.name, p2.id, p2.name, arenaId("arena1")))
+        assertNull(
+            app.participation.joinConsentedPair(
+                p1.participant(),
+                p2.participant(),
+                arenaId("arena1"),
+                app.requiredWins,
+            ),
+        )
 
         app.players.disconnect(p1)
         app.players.quittingScope(p1) {

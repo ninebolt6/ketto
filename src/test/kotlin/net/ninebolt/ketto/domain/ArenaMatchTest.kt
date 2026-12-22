@@ -168,7 +168,7 @@ class ArenaMatchTest {
 
     @Test
     fun `epoch advances when resuming a round`() {
-        val waiting = ArenaMatch.new(arenaId("a1"), requiredWins = 3)
+        val waiting = ArenaMatch.new(arenaId("a1"), defaultRequiredWins = RequiredWins.of(3))
         val roundCountdown = waiting.join(alice).match
             .join(bob).match
             .beginMatch().match
@@ -248,28 +248,25 @@ class ArenaMatchTest {
     @Test
     fun `factories reject invalid construction`() {
         assertFailsWith<IllegalArgumentException> {
-            ArenaMatch.new(arenaId("a1"), 0)
+            ArenaState.Countdown.of(alice, alice, RequiredWins.of(3))
         }
         assertFailsWith<IllegalArgumentException> {
-            ArenaState.Countdown.of(alice, alice)
+            ArenaState.InGame.of(alice, alice, 0, 0, RequiredWins.of(3))
         }
         assertFailsWith<IllegalArgumentException> {
-            ArenaState.InGame.of(alice, alice, 0, 0)
+            ArenaState.InGame.of(alice, bob, -1, 0, RequiredWins.of(3))
         }
         assertFailsWith<IllegalArgumentException> {
-            ArenaState.InGame.of(alice, bob, -1, 0)
+            ArenaState.InGame.of(alice, bob, 0, -1, RequiredWins.of(3))
         }
         assertFailsWith<IllegalArgumentException> {
-            ArenaState.InGame.of(alice, bob, 0, -1)
+            ArenaState.RoundCountdown.of(alice, alice, 0, 0, RequiredWins.of(3))
         }
         assertFailsWith<IllegalArgumentException> {
-            ArenaState.RoundCountdown.of(alice, alice, 0, 0)
+            ArenaState.RoundCountdown.of(alice, bob, -1, 0, RequiredWins.of(3))
         }
         assertFailsWith<IllegalArgumentException> {
-            ArenaState.RoundCountdown.of(alice, bob, -1, 0)
-        }
-        assertFailsWith<IllegalArgumentException> {
-            ArenaState.RoundCountdown.of(alice, bob, 0, -1)
+            ArenaState.RoundCountdown.of(alice, bob, 0, -1, RequiredWins.of(3))
         }
     }
 }

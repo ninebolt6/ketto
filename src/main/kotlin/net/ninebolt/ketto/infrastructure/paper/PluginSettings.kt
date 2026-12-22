@@ -1,10 +1,11 @@
 package net.ninebolt.ketto.infrastructure.paper
 
+import net.ninebolt.ketto.domain.RequiredWins
 import org.bukkit.configuration.file.FileConfiguration
 import java.util.logging.Logger
 
 internal class PluginSettings private constructor(
-    val requiredWins: Int,
+    val requiredWins: RequiredWins,
     val serverLanguage: LanguageCode,
     val playerLanguage: LanguageSetting,
     val challengeTimeoutSeconds: Long,
@@ -15,7 +16,7 @@ internal class PluginSettings private constructor(
         private val DEFAULT_SERVER_LANGUAGE = LanguageCode.of("en")
 
         fun load(config: FileConfiguration, logger: Logger): PluginSettings = PluginSettings(
-            requiredWins = positiveInt(config, "required-wins", DEFAULT_REQUIRED_WINS, logger),
+            requiredWins = RequiredWins.of(positiveInt(config, "required-wins", DEFAULT_REQUIRED_WINS, logger)),
             serverLanguage = serverLanguage(config, logger),
             playerLanguage = playerLanguage(config, logger),
             challengeTimeoutSeconds = positiveLong(

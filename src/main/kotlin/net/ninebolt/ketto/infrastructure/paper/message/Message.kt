@@ -3,6 +3,7 @@ package net.ninebolt.ketto.infrastructure.paper.message
 import net.ninebolt.ketto.application.PendingRecoveryStatus
 import net.ninebolt.ketto.domain.ArenaState
 import net.ninebolt.ketto.domain.PlayerStats
+import net.ninebolt.ketto.domain.RequiredWins
 import net.ninebolt.ketto.domain.SpawnSlot
 import java.util.Locale
 
@@ -130,13 +131,19 @@ sealed class Message(val key: MessageKey, vararg val args: Arg) {
             Str("seconds", "$seconds"),
         )
 
-    class ChallengeReceived(challenger: String, arena: String, wins: Int, seconds: Long) :
+    class ChallengeReceived(challenger: String, arena: String, wins: RequiredWins, hasKit: Boolean, seconds: Long) :
         Message(
             MessageKey.CHALLENGE_RECEIVED,
             Str("challenger", challenger),
             Str("arena", arena),
             Str("wins", "$wins"),
+            Nested("kit", ChallengeKitPresence(hasKit)),
             Str("seconds", "$seconds"),
+        )
+
+    class ChallengeKitPresence(hasKit: Boolean) :
+        Message(
+            if (hasKit) MessageKey.CHALLENGE_KIT_PRESENT else MessageKey.CHALLENGE_KIT_ABSENT,
         )
 
     class ChallengeAcceptedBy(name: String) : Message(MessageKey.CHALLENGE_ACCEPTED_BY, Str("name", name))
@@ -148,6 +155,7 @@ sealed class Message(val key: MessageKey, vararg val args: Arg) {
     class ChallengeExpiredTo(name: String) : Message(MessageKey.CHALLENGE_EXPIRED_TO, Str("name", name))
     class ChallengeExpiredFrom(name: String) : Message(MessageKey.CHALLENGE_EXPIRED_FROM, Str("name", name))
     data object ChallengeNone : Message(MessageKey.CHALLENGE_NONE)
+    data object ChallengeInvalidWins : Message(MessageKey.CHALLENGE_INVALID_WINS)
     data object ChallengeSelf : Message(MessageKey.CHALLENGE_SELF)
     data object ChallengeTargetOffline : Message(MessageKey.CHALLENGE_TARGET_OFFLINE)
     data object ChallengeTargetInMatch : Message(MessageKey.CHALLENGE_TARGET_IN_MATCH)
@@ -278,6 +286,9 @@ enum class MessageKey {
     CHALLENGE_EXPIRED_TO,
     CHALLENGE_EXPIRED_FROM,
     CHALLENGE_NONE,
+    CHALLENGE_INVALID_WINS,
+    CHALLENGE_KIT_PRESENT,
+    CHALLENGE_KIT_ABSENT,
     CHALLENGE_SELF,
     CHALLENGE_TARGET_OFFLINE,
     CHALLENGE_TARGET_IN_MATCH,

@@ -5,6 +5,7 @@ import net.ninebolt.ketto.domain.ArenaMatch
 import net.ninebolt.ketto.domain.ArenaState
 import net.ninebolt.ketto.domain.DefeatCause
 import net.ninebolt.ketto.domain.Participant
+import net.ninebolt.ketto.domain.RequiredWins
 import kotlin.uuid.Uuid
 
 internal fun newParticipant(name: String): Participant = Participant.new(Uuid.random(), name)
@@ -16,7 +17,7 @@ internal val dave = newParticipant("Dave")
 
 internal fun arenaId(name: String): Arena.Id = Arena.Id.of(name) ?: error("invalid arena name: '$name'")
 
-internal fun match(requiredWins: Int = 3) = ArenaMatch.new(arenaId("arena1"), requiredWins)
+internal fun match(requiredWins: Int = 3) = ArenaMatch.new(arenaId("arena1"), RequiredWins.of(requiredWins))
 
 internal fun startedMatch(requiredWins: Int = 3): ArenaMatch {
     var m = match(requiredWins)

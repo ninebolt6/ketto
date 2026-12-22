@@ -4,6 +4,7 @@ import net.ninebolt.ketto.domain.Arena
 import net.ninebolt.ketto.domain.ArenaMatch
 import net.ninebolt.ketto.domain.ArenaState
 import net.ninebolt.ketto.domain.JoinOutcome
+import net.ninebolt.ketto.domain.RequiredWins
 import net.ninebolt.ketto.domain.WorldPosition
 import net.ninebolt.ketto.domain.fixtures.arenaId
 import net.ninebolt.ketto.domain.fixtures.newParticipant
@@ -26,7 +27,7 @@ class ArenaSessionsTest {
     )
 
     private fun match(name: String, state: ArenaState): ArenaMatch {
-        val created = ArenaMatch.new(arenaId(name), 3)
+        val created = ArenaMatch.new(arenaId(name), RequiredWins.of(3))
         return when (state) {
             ArenaState.Waiting -> created
             is ArenaState.OneMore -> created.join(state.participant).match
@@ -36,7 +37,7 @@ class ArenaSessionsTest {
 
     @Test
     fun `stale removal diff does not unregister a player who moved arenas`() {
-        val sessions = ArenaSessions(3)
+        val sessions = ArenaSessions(RequiredWins.of(3))
         sessions.install("a1")
         sessions.install("a2")
         val p = newParticipant("Alice")
@@ -51,7 +52,7 @@ class ArenaSessionsTest {
 
     @Test
     fun `rejected transition leaves the match untouched`() {
-        val sessions = ArenaSessions(3)
+        val sessions = ArenaSessions(RequiredWins.of(3))
         sessions.install("a1")
         val p = newParticipant("Alice")
         sessions.putMatch(match("a1", ArenaState.OneMore(p)))
@@ -63,7 +64,7 @@ class ArenaSessionsTest {
 
     @Test
     fun `reads on unknown ids and names return null`() {
-        val sessions = ArenaSessions(3)
+        val sessions = ArenaSessions(RequiredWins.of(3))
         val id = arenaId("nope")
         assertNull(sessions.findArena(id))
         assertNull(sessions.findMatch(id))
@@ -77,7 +78,7 @@ class ArenaSessionsTest {
 
     @Test
     fun `resolveArenaId tolerates names that are not valid arena ids`() {
-        val sessions = ArenaSessions(3)
+        val sessions = ArenaSessions(RequiredWins.of(3))
         sessions.install("a1")
         assertNull(sessions.findArenaId("create"))
         assertNull(sessions.findArenaId("  "))
@@ -85,7 +86,7 @@ class ArenaSessionsTest {
 
     @Test
     fun `resolveArenaId falls back to a case-insensitive match`() {
-        val sessions = ArenaSessions(3)
+        val sessions = ArenaSessions(RequiredWins.of(3))
         sessions.install("a1")
         assertEquals(arenaId("a1"), sessions.findArenaId("A1"))
         assertEquals(arenaId("a1"), sessions.findArena("A1")?.id)
@@ -93,7 +94,7 @@ class ArenaSessionsTest {
 
     @Test
     fun `arenaIdOf returns null for a player outside every match`() {
-        val sessions = ArenaSessions(3)
+        val sessions = ArenaSessions(RequiredWins.of(3))
         sessions.install("a1")
         assertNull(sessions.findArenaIdOf(Uuid.random()))
         val p = newParticipant("Alice")
@@ -105,7 +106,7 @@ class ArenaSessionsTest {
 
     @Test
     fun `enabledArena returns null for a disabled arena`() {
-        val sessions = ArenaSessions(3)
+        val sessions = ArenaSessions(RequiredWins.of(3))
         val id = arenaId("a1")
         sessions.installArena(Arena.Disabled.new(id))
         assertNull(sessions.findEnabledArena(id))
@@ -113,7 +114,7 @@ class ArenaSessionsTest {
 
     @Test
     fun `mutators on an unknown arena are no-ops`() {
-        val sessions = ArenaSessions(3)
+        val sessions = ArenaSessions(RequiredWins.of(3))
         val id = arenaId("nope")
         sessions.removeArena(id)
         sessions.replaceArena(Arena.Disabled.new(id))
@@ -124,7 +125,7 @@ class ArenaSessionsTest {
 
     @Test
     fun `putting the identical match instance is a no-op`() {
-        val sessions = ArenaSessions(3)
+        val sessions = ArenaSessions(RequiredWins.of(3))
         sessions.install("a1")
         val current = sessions.findMatch(arenaId("a1"))!!
         sessions.putMatch(current)
@@ -133,7 +134,7 @@ class ArenaSessionsTest {
 
     @Test
     fun `reinstalling an arena resets the match and drops the participant index`() {
-        val sessions = ArenaSessions(3)
+        val sessions = ArenaSessions(RequiredWins.of(3))
         sessions.install("a1")
         val p = newParticipant("Alice")
         sessions.putMatch(match("a1", ArenaState.OneMore(p)))
@@ -146,7 +147,7 @@ class ArenaSessionsTest {
 
     @Test
     fun `removing an arena unregisters its participants`() {
-        val sessions = ArenaSessions(3)
+        val sessions = ArenaSessions(RequiredWins.of(3))
         sessions.install("a1")
         val p = newParticipant("Alice")
         sessions.putMatch(match("a1", ArenaState.OneMore(p)))

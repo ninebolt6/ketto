@@ -2,10 +2,11 @@ package net.ninebolt.ketto.application
 
 import net.ninebolt.ketto.domain.Arena
 import net.ninebolt.ketto.domain.ArenaMatch
+import net.ninebolt.ketto.domain.RequiredWins
 import net.ninebolt.ketto.domain.Transition
 import kotlin.uuid.Uuid
 
-class ArenaSessions(private val requiredWins: Int) {
+class ArenaSessions(private val defaultRequiredWins: RequiredWins) {
 
     private data class Slot(val arena: Arena, val match: ArenaMatch)
 
@@ -24,7 +25,7 @@ class ArenaSessions(private val requiredWins: Int) {
     fun arenaIds(): List<Arena.Id> = slots.keys.toList()
 
     fun installArena(arena: Arena): ArenaMatch {
-        val match = ArenaMatch.new(arena.id, requiredWins)
+        val match = ArenaMatch.new(arena.id, defaultRequiredWins)
         slots[arena.id] = Slot(arena, match)
         return match
     }

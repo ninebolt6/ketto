@@ -11,6 +11,7 @@ import net.ninebolt.ketto.application.port.PlayerStatsRepository
 import net.ninebolt.ketto.application.port.PresentationPort
 import net.ninebolt.ketto.application.port.SchedulerPort
 import net.ninebolt.ketto.application.port.WorldPort
+import net.ninebolt.ketto.domain.RequiredWins
 import java.util.logging.Logger
 
 data class RepositoryPorts(
@@ -31,7 +32,7 @@ data class RuntimePorts(
 )
 
 class KettoServices(
-    requiredWins: Int,
+    requiredWins: RequiredWins,
     challengeTimeoutSeconds: Long,
     repositories: RepositoryPorts,
     runtime: RuntimePorts,
@@ -83,10 +84,13 @@ class KettoServices(
     )
     val challenges = ChallengeService(
         sessions = sessions,
-        playerPort = runtime.player,
         participation = participation,
-        schedulerPort = runtime.scheduler,
-        presentationPort = runtime.presentation,
+        ports = ChallengePorts(
+            player = runtime.player,
+            kit = runtime.kit,
+            scheduler = runtime.scheduler,
+            presentation = runtime.presentation,
+        ),
         timeoutSeconds = challengeTimeoutSeconds,
     )
     val lifecycle = ArenaLifecycleService(

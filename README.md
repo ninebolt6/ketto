@@ -5,14 +5,14 @@ A 1-on-1 arena PvP plugin for Paper servers.
 Two players join a match with `/ketto challenge` or by clicking a join sign. The
 plugin backs up their pre-match state, clears their potion effects, applies the
 arena kit, teleports them to the arena spawns, and runs rounds until one player
-reaches `required-wins` wins. When the match ends, each player's pre-match state
+reaches the match's required win count. When the match ends, each player's pre-match state
 is restored and players return to where they joined from.
 
 ## Features
 
 - Multiple arenas, each with two spawn points and a custom kit
 - Join signs protected from destruction while registered, even when their supporting block is removed
-- First-to-`required-wins` rounds with round countdowns and a scoreboard
+- First-to rounds with round countdowns and a scoreboard; challenges can override `required-wins`
 - Exact pre-match state restoration with recovery for interrupted matches
 - Per-player win/lose stats (`/ketto stats`)
 - Messages localized to each player's client locale
@@ -59,8 +59,10 @@ Minimum steps to play your first match:
 
 Two players can then start a match right away: one runs `/ketto challenge <player>`
 (the arena name is optional when only one arena is joinable), and the other runs
-`/ketto accept` or `/ketto deny`. Unanswered challenges expire after
-`challenge-timeout-seconds`.
+`/ketto accept` or `/ketto deny`. Add a win count after the arena,
+`/ketto challenge <player> <arena> [wins]`, to override `required-wins` for that
+match. The challenge message shows the win count and whether the arena has a kit.
+Unanswered challenges expire after `challenge-timeout-seconds`.
 
 ### Optional setup
 
@@ -80,7 +82,7 @@ any unset items.
 | Command                                 | Permission    | Description                                        |
 | --------------------------------------- | ------------- | -------------------------------------------------- |
 | `/ketto stats [player]`                 | everyone      | Show your own or another player's stats            |
-| `/ketto challenge <player> [arena]`     | everyone      | Challenge a player; arena optional when only one is joinable |
+| `/ketto challenge <player> [arena] [wins]` | everyone   | Challenge a player; arena optional when only one is joinable |
 | `/ketto accept` / `/ketto deny`         | everyone      | Answer a pending challenge                         |
 | `/ketto cancel`                         | everyone      | Cancel your outgoing pending challenge             |
 | `/ketto leave`                          | everyone      | Leave while waiting for an opponent                |
@@ -110,7 +112,7 @@ challenge-timeout-seconds: 60
 
 - `player-language`: `auto` renders chat in each player's client locale; a language code such as `ja` or `en` fixes it server-wide
 - `server-language`: language of shared surfaces (signs, scoreboard, console) and the fallback when a player's locale has no translation or a key is missing
-- `required-wins`: rounds needed to win a match
+- `required-wins`: default rounds needed to win a match
 - `challenge-timeout-seconds`: seconds before an unanswered `/ketto challenge` expires
 
 Additional languages can be added as `messages/<lang>.yaml`. The bundled language files are copied there on first startup and then treated as local customizations; plugin updates only append new keys. To pick up corrected bundled wording, merge that key manually or remove the file after backing up any custom edits, then restart the server.

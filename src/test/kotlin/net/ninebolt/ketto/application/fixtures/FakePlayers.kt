@@ -2,6 +2,7 @@ package net.ninebolt.ketto.application.fixtures
 
 import net.ninebolt.ketto.application.port.PlayerHandle
 import net.ninebolt.ketto.application.port.PlayerPort
+import net.ninebolt.ketto.domain.Participant
 import net.ninebolt.ketto.domain.PlayerMovement
 import net.ninebolt.ketto.domain.WorldPosition
 import kotlin.uuid.Uuid
@@ -22,6 +23,8 @@ class FakePlayers : PlayerPort {
         var potionEffectsCleared = 0
         var onTeleport: (() -> Unit)? = null
         var onRespawn: (() -> Unit)? = null
+
+        fun participant(): Participant = Participant.new(id, name)
 
         override fun position(): WorldPosition = positionValue
         override fun respawn() {
