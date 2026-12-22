@@ -159,4 +159,21 @@ class ArenaSessionsTest {
         assertFalse(sessions.isJoined(p.id))
         assertNull(sessions.findArenaIdOf(p.id))
     }
+
+    @Test
+    fun `join listeners hear each newly added participant once`() {
+        val sessions = ArenaSessions(RequiredWins.of(3))
+        val joined = mutableListOf<Uuid>()
+        sessions.onPlayerJoined { joined += it }
+        sessions.install("a1")
+        val first = newParticipant("First")
+        val second = newParticipant("Second")
+
+        sessions.transact(arenaId("a1")) { it.join(first, testRequiredWins) }
+        sessions.transact(arenaId("a1")) { it.join(second, testRequiredWins) }
+        sessions.transact(arenaId("a1")) { it.beginMatch() }
+        sessions.transact(arenaId("a1")) { it.leave(first.id) }
+
+        assertEquals(listOf(first.id, second.id), joined)
+    }
 }

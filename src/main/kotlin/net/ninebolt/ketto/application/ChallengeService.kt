@@ -30,6 +30,10 @@ class ChallengeService(
 
     private val byTarget = mutableMapOf<Uuid, Pending>()
 
+    init {
+        sessions.onPlayerJoined(::cancelInvolving)
+    }
+
     fun challenge(
         challengerId: Uuid,
         challengerName: String,
@@ -92,7 +96,6 @@ class ChallengeService(
             }
             return AcceptOutput.Failed(error)
         }
-        discard(pending)
         return AcceptOutput.Started(pending.challengerId, pending.challengerName, targetName, pending.arenaId.name)
     }
 
