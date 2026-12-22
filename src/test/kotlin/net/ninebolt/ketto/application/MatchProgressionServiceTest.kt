@@ -237,6 +237,8 @@ class MatchProgressionServiceTest {
 
         assertEquals(applies, app.equipment.kitApplies.count { it.second == p2.id })
         assertEquals(teleports + 1, p2.teleports.size)
+        assertEquals(1, app.equipment.restored.count { it.playerId == p2.id })
+        assertEquals(ArenaState.Kind.WAITING, app.state())
     }
 
     @Test
