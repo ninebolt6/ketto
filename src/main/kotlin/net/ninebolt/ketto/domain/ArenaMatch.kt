@@ -55,13 +55,29 @@ data class ArenaMatch private constructor(
         return Transition(advance(ArenaState.Countdown.consented(first, second)), JoinOutcome.MatchReady)
     }
 
-    fun leaveWaiting(id: Uuid): Transition<LeaveOutcome> = when (val s = state) {
+    fun leave(id: Uuid): Transition<LeaveOutcome> = when (val s = state) {
         is ArenaState.OneMore ->
             if (s.participant.id == id) {
                 Transition(advance(ArenaState.Waiting), LeaveOutcome.Left(s.participant))
             } else {
                 Transition(this, LeaveOutcome.NotWaiting)
             }
+
+        is ArenaState.Countdown -> {
+            val leaver = s.participants.firstOrNull { it.id == id }
+            if (leaver == null) {
+                Transition(this, LeaveOutcome.NotWaiting)
+            } else {
+                val opponent = if (s.first.id == id) s.second else s.first
+                val next = if (s.consentLocked) ArenaState.Waiting else ArenaState.OneMore(opponent)
+                val outcome = LeaveOutcome.CountdownCancelled(
+                    leaver = leaver,
+                    opponent = opponent,
+                    opponentReturnedToWaiting = !s.consentLocked,
+                )
+                Transition(advance(next), outcome)
+            }
+        }
 
         else -> Transition(this, LeaveOutcome.NotWaiting)
     }

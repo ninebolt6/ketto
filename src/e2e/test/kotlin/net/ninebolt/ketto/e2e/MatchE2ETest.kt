@@ -253,4 +253,33 @@ class MatchE2ETest {
         server.awaitMaxHealth(duel.alice, 30.0)
         server.awaitHealthAbove(duel.alice, 20.0)
     }
+
+    @Test
+    fun `players can leave during countdown without penalty`(server: PaperServer) {
+        val duel = DuelScenario(server)
+        duel.joinAlice()
+        val bobJoined = duel.bob.markMessages()
+        duel.bob.useBlock(duel.sign.x, duel.sign.y, duel.sign.z, Direction.SOUTH)
+        duel.bob.awaitMessage(after = bobJoined) { it.contains("Joined arena: e2e") }
+
+        duel.alice.commandExpect("ketto stats", "You cannot use commands")
+        val bobNotice = duel.bob.markMessages()
+        duel.alice.commandExpect("ketto leave", "You left the arena")
+        duel.bob.awaitMessage(after = bobNotice) {
+            it.contains("Alice left during the countdown") && it.contains("Waiting for one more player")
+        }
+        server.waitTicks(120)
+        server.awaitSign(duel.sign, "Join", "1 More")
+        duel.alice.commandExpect("ketto stats", "No stats found")
+        duel.bob.commandExpect("ketto stats", "No stats found")
+
+        val aliceRejoined = duel.alice.markMessages()
+        val bobStart = duel.bob.markMessages()
+        duel.alice.useBlock(duel.sign.x, duel.sign.y, duel.sign.z, Direction.SOUTH)
+        duel.alice.awaitMessage(after = aliceRejoined) { it.contains("Joined arena: e2e") }
+        duel.alice.awaitMessage { it.contains("Game start!") }
+        duel.bob.awaitMessage(after = bobStart) { it.contains("Game start!") }
+
+        duel.bob.commandExpect("ketto leave", "You cannot use commands")
+    }
 }

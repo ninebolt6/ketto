@@ -13,7 +13,7 @@ data class ParticipantRestrictions private constructor(
     val itemDropCancelled: Boolean,
     val inventoryTransferCancelled: Boolean,
     val itemPickupCancelled: Boolean,
-    val commandsBlocked: Boolean,
+    val commandRestriction: CommandRestriction,
 ) {
     companion object {
         fun forState(kind: ArenaState.Kind): ParticipantRestrictions = when (kind) {
@@ -26,7 +26,7 @@ data class ParticipantRestrictions private constructor(
                 itemDropCancelled = true,
                 inventoryTransferCancelled = true,
                 itemPickupCancelled = true,
-                commandsBlocked = true,
+                commandRestriction = CommandRestriction.BLOCKED,
             )
 
             ArenaState.Kind.INGAME -> ParticipantRestrictions(
@@ -38,7 +38,7 @@ data class ParticipantRestrictions private constructor(
                 itemDropCancelled = true,
                 inventoryTransferCancelled = true,
                 itemPickupCancelled = true,
-                commandsBlocked = true,
+                commandRestriction = CommandRestriction.BLOCKED,
             )
 
             ArenaState.Kind.COUNTDOWN -> ParticipantRestrictions(
@@ -50,10 +50,9 @@ data class ParticipantRestrictions private constructor(
                 itemDropCancelled = false,
                 inventoryTransferCancelled = false,
                 itemPickupCancelled = false,
-                commandsBlocked = true,
+                commandRestriction = CommandRestriction.LEAVE_ONLY,
             )
 
-            // No transition leaves participants in WAITING; commands are denied in every state except ONEMORE.
             ArenaState.Kind.ONEMORE -> ParticipantRestrictions(
                 horizontalMoveFrozen = false,
                 damagePolicy = DamagePolicy.UNRESTRICTED,
@@ -63,9 +62,10 @@ data class ParticipantRestrictions private constructor(
                 itemDropCancelled = false,
                 inventoryTransferCancelled = false,
                 itemPickupCancelled = false,
-                commandsBlocked = false,
+                commandRestriction = CommandRestriction.UNRESTRICTED,
             )
 
+            // No transition leaves participants in WAITING; commands remain blocked as a fail-closed default.
             ArenaState.Kind.WAITING -> ParticipantRestrictions(
                 horizontalMoveFrozen = false,
                 damagePolicy = DamagePolicy.UNRESTRICTED,
@@ -75,7 +75,7 @@ data class ParticipantRestrictions private constructor(
                 itemDropCancelled = false,
                 inventoryTransferCancelled = false,
                 itemPickupCancelled = false,
-                commandsBlocked = true,
+                commandRestriction = CommandRestriction.BLOCKED,
             )
         }
     }

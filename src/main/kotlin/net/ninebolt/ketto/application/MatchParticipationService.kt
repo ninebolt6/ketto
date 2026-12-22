@@ -1,6 +1,7 @@
 package net.ninebolt.ketto.application
 
 import net.ninebolt.ketto.application.port.PlayerPort
+import net.ninebolt.ketto.application.port.PresentationPort
 import net.ninebolt.ketto.domain.Arena
 import net.ninebolt.ketto.domain.ArenaMatch
 import net.ninebolt.ketto.domain.DefeatCause
@@ -14,6 +15,7 @@ import kotlin.uuid.Uuid
 class MatchParticipationService(
     private val sessions: ArenaSessions,
     private val playerPort: PlayerPort,
+    private val presentationPort: PresentationPort,
     private val recovery: InventoryRecoveryService,
     private val progression: MatchProgressionService,
     private val signService: ArenaSignService,
@@ -36,7 +38,7 @@ class MatchParticipationService(
             JoinOutcome.Rejected -> return JoinOutput.Rejected
         }
 
-        restoreIfPending(playerId)?.let { return it }
+        restoreIfPending(playerId, recovery, playerPort)?.let { return it }
 
         sessions.putMatch(step.match)
         if (step.outcome == JoinOutcome.MatchReady) progression.startInitialCountdown(arenaId, step.match.epoch)
@@ -57,8 +59,8 @@ class MatchParticipationService(
 
         val step = match.joinConsentedPair(Participant.new(firstId, firstName), Participant.new(secondId, secondName))
         if (step.outcome != JoinOutcome.MatchReady) return JoinPairError.Busy
-        if (restoreIfPending(firstId) != null) return JoinPairError.RestorePending
-        if (restoreIfPending(secondId) != null) return JoinPairError.RestorePending
+        if (restoreIfPending(firstId, recovery, playerPort) != null) return JoinPairError.RestorePending
+        if (restoreIfPending(secondId, recovery, playerPort) != null) return JoinPairError.RestorePending
 
         sessions.putMatch(step.match)
         progression.startInitialCountdown(match.arenaId, step.match.epoch)
@@ -66,25 +68,25 @@ class MatchParticipationService(
         return null
     }
 
-    private fun restoreIfPending(playerId: Uuid): JoinOutput? {
-        val ref = recovery.findPending(playerId)
-        val handle = playerPort.findHandle(playerId)
-        return when {
-            ref == null -> null
-            handle == null || handle.dead -> JoinOutput.Rejected
-            recovery.restoreNow(handle, ref) == null -> JoinOutput.RestorePending
-            else -> null
-        }
-    }
-
     fun leave(playerId: Uuid): LeaveError? {
-        val step = sessions.transactFor(playerId) { it.leaveWaiting(playerId) }
+        val step = sessions.transactFor(playerId) { it.leave(playerId) }
             ?: return LeaveError.NotJoined
-        return when (step.outcome) {
+        return when (val outcome = step.outcome) {
             LeaveOutcome.NotWaiting -> LeaveError.NotWaiting
 
             is LeaveOutcome.Left -> {
                 signService.refreshSign(step.match)
+                null
+            }
+
+            is LeaveOutcome.CountdownCancelled -> {
+                progression.cancelCountdown(step.match.arenaId)
+                signService.refreshSign(step.match)
+                presentationPort.countdownCancelled(
+                    outcome.opponent.id,
+                    outcome.leaver.name,
+                    outcome.opponentReturnedToWaiting,
+                )
                 null
             }
         }
@@ -103,6 +105,7 @@ class MatchParticipationService(
         }
         when (val outcome = step.outcome) {
             is ForfeitOutcome.WaitingExit -> {
+                progression.cancelCountdown(step.match.arenaId)
                 signService.refreshSign(step.match)
             }
 
@@ -148,6 +151,21 @@ class MatchParticipationService(
     }
 
     fun requestRespawn(playerId: Uuid) = progression.requestRespawn(playerId)
+}
+
+private fun restoreIfPending(
+    playerId: Uuid,
+    recovery: InventoryRecoveryService,
+    playerPort: PlayerPort,
+): JoinOutput? {
+    val ref = recovery.findPending(playerId)
+    val handle = playerPort.findHandle(playerId)
+    return when {
+        ref == null -> null
+        handle == null || handle.dead -> JoinOutput.Rejected
+        recovery.restoreNow(handle, ref) == null -> JoinOutput.RestorePending
+        else -> null
+    }
 }
 
 sealed interface JoinOutput {
