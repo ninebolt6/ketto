@@ -22,6 +22,7 @@ import net.ninebolt.ketto.infrastructure.paper.PaperPresentation
 import net.ninebolt.ketto.infrastructure.paper.PaperScheduler
 import net.ninebolt.ketto.infrastructure.paper.PaperWorlds
 import net.ninebolt.ketto.infrastructure.paper.PluginSettings
+import net.ninebolt.ketto.infrastructure.paper.RestrictionLookup
 import net.ninebolt.ketto.infrastructure.paper.command.ArenaCommand
 import net.ninebolt.ketto.infrastructure.paper.command.KettoCommand
 import net.ninebolt.ketto.infrastructure.paper.message.LanguageFiles
@@ -167,15 +168,23 @@ private class PluginModule(
 
     fun registerListeners() {
         val manager = plugin.server.pluginManager
+        val restrictions = RestrictionLookup(services.participation, services.recovery)
         manager.registerEvents(
-            ArenaMatchListener(services.participation, services.progression, services.challenges, lookup, messenger),
+            ArenaMatchListener(
+                services.participation,
+                services.progression,
+                services.challenges,
+                lookup,
+                messenger,
+                restrictions,
+            ),
             plugin,
         )
-        manager.registerEvents(ArenaBlockGuardListener(services.participation), plugin)
-        manager.registerEvents(ArenaEntityGuardListener(services.participation), plugin)
-        manager.registerEvents(ArenaInventoryGuardListener(services.participation), plugin)
-        manager.registerEvents(ArenaItemGuardListener(services.participation), plugin)
-        manager.registerEvents(ArenaTeleportListener(services.participation, lookup), plugin)
+        manager.registerEvents(ArenaBlockGuardListener(restrictions), plugin)
+        manager.registerEvents(ArenaEntityGuardListener(services.participation, restrictions), plugin)
+        manager.registerEvents(ArenaInventoryGuardListener(restrictions), plugin)
+        manager.registerEvents(ArenaItemGuardListener(restrictions), plugin)
+        manager.registerEvents(ArenaTeleportListener(restrictions, lookup), plugin)
         manager.registerEvents(
             ArenaSignListener(services.participation, services.signService, services.challenges, messenger),
             plugin,

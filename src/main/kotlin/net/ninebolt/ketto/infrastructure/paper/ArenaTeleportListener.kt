@@ -1,6 +1,5 @@
 package net.ninebolt.ketto.infrastructure.paper
 
-import net.ninebolt.ketto.application.MatchParticipationService
 import net.ninebolt.ketto.domain.TeleportTrigger
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
@@ -11,7 +10,7 @@ import org.bukkit.event.vehicle.VehicleEnterEvent
 import kotlin.uuid.toKotlinUuid
 
 class ArenaTeleportListener(
-    private val participation: MatchParticipationService,
+    private val restrictions: RestrictionLookup,
     private val lookup: PaperPlayerLookup,
 ) : Listener {
 
@@ -27,7 +26,7 @@ class ArenaTeleportListener(
     }
 
     private fun restrictTeleport(event: PlayerTeleportEvent) {
-        val restrictions = participation.findRestrictions(event.player) ?: return
+        val restrictions = restrictions.of(event.player) ?: return
         // The plugin's own teleports do not always arrive with cause PLUGIN
         val trigger = when {
             lookup.isPluginTeleport(event.player.uniqueId.toKotlinUuid()) -> TeleportTrigger.PLUGIN
@@ -41,6 +40,6 @@ class ArenaTeleportListener(
     @EventHandler
     fun onVehicleEnter(event: VehicleEnterEvent) {
         val player = event.entered as? Player ?: return
-        if (participation.findRestrictions(player)?.horizontalMoveFrozen == true) event.isCancelled = true
+        if (restrictions.of(player)?.horizontalMoveFrozen == true) event.isCancelled = true
     }
 }

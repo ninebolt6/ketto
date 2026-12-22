@@ -17,6 +17,7 @@ import org.bukkit.Material
 import org.bukkit.block.Biome
 import org.bukkit.damage.DamageType
 import org.bukkit.entity.EntityType
+import org.bukkit.event.entity.EntityDamageByEntityEvent
 import org.bukkit.event.entity.PlayerDeathEvent
 import org.bukkit.event.player.PlayerCommandPreprocessEvent
 import org.junit.jupiter.api.AfterEach
@@ -45,6 +46,25 @@ class ArenaMatchListenerTest {
     @AfterEach
     fun tearDown() {
         env.close()
+    }
+
+    @Test
+    fun `winner in the release gap cannot be attacked`() {
+        env.close()
+        env = TestEnv(folder, requiredWins = 1)
+        val arena = env.newArena()
+        val p1 = env.player("Alice")
+        val p2 = env.player("Bob")
+        env.join(p1, arena)
+        env.join(p2, arena)
+        env.tick(6)
+
+        p2.simulateDamage(100.0, genericDamage())
+        assertEquals(ArenaState.Kind.WAITING, env.state())
+
+        p1.simulateDamage(100.0, attackDamage(env.mob(), DamageType.MOB_ATTACK))
+        env.assertFired<EntityDamageByEntityEvent> { event -> event.entity == p1 && event.isCancelled }
+        assertEquals(20.0, p1.health)
     }
 
     @Test

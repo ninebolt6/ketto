@@ -121,6 +121,7 @@ class RecoveryCommandTest {
     fun `reports unavailable when inspection fails`() {
         val failingBackupStore = mockk<SqliteBackupStore>(relaxed = true)
         every { failingBackupStore.inspectBackups() } throws PersistenceException("disk error")
+        every { failingBackupStore.findPending(any<Uuid>()) } returns null
         env.rebuildWith(backupStore = failingBackupStore)
 
         val op = env.opPlayer("Op")

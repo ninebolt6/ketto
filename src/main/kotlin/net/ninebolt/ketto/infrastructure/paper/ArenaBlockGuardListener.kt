@@ -1,6 +1,5 @@
 package net.ninebolt.ketto.infrastructure.paper
 
-import net.ninebolt.ketto.application.MatchParticipationService
 import org.bukkit.Material
 import org.bukkit.Tag
 import org.bukkit.event.Event
@@ -18,12 +17,12 @@ import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.inventory.ItemStack
 
 class ArenaBlockGuardListener(
-    private val participation: MatchParticipationService,
+    private val restrictions: RestrictionLookup,
 ) : Listener {
 
     @EventHandler
     fun onBreak(event: BlockBreakEvent) {
-        if (participation.findRestrictions(event.player)?.blockBreakCancelled == true) {
+        if (restrictions.of(event.player)?.blockBreakCancelled == true) {
             event.isCancelled = true
         }
     }
@@ -36,14 +35,14 @@ class ArenaBlockGuardListener(
             event.isCancelled = true
             return
         }
-        val restrictions = participation.findRestrictions(event.player) ?: return
+        val restrictions = restrictions.of(event.player) ?: return
         if (!restrictions.blockPlaceCancelled) return
         event.isCancelled = true
     }
 
     @EventHandler
     fun onInteract(event: PlayerInteractEvent) {
-        val restrictions = participation.findRestrictions(event.player) ?: return
+        val restrictions = restrictions.of(event.player) ?: return
         if (!restrictions.blockPlaceCancelled) return
         val item = event.item
         if (event.clickedBlock != null && !ignites(item)) {
@@ -77,7 +76,7 @@ class ArenaBlockGuardListener(
         val player = event.player ?: return
         val handItem = player.inventory.getItem(event.hand)
         if (KitOwnership.arenaOf(handItem) != null ||
-            participation.findRestrictions(player)?.blockPlaceCancelled == true
+            restrictions.of(player)?.blockPlaceCancelled == true
         ) {
             event.isCancelled = true
         }
@@ -87,7 +86,7 @@ class ArenaBlockGuardListener(
     fun onHangingPlace(event: HangingPlaceEvent) {
         val player = event.player ?: return
         if (KitOwnership.arenaOf(event.itemStack) != null ||
-            participation.findRestrictions(player)?.blockPlaceCancelled == true
+            restrictions.of(player)?.blockPlaceCancelled == true
         ) {
             event.isCancelled = true
         }
@@ -96,7 +95,7 @@ class ArenaBlockGuardListener(
     @EventHandler
     fun onBucketEmpty(event: PlayerBucketEmptyEvent) {
         if (taggedBucketInHand(event) ||
-            participation.findRestrictions(event.player)?.blockPlaceCancelled == true
+            restrictions.of(event.player)?.blockPlaceCancelled == true
         ) {
             event.isCancelled = true
         }
@@ -111,12 +110,12 @@ class ArenaBlockGuardListener(
     fun onFertilize(event: BlockFertilizeEvent) {
         // Bone meal grows trees and crops, modifying arena blocks
         val player = event.player ?: return
-        if (participation.findRestrictions(player)?.blockPlaceCancelled == true) event.isCancelled = true
+        if (restrictions.of(player)?.blockPlaceCancelled == true) event.isCancelled = true
     }
 
     @EventHandler
     fun onSignChange(event: SignChangeEvent) {
         // Anyone can rewrite an unwaxed sign
-        if (participation.findRestrictions(event.player)?.blockPlaceCancelled == true) event.isCancelled = true
+        if (restrictions.of(event.player)?.blockPlaceCancelled == true) event.isCancelled = true
     }
 }

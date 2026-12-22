@@ -1,5 +1,6 @@
 package net.ninebolt.ketto.infrastructure.paper
 
+import net.ninebolt.ketto.domain.ArenaState
 import net.ninebolt.ketto.infrastructure.paper.fixtures.ArenaPlayerMock
 import net.ninebolt.ketto.infrastructure.paper.fixtures.TestEnv
 import net.ninebolt.ketto.infrastructure.paper.fixtures.breakBlock
@@ -182,5 +183,35 @@ class ArenaGuardRestrictionTest {
             pickupCancelled = true,
             transferCancelled = true,
         )
+    }
+
+    @Test
+    fun `winner keeps restrictions until the deferred release lands`() {
+        env.close()
+        env = TestEnv(folder, requiredWins = 1)
+        val arena = env.newArena()
+        val p1 = env.player("Alice")
+        val p2 = env.player("Bob")
+        env.join(p1, arena)
+        env.join(p2, arena)
+        env.tick(6)
+
+        p2.simulateDamage(100.0, genericDamage())
+        assertEquals(ArenaState.Kind.WAITING, env.state())
+
+        val gapDrop = env.dropEvent(p1)
+        env.fire(gapDrop)
+        assertTrue(gapDrop.isCancelled)
+        val gapPickup = PlayerAttemptPickupItemEvent(p1, env.itemEntity(), 0)
+        env.fire(gapPickup)
+        assertTrue(gapPickup.isCancelled)
+        assertCommandBlocked(p1, true)
+
+        env.runOneShots()
+
+        val freeDrop = env.dropEvent(p1)
+        env.fire(freeDrop)
+        assertFalse(freeDrop.isCancelled)
+        assertCommandBlocked(p1, false)
     }
 }
