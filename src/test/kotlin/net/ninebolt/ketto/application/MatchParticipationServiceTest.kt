@@ -397,7 +397,14 @@ class MatchParticipationServiceTest {
         app.newArena()
         val p1 = app.players.add("Alice")
         val p2 = app.players.add("Bob")
-        assertNull(app.participation.joinConsentedPair(p1.id, p1.name, p2.id, p2.name, arenaId("arena1")))
+        assertNull(
+            app.participation.joinConsentedPair(
+                p1.participant(),
+                p2.participant(),
+                arenaId("arena1"),
+                app.requiredWins,
+            ),
+        )
 
         assertTrue(app.participation.defeat(p2.id, DefeatCause.DEATH))
 
