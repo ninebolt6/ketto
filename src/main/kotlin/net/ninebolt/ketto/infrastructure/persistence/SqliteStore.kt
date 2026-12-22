@@ -12,6 +12,7 @@ import java.util.logging.Logger
 
 // every exception crossing the store boundary exits as PersistenceException so lenient callers cannot be bypassed
 // WAL leaves recent commits in data.db-wal/-shm; back up all three files or copy after a clean shutdown
+@Suppress("TooGenericExceptionCaught")
 class SqliteStore(folder: File, private val logger: Logger) : AutoCloseable {
 
     private val connection: Connection

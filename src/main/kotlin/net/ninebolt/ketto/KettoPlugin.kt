@@ -38,6 +38,7 @@ open class KettoPlugin : JavaPlugin() {
 
     private lateinit var module: PluginModule
 
+    @Suppress("TooGenericExceptionCaught")
     override fun onEnable() {
         saveDefaultConfig()
         val settings = PluginSettings.load(config, logger)

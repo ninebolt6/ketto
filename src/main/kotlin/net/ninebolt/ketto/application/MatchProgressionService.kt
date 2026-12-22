@@ -66,6 +66,7 @@ class MatchProgressionService(
         timers.remove(arenaId)?.cancel()
     }
 
+    @Suppress("TooGenericExceptionCaught")
     internal fun endRound(match: ArenaMatch, outcome: DefeatOutcome.RoundWon, death: Boolean) {
         val arenaId = match.arenaId
         cancelCountdown(arenaId)
@@ -199,6 +200,7 @@ class MatchProgressionService(
         }
     }
 
+    @Suppress("TooGenericExceptionCaught")
     internal fun startInitialCountdown(arenaId: Arena.Id, epoch: Long) {
         runCountdown(arenaId, epoch, ticks = 5) {
             if (abortIfSpawnWorldsMissing(arenaId)) return@runCountdown true
@@ -269,6 +271,7 @@ class MatchProgressionService(
         }
     }
 
+    @Suppress("TooGenericExceptionCaught")
     private fun runCountdown(
         arenaId: Arena.Id,
         epoch: Long,
@@ -365,6 +368,7 @@ class MatchProgressionService(
         null
     }
 
+    @Suppress("TooGenericExceptionCaught")
     private fun stepSafely(description: String, block: () -> Unit) {
         try {
             block()
