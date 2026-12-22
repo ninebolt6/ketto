@@ -148,6 +148,10 @@ ktlint {
     version.set(libs.versions.ktlint.engine.get())
 }
 
+detekt {
+    buildUponDefaultConfig.set(true)
+}
+
 // detekt's unused-code rules require the type-resolution tasks; the untyped aggregate duplicates them
 tasks.named("detekt") {
     enabled = false
