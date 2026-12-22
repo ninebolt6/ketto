@@ -7,5 +7,6 @@ sealed interface LeaveOutcome {
         val opponent: Participant,
         val opponentReturnedToWaiting: Boolean,
     ) : LeaveOutcome
-    data object NotWaiting : LeaveOutcome
+    data class Forfeited(val winner: Participant, val loser: Participant) : LeaveOutcome
+    data object NotParticipant : LeaveOutcome
 }

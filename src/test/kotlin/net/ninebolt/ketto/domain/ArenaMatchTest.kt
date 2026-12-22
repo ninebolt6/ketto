@@ -104,39 +104,30 @@ class ArenaMatchTest {
     }
 
     @Test
-    fun `leave is rejected while active or for a non participant`() {
-        val countdown = match().join(alice).match.join(bob).match
-        assertEquals(LeaveOutcome.NotWaiting, countdown.leave(carol.id).outcome)
-
+    fun `leave during active match forfeits and awards win to opponent`() {
         val ingame = startedMatch()
-        assertEquals(LeaveOutcome.NotWaiting, ingame.leave(alice.id).outcome)
-        assertEquals(2, ingame.participants.size)
-
-        val roundCountdown = ingame.recordDefeat(bob.id, DefeatCause.FALL).match
-        assertEquals(LeaveOutcome.NotWaiting, roundCountdown.leave(alice.id).outcome)
-        assertEquals(2, roundCountdown.participants.size)
-    }
-
-    @Test
-    fun `forfeitActive ends match only while active`() {
-        val onemore = match().join(alice).match
-        assertEquals(ForfeitOutcome.NotActive, onemore.forfeitActive(alice.id).outcome)
-
-        val countdown = onemore.join(bob).match
-        assertEquals(ForfeitOutcome.NotActive, countdown.forfeitActive(alice.id).outcome)
-        assertEquals(ForfeitOutcome.NotParticipant, countdown.forfeitActive(carol.id).outcome)
-
-        val ingame = startedMatch()
-        val fromIngame = ingame.forfeitActive(alice.id)
-        assertEquals(ForfeitOutcome.MatchEnded(bob, alice), fromIngame.outcome)
+        val fromIngame = ingame.leave(alice.id)
+        assertEquals(LeaveOutcome.Forfeited(bob, alice), fromIngame.outcome)
         assertEquals(ArenaState.Kind.WAITING, fromIngame.match.state.kind)
+        assertTrue(fromIngame.match.participants.isEmpty())
         assertTrue(fromIngame.match.epoch > ingame.epoch)
 
         val roundCountdown = ingame.recordDefeat(bob.id, DefeatCause.FALL).match
-        val fromRoundCountdown = roundCountdown.forfeitActive(bob.id)
-        assertEquals(ForfeitOutcome.MatchEnded(alice, bob), fromRoundCountdown.outcome)
+        val fromRoundCountdown = roundCountdown.leave(bob.id)
+        assertEquals(LeaveOutcome.Forfeited(alice, bob), fromRoundCountdown.outcome)
         assertEquals(ArenaState.Kind.WAITING, fromRoundCountdown.match.state.kind)
+        assertTrue(fromRoundCountdown.match.participants.isEmpty())
         assertTrue(fromRoundCountdown.match.epoch > roundCountdown.epoch)
+    }
+
+    @Test
+    fun `leave is rejected for a non participant`() {
+        assertEquals(LeaveOutcome.NotParticipant, match().leave(alice.id).outcome)
+        val countdown = match().join(alice).match.join(bob).match
+        assertEquals(LeaveOutcome.NotParticipant, countdown.leave(carol.id).outcome)
+        val ingame = startedMatch()
+        assertEquals(LeaveOutcome.NotParticipant, ingame.leave(carol.id).outcome)
+        assertEquals(2, ingame.participants.size)
     }
 
     @Test
@@ -303,7 +294,7 @@ class ArenaMatchTest {
     @Test
     fun `leave rejects a non participant while onemore`() {
         val onemore = match().join(alice).match
-        assertEquals(LeaveOutcome.NotWaiting, onemore.leave(bob.id).outcome)
+        assertEquals(LeaveOutcome.NotParticipant, onemore.leave(bob.id).outcome)
         assertEquals(1, onemore.participants.size)
     }
 

@@ -104,9 +104,8 @@ sealed class Message(val key: MessageKey, vararg val args: Arg) {
     data object MatchInGame : Message(MessageKey.MATCH_IN_GAME)
     data object MatchRestorePending : Message(MessageKey.MATCH_RESTORE_PENDING)
     data object MatchLeft : Message(MessageKey.MATCH_LEFT)
+    data object MatchLeftForfeit : Message(MessageKey.MATCH_LEFT_FORFEIT)
     data object MatchNotJoined : Message(MessageKey.MATCH_NOT_JOINED)
-    data object MatchForfeited : Message(MessageKey.MATCH_FORFEITED)
-    data object MatchNotInGame : Message(MessageKey.MATCH_NOT_IN_GAME)
     class MatchCountdownCancelledWaiting(name: String) :
         Message(
             MessageKey.MATCH_COUNTDOWN_CANCELLED_WAITING,
@@ -271,9 +270,8 @@ enum class MessageKey {
     MATCH_IN_GAME,
     MATCH_RESTORE_PENDING,
     MATCH_LEFT,
+    MATCH_LEFT_FORFEIT,
     MATCH_NOT_JOINED,
-    MATCH_FORFEITED,
-    MATCH_NOT_IN_GAME,
     MATCH_COUNTDOWN_CANCELLED_WAITING,
     MATCH_COUNTDOWN_CANCELLED,
     MATCH_TELEPORT_IN,

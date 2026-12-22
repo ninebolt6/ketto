@@ -19,7 +19,6 @@ class KettoCommand(
 
     private val stats = StatsCommand(services.statsService, messenger)
     private val leave = LeaveCommand(services.participation, messenger)
-    private val forfeit = ForfeitCommand(services.participation, messenger)
     private val challenge = ChallengeCommand(services.challenges, messenger)
     private val accept = AcceptCommand(services.challenges, messenger)
     private val deny = DenyCommand(services.challenges, messenger)
@@ -30,7 +29,6 @@ class KettoCommand(
         .executes(send(Message.UsageRoot))
         .then(statsNode())
         .then(Commands.literal("leave").executes(playerOnly { player, _ -> leave.execute(player) }))
-        .then(Commands.literal("forfeit").executes(playerOnly { player, _ -> forfeit.execute(player) }))
         .then(challengeNode())
         .then(Commands.literal("accept").executes(playerOnly { player, _ -> accept.execute(player) }))
         .then(Commands.literal("deny").executes(playerOnly { player, _ -> deny.execute(player) }))

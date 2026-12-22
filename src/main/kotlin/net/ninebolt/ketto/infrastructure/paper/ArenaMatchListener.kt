@@ -133,7 +133,6 @@ internal fun classifyCommand(rawMessage: String): CommandKind {
     return when {
         tokens.size != 2 || (root != "ketto" && root != "ketto:ketto") -> CommandKind.OTHER
         tokens[1].equals("leave", ignoreCase = true) -> CommandKind.LEAVE
-        tokens[1].equals("forfeit", ignoreCase = true) -> CommandKind.FORFEIT
         else -> CommandKind.OTHER
     }
 }

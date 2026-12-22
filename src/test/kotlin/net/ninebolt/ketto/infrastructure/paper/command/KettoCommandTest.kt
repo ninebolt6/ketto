@@ -87,7 +87,7 @@ class KettoCommandTest {
     fun `tab completion keeps the registered name case`() {
         val op = env.opPlayer("Op")
         env.newArena("Arena1")
-        assertTrue(env.tabComplete(op, "").containsAll(listOf("stats", "leave", "forfeit", "cancel", "lobby", "arena")))
+        assertTrue(env.tabComplete(op, "").containsAll(listOf("stats", "leave", "cancel", "lobby", "arena")))
         assertEquals(listOf("Arena1", "create").sorted(), env.tabComplete(op, "arena", "").sorted())
         assertEquals(listOf("Arena1"), env.tabComplete(op, "arena", "arena"))
         assertEquals(
@@ -112,7 +112,6 @@ class KettoCommandTest {
         assertTrue(
             root.getChild("stats").canUse(nonOp) &&
                 root.getChild("leave").canUse(nonOp) &&
-                root.getChild("forfeit").canUse(nonOp) &&
                 root.getChild("cancel").canUse(nonOp),
         )
         assertFalse(root.getChild("lobby").canUse(nonOp))

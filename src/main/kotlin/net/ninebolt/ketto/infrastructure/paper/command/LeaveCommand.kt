@@ -1,6 +1,6 @@
 package net.ninebolt.ketto.infrastructure.paper.command
 
-import net.ninebolt.ketto.application.LeaveError
+import net.ninebolt.ketto.application.LeaveOutput
 import net.ninebolt.ketto.application.MatchParticipationService
 import net.ninebolt.ketto.infrastructure.paper.message.Message
 import net.ninebolt.ketto.infrastructure.paper.message.Messenger
@@ -14,9 +14,9 @@ internal class LeaveCommand(
 
     fun execute(player: Player) {
         when (participation.leave(player.uniqueId.toKotlinUuid())) {
-            null -> messenger.send(player, Message.MatchLeft)
-            LeaveError.NotWaiting -> Unit
-            LeaveError.NotJoined -> messenger.send(player, Message.MatchNotJoined)
+            LeaveOutput.Left -> messenger.send(player, Message.MatchLeft)
+            LeaveOutput.Forfeited -> messenger.send(player, Message.MatchLeftForfeit)
+            LeaveOutput.NotJoined -> messenger.send(player, Message.MatchNotJoined)
         }
     }
 }

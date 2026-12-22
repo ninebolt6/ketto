@@ -26,7 +26,7 @@ data class ParticipantRestrictions private constructor(
                 itemDropCancelled = true,
                 inventoryTransferCancelled = true,
                 itemPickupCancelled = true,
-                commandRestriction = CommandRestriction.FORFEIT_ONLY,
+                commandRestriction = CommandRestriction.LEAVE_ONLY,
             )
 
             ArenaState.Kind.INGAME -> ParticipantRestrictions(
@@ -38,7 +38,7 @@ data class ParticipantRestrictions private constructor(
                 itemDropCancelled = true,
                 inventoryTransferCancelled = true,
                 itemPickupCancelled = true,
-                commandRestriction = CommandRestriction.FORFEIT_ONLY,
+                commandRestriction = CommandRestriction.LEAVE_ONLY,
             )
 
             ArenaState.Kind.COUNTDOWN -> ParticipantRestrictions(

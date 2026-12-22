@@ -4,7 +4,5 @@ package net.ninebolt.ketto.domain
 enum class CommandKind {
     LEAVE,
 
-    FORFEIT,
-
     OTHER,
 }

@@ -55,42 +55,29 @@ data class ArenaMatch private constructor(
         return Transition(advance(ArenaState.Countdown.consented(first, second)), JoinOutcome.MatchReady)
     }
 
-    fun leave(id: Uuid): Transition<LeaveOutcome> = when (val s = state) {
-        is ArenaState.OneMore ->
-            if (s.participant.id == id) {
-                Transition(advance(ArenaState.Waiting), LeaveOutcome.Left(s.participant))
-            } else {
-                Transition(this, LeaveOutcome.NotWaiting)
-            }
+    fun leave(id: Uuid): Transition<LeaveOutcome> {
+        val participant = participant(id) ?: return Transition(this, LeaveOutcome.NotParticipant)
+        return when (val s = state) {
+            is ArenaState.OneMore ->
+                Transition(advance(ArenaState.Waiting), LeaveOutcome.Left(participant))
 
-        is ArenaState.Countdown -> {
-            val leaver = s.participants.firstOrNull { it.id == id }
-            if (leaver == null) {
-                Transition(this, LeaveOutcome.NotWaiting)
-            } else {
+            is ArenaState.Countdown -> {
                 val opponent = if (s.first.id == id) s.second else s.first
                 val next = if (s.consentLocked) ArenaState.Waiting else ArenaState.OneMore(opponent)
                 val outcome = LeaveOutcome.CountdownCancelled(
-                    leaver = leaver,
+                    leaver = participant,
                     opponent = opponent,
                     opponentReturnedToWaiting = !s.consentLocked,
                 )
                 Transition(advance(next), outcome)
             }
-        }
 
-        else -> Transition(this, LeaveOutcome.NotWaiting)
-    }
-
-    fun forfeitActive(id: Uuid): Transition<ForfeitOutcome> {
-        val participant = participant(id) ?: return Transition(this, ForfeitOutcome.NotParticipant)
-        return when (val s = state) {
             is ArenaState.Active -> {
                 val winner = s.participants.first { it.id != id }
-                Transition(finished(), ForfeitOutcome.MatchEnded(winner, participant))
+                Transition(finished(), LeaveOutcome.Forfeited(winner, participant))
             }
 
-            else -> Transition(this, ForfeitOutcome.NotActive)
+            ArenaState.Waiting -> Transition(this, LeaveOutcome.NotParticipant)
         }
     }
 
