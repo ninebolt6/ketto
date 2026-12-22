@@ -26,9 +26,11 @@ import net.ninebolt.ketto.infrastructure.paper.ArenaTeleportListener
 import net.ninebolt.ketto.infrastructure.paper.BackupGameClock
 import net.ninebolt.ketto.infrastructure.paper.LanguageCode
 import net.ninebolt.ketto.infrastructure.paper.LanguageSetting
+import net.ninebolt.ketto.infrastructure.paper.PaperBackupCodec
 import net.ninebolt.ketto.infrastructure.paper.PaperDisplay
-import net.ninebolt.ketto.infrastructure.paper.PaperEquipment
+import net.ninebolt.ketto.infrastructure.paper.PaperInventoryBackup
 import net.ninebolt.ketto.infrastructure.paper.PaperInventorySnapshot
+import net.ninebolt.ketto.infrastructure.paper.PaperKits
 import net.ninebolt.ketto.infrastructure.paper.PaperPlayerLookup
 import net.ninebolt.ketto.infrastructure.paper.PaperPlayers
 import net.ninebolt.ketto.infrastructure.paper.PaperPresentation
@@ -135,14 +137,14 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
         val lobbyRepository = SqliteLobbyRepository(store)
         val signRepository = SqliteArenaSignRepository(store)
         val backupClock = BackupGameClock(backupStore, { gameTimeTicks }, schedulerPort)
-        val equipment = PaperEquipment(
+        val equipment = PaperInventoryBackup(
             backupStore,
-            kitStore,
-            lookup,
-            server = server,
-            backupClock = backupClock,
-            runNextTick = { task -> server.scheduler.runTask(plugin, Runnable { task() }) },
+            backupClock,
+            PaperBackupCodec(backupStore, lookup, backupClock) { task ->
+                server.scheduler.runTask(plugin, Runnable { task() })
+            },
         )
+        val kits = PaperKits(kitStore, lookup, server)
         val presentation = PaperPresentation(server, messenger)
         val display = PaperDisplay(server, messenger, logger)
         val services = KettoServices(
@@ -156,7 +158,7 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
             ),
             runtime = RuntimePorts(
                 backup = equipment,
-                kit = equipment,
+                kit = kits,
                 player = playerPort,
                 world = PaperWorlds(server),
                 scheduler = schedulerPort,
@@ -196,6 +198,7 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
     val signRepository get() = deps.signRepository
     val statsRepository get() = deps.statsRepository
     val equipment get() = deps.equipment
+    val kits get() = deps.kits
     val presentation get() = deps.presentation
     val display get() = deps.display
     val sessions get() = deps.services.sessions
