@@ -16,6 +16,18 @@ data class ParticipantRestrictions private constructor(
     val commandRestriction: CommandRestriction,
 ) {
     companion object {
+        val returning: ParticipantRestrictions = ParticipantRestrictions(
+            horizontalMoveFrozen = false,
+            damagePolicy = DamagePolicy.BLOCKED,
+            teleportRestriction = TeleportRestriction.PLUGIN_ONLY,
+            blockBreakCancelled = true,
+            blockPlaceCancelled = true,
+            itemDropCancelled = true,
+            inventoryTransferCancelled = true,
+            itemPickupCancelled = true,
+            commandRestriction = CommandRestriction.BLOCKED,
+        )
+
         fun forState(kind: ArenaState.Kind): ParticipantRestrictions = when (kind) {
             ArenaState.Kind.ROUNDCOUNTDOWN -> ParticipantRestrictions(
                 horizontalMoveFrozen = true,

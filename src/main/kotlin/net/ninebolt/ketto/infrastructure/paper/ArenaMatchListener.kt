@@ -31,6 +31,7 @@ class ArenaMatchListener(
     private val challenges: ChallengeService,
     private val lookup: PaperPlayerLookup,
     private val messenger: Messenger,
+    private val restrictions: RestrictionLookup,
 ) : Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
@@ -68,12 +69,17 @@ class ArenaMatchListener(
             return
         }
         val player = event.entity as? Player ?: return
-        if (participation.findRestrictions(player)?.damagePolicy == DamagePolicy.BLOCKED) {
+        if (restrictions.of(player)?.damagePolicy == DamagePolicy.BLOCKED) {
             event.isCancelled = true
         }
     }
 
     private fun onEntityDamage(event: EntityDamageByEntityEvent) {
+        val victim = event.entity as? Player
+        if (victim != null && restrictions.of(victim)?.damagePolicy == DamagePolicy.BLOCKED) {
+            event.isCancelled = true
+            return
+        }
         val allowed = DamageAdmission.allows(
             victim = sideOf(event.entity as? Player),
             attacker = sideOf(event.damageSource.causingEntity as? Player),
@@ -119,7 +125,7 @@ class ArenaMatchListener(
 
     @EventHandler
     fun onCommand(event: PlayerCommandPreprocessEvent) {
-        val restrictions = participation.findRestrictions(event.player) ?: return
+        val restrictions = restrictions.of(event.player) ?: return
         if (!restrictions.commandRestriction.allows(classifyCommand(event.message))) {
             event.isCancelled = true
             messenger.send(event.player, Message.CommandBlocked)

@@ -1,6 +1,5 @@
 package net.ninebolt.ketto.infrastructure.paper
 
-import net.ninebolt.ketto.application.MatchParticipationService
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
@@ -13,7 +12,7 @@ import org.bukkit.event.inventory.InventoryPickupItemEvent
 import org.bukkit.event.inventory.InventoryType
 
 class ArenaInventoryGuardListener(
-    private val participation: MatchParticipationService,
+    private val restrictions: RestrictionLookup,
 ) : Listener {
 
     @EventHandler
@@ -30,7 +29,7 @@ class ArenaInventoryGuardListener(
         val top = event.view.topInventory.type
         if (top == InventoryType.CRAFTING || top == InventoryType.PLAYER) return false
         val player = event.whoClicked as? Player ?: return false
-        return participation.findRestrictions(player)?.inventoryTransferCancelled == true
+        return restrictions.of(player)?.inventoryTransferCancelled == true
     }
 
     private fun foreignInventoryOpen(event: InventoryInteractEvent): Boolean {

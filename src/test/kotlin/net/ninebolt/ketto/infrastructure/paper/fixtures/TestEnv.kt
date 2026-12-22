@@ -34,6 +34,7 @@ import net.ninebolt.ketto.infrastructure.paper.PaperPlayers
 import net.ninebolt.ketto.infrastructure.paper.PaperPresentation
 import net.ninebolt.ketto.infrastructure.paper.PaperScheduler
 import net.ninebolt.ketto.infrastructure.paper.PaperWorlds
+import net.ninebolt.ketto.infrastructure.paper.RestrictionLookup
 import net.ninebolt.ketto.infrastructure.paper.command.ArenaCommand
 import net.ninebolt.ketto.infrastructure.paper.command.KettoCommand
 import net.ninebolt.ketto.infrastructure.paper.message.Messenger
@@ -218,15 +219,23 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
     // Registration must unregister first, or rebuildWith would leave handlers holding the old service
     private fun registerListeners() {
         HandlerList.unregisterAll(plugin)
+        val restrictions = RestrictionLookup(participation, deps.services.recovery)
         server.pluginManager.registerEvents(
-            ArenaMatchListener(participation, deps.services.progression, deps.services.challenges, lookup, messenger),
+            ArenaMatchListener(
+                participation,
+                deps.services.progression,
+                deps.services.challenges,
+                lookup,
+                messenger,
+                restrictions,
+            ),
             plugin,
         )
-        server.pluginManager.registerEvents(ArenaBlockGuardListener(participation), plugin)
-        server.pluginManager.registerEvents(ArenaEntityGuardListener(participation), plugin)
-        server.pluginManager.registerEvents(ArenaInventoryGuardListener(participation), plugin)
-        server.pluginManager.registerEvents(ArenaItemGuardListener(participation), plugin)
-        server.pluginManager.registerEvents(ArenaTeleportListener(participation, lookup), plugin)
+        server.pluginManager.registerEvents(ArenaBlockGuardListener(restrictions), plugin)
+        server.pluginManager.registerEvents(ArenaEntityGuardListener(participation, restrictions), plugin)
+        server.pluginManager.registerEvents(ArenaInventoryGuardListener(restrictions), plugin)
+        server.pluginManager.registerEvents(ArenaItemGuardListener(restrictions), plugin)
+        server.pluginManager.registerEvents(ArenaTeleportListener(restrictions, lookup), plugin)
         server.pluginManager.registerEvents(
             ArenaSignListener(participation, signService, deps.services.challenges, messenger),
             plugin,

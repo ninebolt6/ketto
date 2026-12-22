@@ -22,6 +22,7 @@ import kotlin.uuid.toKotlinUuid
 
 class ArenaEntityGuardListener(
     private val participation: MatchParticipationService,
+    private val restrictions: RestrictionLookup,
 ) : Listener {
 
     @EventHandler
@@ -64,7 +65,7 @@ class ArenaEntityGuardListener(
     @EventHandler
     fun onInteractEntity(event: PlayerInteractEntityEvent) {
         val handItem = event.player.inventory.getItem(event.hand)
-        if (participation.findRestrictions(event.player)?.inventoryTransferCancelled == true ||
+        if (restrictions.of(event.player)?.inventoryTransferCancelled == true ||
             KitOwnership.arenaOf(handItem) != null ||
             carriesTaggedItem(event.rightClicked)
         ) {
@@ -98,7 +99,7 @@ class ArenaEntityGuardListener(
 
     @EventHandler
     fun onArmorStandManipulate(event: PlayerArmorStandManipulateEvent) {
-        if (participation.findRestrictions(event.player)?.inventoryTransferCancelled == true ||
+        if (restrictions.of(event.player)?.inventoryTransferCancelled == true ||
             KitOwnership.arenaOf(event.playerItem) != null ||
             KitOwnership.arenaOf(event.armorStandItem) != null
         ) {
@@ -109,7 +110,7 @@ class ArenaEntityGuardListener(
     @EventHandler
     fun onLeashEntity(event: PlayerLeashEntityEvent) {
         val handItem = event.player.inventory.getItem(event.hand)
-        if (participation.findRestrictions(event.player)?.inventoryTransferCancelled == true ||
+        if (restrictions.of(event.player)?.inventoryTransferCancelled == true ||
             KitOwnership.arenaOf(handItem) != null ||
             carriesTaggedItem(event.entity)
         ) {
