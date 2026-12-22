@@ -4,6 +4,7 @@ import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent
 import net.ninebolt.ketto.application.ChallengeService
 import net.ninebolt.ketto.application.MatchParticipationService
 import net.ninebolt.ketto.application.MatchProgressionService
+import net.ninebolt.ketto.domain.ArenaState
 import net.ninebolt.ketto.domain.CommandKind
 import net.ninebolt.ketto.domain.DamageAdmission
 import net.ninebolt.ketto.domain.DamagePolicy
@@ -38,13 +39,17 @@ class ArenaMatchListener(
     fun onDeath(event: PlayerDeathEvent) {
         val player = event.entity
         val id = player.uniqueId.toKotlinUuid()
-        if (participation.findMatchOf(id)?.keepsInventoryOnDeath != true) return
-        event.keepInventory = true
-        event.drops.clear()
-        // keepInventory protects only items, not experience
-        event.droppedExp = 0
-        event.keepLevel = true
-        if (!participation.defeat(id, DefeatCause.DEATH)) {
+        val paired = participation.findMatchOf(id)?.state is ArenaState.Paired
+        val custody = restrictions.custodyOutstanding(player)
+        if (!paired && !custody) return
+        if (custody) {
+            event.keepInventory = true
+            event.drops.clear()
+            // keepInventory protects only items, not experience
+            event.droppedExp = 0
+            event.keepLevel = true
+        }
+        if (paired && !participation.defeat(id, DefeatCause.DEATH)) {
             participation.requestRespawn(id)
         }
     }

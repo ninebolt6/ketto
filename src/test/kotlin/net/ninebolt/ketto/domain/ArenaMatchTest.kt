@@ -281,17 +281,6 @@ class ArenaMatchTest {
     }
 
     @Test
-    fun `death keeps the inventory only while a pair is committed`() {
-        ArenaState.Kind.entries.forEach { kind ->
-            val match = matchForKind(kind)
-            val paired = kind == ArenaState.Kind.COUNTDOWN ||
-                kind == ArenaState.Kind.ROUNDCOUNTDOWN ||
-                kind == ArenaState.Kind.INGAME
-            assertEquals(paired, match.keepsInventoryOnDeath, "$kind.keepsInventoryOnDeath")
-        }
-    }
-
-    @Test
     fun `leave rejects a non participant while onemore`() {
         val onemore = match().join(alice).match
         assertEquals(LeaveOutcome.NotParticipant, onemore.leave(bob.id).outcome)

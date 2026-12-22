@@ -100,7 +100,7 @@ class ArenaMatchListenerTest {
     }
 
     @Test
-    fun `participant death during countdown respawns and the match still starts`() {
+    fun `participant death during countdown drops inventory and the match still starts`() {
         val arena = env.newArena()
         val p1 = env.player("Alice")
         val p2 = env.player("Bob")
@@ -109,7 +109,7 @@ class ArenaMatchListenerTest {
         assertEquals(ArenaState.Kind.COUNTDOWN, env.state())
 
         p1.simulateDamage(100.0, genericDamage())
-        env.assertFired<PlayerDeathEvent> { event -> event.keepInventory && event.keepLevel }
+        env.assertFired<PlayerDeathEvent> { event -> !event.keepInventory && !event.keepLevel }
         assertEquals(ArenaState.Kind.COUNTDOWN, env.state())
         assertEquals(arena, env.sessions.findArenaIdOf(p1.uuid))
 
@@ -120,6 +120,22 @@ class ArenaMatchListenerTest {
         assertTrue(p2.hasTeleported())
         assertNull(env.statsRepository.find(p1.uuid))
         assertNull(env.statsRepository.find(p2.uuid))
+    }
+
+    @Test
+    fun `winner death before the deferred release still keeps the inventory`() {
+        env.close()
+        env = TestEnv(folder, requiredWins = 1)
+        val (p1, p2) = env.twoPlayerIngame()
+
+        p2.simulateDamage(100.0, genericDamage())
+        assertEquals(ArenaState.Kind.WAITING, env.state())
+
+        // Custody-holders cannot be damaged, so death can only arrive through a non-damage path
+        val gapDeath = PlayerDeathEvent(p1, genericDamage(), mutableListOf(), 0, null, false)
+        env.fire(gapDeath)
+        assertTrue(gapDeath.keepInventory)
+        assertTrue(gapDeath.keepLevel)
     }
 
     @Test
