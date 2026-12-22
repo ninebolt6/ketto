@@ -5,7 +5,6 @@ import net.ninebolt.ketto.application.port.BackupRef
 import net.ninebolt.ketto.domain.ArenaState
 import net.ninebolt.ketto.domain.DefeatCause
 import net.ninebolt.ketto.domain.MatchId
-import net.ninebolt.ketto.domain.Participant
 import net.ninebolt.ketto.domain.fixtures.arenaId
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
@@ -431,51 +430,6 @@ class MatchParticipationServiceTest {
         assertEquals(JoinOutput.Rejected, app.participation.join(p.id, p.name, arenaId("arena1")))
         assertNull(app.sessions.findArenaIdOf(p.id))
         assertTrue(app.equipment.restored.isEmpty())
-    }
-
-    @Test
-    fun `restorePending ignores a joined player`() {
-        val app = TestApp()
-        app.newArena()
-        val p = app.players.add("Alice")
-        app.participation.join(p.id, p.name, arenaId("arena1"))
-        app.recovery.backupBeforeMatch(listOf(Participant.new(p.id, p.name)))
-
-        app.participation.restorePending(p.id)
-
-        assertTrue(app.equipment.restored.isEmpty())
-        assertTrue(app.equipment.resumedCorrections.isEmpty())
-        assertNotNull(app.recovery.findPending(p.id))
-    }
-
-    @Test
-    fun `restorePending without a pending backup does nothing`() {
-        val app = TestApp()
-        val p = app.players.add("Alice")
-        app.participation.restorePending(p.id)
-        assertTrue(app.equipment.restored.isEmpty())
-        assertTrue(p.events.isEmpty())
-    }
-
-    @Test
-    fun `restorePending resumes a vitals correction even without a pending backup`() {
-        val app = TestApp()
-        val p = app.players.add("Alice")
-        app.participation.restorePending(p.id)
-        assertEquals(listOf(p.id), app.equipment.resumedCorrections)
-    }
-
-    @Test
-    fun `restorePending keeps the pending backup when no handle exists`() {
-        val app = TestApp()
-        val p = app.players.add("Alice")
-        app.equipment.seedBackup(BackupRef.new(MatchId.new(), p.id, p.name))
-        app.players.disconnect(p)
-
-        app.participation.restorePending(p.id)
-
-        assertTrue(app.equipment.restored.isEmpty())
-        assertNotNull(app.recovery.findPending(p.id))
     }
 
     @Test

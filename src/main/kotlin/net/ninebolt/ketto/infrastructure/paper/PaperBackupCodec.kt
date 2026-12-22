@@ -13,17 +13,15 @@ import net.ninebolt.ketto.infrastructure.persistence.PersistedPotionEffect
 import net.ninebolt.ketto.infrastructure.persistence.SqliteBackupStore
 import org.bukkit.entity.Player
 import org.bukkit.potion.PotionEffectType
-import kotlin.uuid.Uuid
 
 class PaperBackupCodec(
     private val backupStore: SqliteBackupStore,
     private val lookup: PaperPlayerLookup,
+    private val vitalsSettle: PaperVitalsSettle,
     backupClock: BackupGameClock,
-    runNextTick: (() -> Unit) -> Unit,
 ) {
 
     private val persistedPotionEffects = PaperPotionEffects(backupClock)
-    private val vitalsSettle = PaperVitalsSettle(backupStore, lookup, runNextTick)
 
     fun capture(match: MatchId, participant: Participant, capturedAtTick: Long): PersistedBackup {
         val player = lookup.find(participant.id)
@@ -130,8 +128,6 @@ class PaperBackupCodec(
             0.0
         }
     }
-
-    fun restoreVitalsCorrection(playerId: Uuid) = vitalsSettle.restoreVitalsCorrection(playerId)
 
     private fun restoreCappedState(
         player: Player,

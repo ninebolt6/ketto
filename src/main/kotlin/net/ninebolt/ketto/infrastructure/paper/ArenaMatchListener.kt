@@ -3,7 +3,7 @@ package net.ninebolt.ketto.infrastructure.paper
 import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent
 import net.ninebolt.ketto.application.ChallengeService
 import net.ninebolt.ketto.application.MatchParticipationService
-import net.ninebolt.ketto.application.MatchProgressionService
+import net.ninebolt.ketto.application.PlayerReleaseService
 import net.ninebolt.ketto.domain.ArenaState
 import net.ninebolt.ketto.domain.CommandKind
 import net.ninebolt.ketto.domain.DamageAdmission
@@ -28,7 +28,7 @@ import kotlin.uuid.toKotlinUuid
 
 class ArenaMatchListener(
     private val participation: MatchParticipationService,
-    private val progression: MatchProgressionService,
+    private val release: PlayerReleaseService,
     private val challenges: ChallengeService,
     private val lookup: PaperPlayerLookup,
     private val messenger: Messenger,
@@ -50,19 +50,19 @@ class ArenaMatchListener(
             event.keepLevel = true
         }
         if (paired && !participation.defeat(id, DefeatCause.DEATH)) {
-            participation.requestRespawn(id)
+            release.requestRespawn(id)
         }
     }
 
     @EventHandler(priority = EventPriority.HIGH)
     fun onPostRespawn(event: PlayerPostRespawnEvent) {
-        participation.respawned(event.player.uniqueId.toKotlinUuid())
+        release.respawned(event.player.uniqueId.toKotlinUuid())
     }
 
     @EventHandler(priority = EventPriority.HIGH)
     fun onGameModeChange(event: PlayerGameModeChangeEvent) {
         if (event.cause != PlayerGameModeChangeEvent.Cause.HARDCORE_DEATH) return
-        if (progression.consumeHardcoreSpectatorOverride(event.player.uniqueId.toKotlinUuid())) {
+        if (release.consumeHardcoreSpectatorOverride(event.player.uniqueId.toKotlinUuid())) {
             event.isCancelled = true
         }
     }
@@ -108,7 +108,7 @@ class ArenaMatchListener(
 
     @EventHandler
     fun onJoin(event: PlayerJoinEvent) {
-        participation.restorePending(event.player.uniqueId.toKotlinUuid())
+        release.restorePending(event.player.uniqueId.toKotlinUuid())
     }
 
     @EventHandler

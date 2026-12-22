@@ -47,6 +47,7 @@ class TestApp(requiredWins: Int = 3, val challengeTimeoutSeconds: Long = 60) {
     val pendingRecovery = services.pendingRecovery
     val signService = services.signService
     val statsService = services.statsService
+    val release = services.release
     val progression = services.progression
     val participation = services.participation
     val challenges = services.challenges
@@ -56,7 +57,7 @@ class TestApp(requiredWins: Int = 3, val challengeTimeoutSeconds: Long = 60) {
     val lobbyService = services.lobbyService
 
     init {
-        players.postRespawn = { participation.respawned(it.id) }
+        players.postRespawn = { release.respawned(it.id) }
     }
 
     fun newArena(name: String = "arena1", enabled: Boolean = true): Arena.Id {

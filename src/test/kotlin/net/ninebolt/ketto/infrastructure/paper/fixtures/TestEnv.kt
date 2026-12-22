@@ -36,6 +36,7 @@ import net.ninebolt.ketto.infrastructure.paper.PaperPlayerLookup
 import net.ninebolt.ketto.infrastructure.paper.PaperPlayers
 import net.ninebolt.ketto.infrastructure.paper.PaperPresentation
 import net.ninebolt.ketto.infrastructure.paper.PaperScheduler
+import net.ninebolt.ketto.infrastructure.paper.PaperVitalsSettle
 import net.ninebolt.ketto.infrastructure.paper.PaperWorlds
 import net.ninebolt.ketto.infrastructure.paper.RestrictionLookup
 import net.ninebolt.ketto.infrastructure.paper.command.ArenaCommand
@@ -140,12 +141,14 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
         val lobbyRepository = SqliteLobbyRepository(store)
         val signRepository = SqliteArenaSignRepository(store)
         val backupClock = BackupGameClock(backupStore, SqliteBackupClockStore(store), { gameTimeTicks }, schedulerPort)
+        val vitalsSettle = PaperVitalsSettle(backupStore, lookup) { task ->
+            server.scheduler.runTask(plugin, Runnable { task() })
+        }
         val equipment = PaperInventoryBackup(
             backupStore,
             backupClock,
-            PaperBackupCodec(backupStore, lookup, backupClock) { task ->
-                server.scheduler.runTask(plugin, Runnable { task() })
-            },
+            PaperBackupCodec(backupStore, lookup, vitalsSettle, backupClock),
+            vitalsSettle,
         )
         val kits = PaperKits(kitStore, lookup, server)
         val presentation = PaperPresentation(server, messenger)
@@ -228,7 +231,7 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
         server.pluginManager.registerEvents(
             ArenaMatchListener(
                 participation,
-                deps.services.progression,
+                deps.services.release,
                 deps.services.challenges,
                 lookup,
                 messenger,

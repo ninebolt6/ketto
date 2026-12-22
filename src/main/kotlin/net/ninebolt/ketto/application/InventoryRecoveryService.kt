@@ -9,8 +9,6 @@ import net.ninebolt.ketto.application.port.PlayerHandle
 import net.ninebolt.ketto.application.port.PlayerPort
 import net.ninebolt.ketto.application.port.ReturnState
 import net.ninebolt.ketto.application.port.StoredBackup
-import net.ninebolt.ketto.domain.MatchId
-import net.ninebolt.ketto.domain.Participant
 import java.util.logging.Level
 import java.util.logging.Logger
 import kotlin.uuid.Uuid
@@ -23,10 +21,6 @@ class InventoryRecoveryService(
     private val displayPort: DisplayPort,
     private val logger: Logger,
 ) {
-    fun backupBeforeMatch(participants: List<Participant>) {
-        backupPort.backupBeforeMatch(MatchId.new(), participants)
-    }
-
     fun custodyOutstanding(playerId: Uuid): Boolean = try {
         backupPort.findPending(playerId) != null
     } catch (e: PersistenceException) {

@@ -29,7 +29,7 @@ class InventoryRecoveryServiceTest {
         p.dead = true
         app.equipment.seedBackup(backupRef(p.id, p.name))
 
-        app.participation.restorePending(p.id)
+        app.release.restorePending(p.id)
         app.scheduler.runOneShots()
 
         assertEquals(listOf("respawn", "extinguish", "restore", "teleport"), p.events)
@@ -73,7 +73,7 @@ class InventoryRecoveryServiceTest {
         val p = app.players.add("Alice")
         app.equipment.seedBackup(backupRef(p.id, p.name))
 
-        app.participation.restorePending(p.id)
+        app.release.restorePending(p.id)
 
         assertEquals(1, app.equipment.restored.size)
         assertNull(app.recovery.findPending(p.id))
@@ -88,7 +88,7 @@ class InventoryRecoveryServiceTest {
         app.equipment.returnMovement = movement
         app.equipment.seedBackup(backupRef(p.id, p.name))
 
-        app.participation.restorePending(p.id)
+        app.release.restorePending(p.id)
 
         assertEquals(listOf(movement), p.movements)
     }
@@ -108,7 +108,7 @@ class InventoryRecoveryServiceTest {
             p.teleportSucceeds = teleportAttempts > 1
         }
 
-        app.participation.restorePending(p.id)
+        app.release.restorePending(p.id)
 
         assertEquals(listOf(app.equipment.returnPosition, lobby), p.teleports)
         assertTrue(p.movements.isEmpty())
@@ -143,7 +143,7 @@ class InventoryRecoveryServiceTest {
         assertEquals(pending, app.recovery.findPending(p2.id))
 
         p2.online = true
-        app.participation.restorePending(p2.id)
+        app.release.restorePending(p2.id)
         app.scheduler.runOneShots()
         assertEquals(1, app.equipment.restored.count { it.playerId == p1.id })
         assertEquals(1, app.equipment.restored.count { it.playerId == p2.id })
@@ -187,7 +187,7 @@ class InventoryRecoveryServiceTest {
         assertEquals(1, app.equipment.storedBackups.size)
 
         p2.online = true
-        app.participation.restorePending(p2.id)
+        app.release.restorePending(p2.id)
         assertEquals(2, app.equipment.restored.size)
         assertTrue(app.equipment.storedBackups.isEmpty())
         assertNull(app.recovery.findPending(p2.id))
@@ -202,11 +202,11 @@ class InventoryRecoveryServiceTest {
         app.equipment.seedBackup(ref)
 
         val squatter = app.players.add("Alice")
-        app.participation.restorePending(squatter.id)
+        app.release.restorePending(squatter.id)
         assertTrue(app.equipment.restored.isEmpty())
 
         val renamed = app.players.add("Alice2", original.id)
-        app.participation.restorePending(renamed.id)
+        app.release.restorePending(renamed.id)
         assertEquals(1, app.equipment.restored.size)
         assertTrue(app.equipment.storedBackups.isEmpty())
     }
@@ -219,7 +219,7 @@ class InventoryRecoveryServiceTest {
         app.equipment.seedBackup(ref)
         app.equipment.failOnDiscard = true
 
-        app.participation.restorePending(p.id)
+        app.release.restorePending(p.id)
         assertEquals(1, app.equipment.restored.size)
         assertTrue(app.equipment.storedBackups.containsKey(ref.backupId))
         assertTrue(app.logger.reports.any { it.message.contains("Could not discard") })
@@ -232,10 +232,10 @@ class InventoryRecoveryServiceTest {
 
         assertFalse(app.recovery.custodyOutstanding(p.id))
 
-        app.recovery.backupBeforeMatch(listOf(Participant.new(p.id, p.name)))
+        app.equipment.backupBeforeMatch(MatchId.new(), listOf(Participant.new(p.id, p.name)))
         assertTrue(app.recovery.custodyOutstanding(p.id))
 
-        app.participation.restorePending(p.id)
+        app.release.restorePending(p.id)
 
         assertFalse(app.recovery.custodyOutstanding(p.id))
     }
@@ -259,12 +259,12 @@ class InventoryRecoveryServiceTest {
         app.equipment.seedBackup(ref)
         app.equipment.failOnRestore = true
 
-        app.participation.restorePending(p.id)
+        app.release.restorePending(p.id)
         assertTrue(app.equipment.restored.isEmpty())
         assertNotNull(app.recovery.findPending(p.id))
         assertTrue(p.teleports.isEmpty())
         app.equipment.failOnRestore = false
-        app.participation.restorePending(p.id)
+        app.release.restorePending(p.id)
         assertEquals(1, app.equipment.restored.size)
         assertEquals(listOf(app.equipment.returnPosition), p.teleports)
     }
@@ -295,7 +295,7 @@ class InventoryRecoveryServiceTest {
         app.equipment.seedBackup(ref)
         app.equipment.failOnRestoreVitalsCorrection = true
 
-        app.participation.restorePending(p.id)
+        app.release.restorePending(p.id)
 
         assertEquals(1, app.equipment.restored.size)
         assertNull(app.recovery.findPending(p.id))
@@ -333,7 +333,7 @@ class InventoryRecoveryServiceTest {
 
         p2.online = true
         p2.dead = false
-        app.participation.restorePending(p2.id)
+        app.release.restorePending(p2.id)
         assertTrue(app.equipment.restored.any { it.playerId == p2.id })
         assertNull(app.recovery.findPending(p2.id))
     }
@@ -468,9 +468,9 @@ class InventoryRecoveryServiceTest {
         val app = TestApp()
         val p = app.players.add("Alice")
         val participant = Participant.new(p.id, p.name)
-        app.recovery.backupBeforeMatch(listOf(participant))
+        app.equipment.backupBeforeMatch(MatchId.new(), listOf(participant))
         val stale = app.recovery.findPending(p.id)!!
-        app.recovery.backupBeforeMatch(listOf(participant))
+        app.equipment.backupBeforeMatch(MatchId.new(), listOf(participant))
 
         assertNull(app.recovery.restoreNow(p, stale))
 

@@ -62,12 +62,18 @@ class KettoServices(
         playerPort = runtime.player,
         logger = logger,
     )
+    val release = PlayerReleaseService(
+        sessions = sessions,
+        runtime = runtime,
+        recovery = recovery,
+        logger = logger,
+    )
     val progression = MatchProgressionService(
         sessions = sessions,
         signService = signService,
         statsService = statsService,
         runtime = runtime,
-        recovery = recovery,
+        release = release,
         logger = logger,
     )
     val participation = MatchParticipationService(

@@ -1,6 +1,5 @@
 package net.ninebolt.ketto.application
 
-import net.ninebolt.ketto.application.port.BackupRef
 import net.ninebolt.ketto.application.port.Cancellation
 import net.ninebolt.ketto.application.port.PersistenceException
 import net.ninebolt.ketto.application.port.PlayerHandle
@@ -9,6 +8,7 @@ import net.ninebolt.ketto.domain.ArenaMatch
 import net.ninebolt.ketto.domain.ArenaState
 import net.ninebolt.ketto.domain.DefeatCause
 import net.ninebolt.ketto.domain.DefeatOutcome
+import net.ninebolt.ketto.domain.MatchId
 import net.ninebolt.ketto.domain.Participant
 import net.ninebolt.ketto.domain.SlottedParticipant
 import java.util.logging.Level
@@ -25,9 +25,10 @@ class MatchProgressionService(
     private val signService: ArenaSignService,
     private val statsService: PlayerStatsService,
     runtime: RuntimePorts,
-    private val recovery: InventoryRecoveryService,
+    private val release: PlayerReleaseService,
     private val logger: Logger,
 ) {
+    private val backupPort = runtime.backup
     private val kitPort = runtime.kit
     private val playerPort = runtime.player
     private val worldPort = runtime.world
@@ -36,14 +37,6 @@ class MatchProgressionService(
     private val displayPort = runtime.display
 
     private val timers = mutableMapOf<Arena.Id, Cancellation>()
-    private val championFireworksAfterRespawn = mutableSetOf<Uuid>()
-    private val hardcoreSpectatorOverrides = mutableSetOf<Uuid>()
-
-    fun requestRespawn(playerId: Uuid) {
-        schedulerPort.schedule(0) {
-            playerPort.findHandle(playerId)?.takeIf { it.dead }?.respawn()
-        }
-    }
 
     fun abort(arenaId: Arena.Id) {
         cancelCountdown(arenaId)
@@ -51,17 +44,8 @@ class MatchProgressionService(
         val step = sessions.transact(arenaId) { it.abort() } ?: return
         discardKitResidue(arenaId)
         val left = step.outcome
-        val pendingRefs = left.map { it to pendingOrNull(it.id) }
-        pendingRefs.forEach { (participant, ref) ->
-            val handle = playerPort.findHandle(participant.id) ?: return@forEach
-            if (handle.dead) {
-                deferReleaseUntilRespawn(participant.id, ref, stripWhenMissing = wasActive)
-            } else if (wasActive) {
-                release(handle, ref)
-            } else {
-                ref?.let { recovery.restoreNow(handle, it) }
-            }
-        }
+        val pendingRefs = left.map { it to release.pendingOrNull(it.id) }
+        pendingRefs.forEach { (participant, ref) -> release.releaseAborted(participant.id, ref, wasActive) }
         stepSafely("refresh the sign of arena ${arenaId.name}") { signService.refreshSign(step.match) }
     }
 
@@ -124,8 +108,8 @@ class MatchProgressionService(
         cancelCountdown(arenaId)
 
         // Backup refs must be secured first: the committing transition has already unregistered both participants
-        val winnerRef = pendingOrNull(winner.id)
-        val loserRef = pendingOrNull(loser.id)
+        val winnerRef = release.pendingOrNull(winner.id)
+        val loserRef = release.pendingOrNull(loser.id)
         if (winnerRef == null || loserRef == null) {
             logger.severe(
                 "Match in arena ${arenaId.name} ended without a pending backup; retained rows restore on next login",
@@ -140,9 +124,9 @@ class MatchProgressionService(
 
         stepSafely("release the winner of arena ${arenaId.name}") {
             if (cause == DefeatCause.DEATH) {
-                releaseWinnerAfterDeath(winner.id, winnerRef, championFirework = cause != DefeatCause.FORFEIT)
+                release.releaseWinnerAfterDeath(winner.id, winnerRef)
             } else {
-                releaseNowOrAfterRespawn(
+                release.releaseNowOrAfterRespawn(
                     winner.id,
                     winnerRef,
                     championFirework = cause != DefeatCause.FORFEIT,
@@ -152,34 +136,15 @@ class MatchProgressionService(
 
         stepSafely("release the loser of arena ${arenaId.name}") {
             if (cause == DefeatCause.DEATH) {
-                deferReleaseUntilRespawn(loser.id, loserRef)
+                release.deferReleaseUntilRespawn(loser.id, loserRef)
             } else {
-                playerPort.findHandle(loser.id)?.let { h ->
-                    if (h.dead) {
-                        deferReleaseUntilRespawn(loser.id, loserRef)
-                    } else {
-                        release(h, loserRef)
-                    }
-                }
+                release.releaseNowOrAfterRespawn(loser.id, loserRef)
             }
         }
 
         stepSafely("record the result of arena ${arenaId.name}") { recordResult(winner, loser) }
         stepSafely("refresh the sign of arena ${arenaId.name}") { signService.refreshSign(match) }
     }
-
-    fun releaseAfterRespawn(playerId: Uuid) {
-        val handle = playerPort.findHandle(playerId)?.takeIf { it.online && !it.dead } ?: return
-        val championFirework = championFireworksAfterRespawn.remove(playerId)
-        val restored = pendingOrNull(playerId)?.let { release(handle, it) } == true
-        if (restored) {
-            hardcoreSpectatorOverrides += playerId
-            schedulerPort.schedule(0) { hardcoreSpectatorOverrides -= playerId }
-        }
-        if (championFirework) presentationPort.championFirework(playerId)
-    }
-
-    fun consumeHardcoreSpectatorOverride(playerId: Uuid): Boolean = hardcoreSpectatorOverrides.remove(playerId)
 
     // Stats failures are reported per participant so one failure never blocks the other's record
     private fun recordResult(winner: Participant, loser: Participant) {
@@ -213,7 +178,7 @@ class MatchProgressionService(
             }
             if (online.any { (_, h) -> h.dead }) return@runCountdown false
             try {
-                recovery.backupBeforeMatch(match.participants)
+                backupPort.backupBeforeMatch(MatchId.new(), match.participants)
             } catch (e: PersistenceException) {
                 logger.log(
                     Level.SEVERE,
@@ -328,49 +293,6 @@ class MatchProgressionService(
         kitPort.applyKit(arenaId, participant.id)
     }
 
-    private fun release(handle: PlayerHandle, ref: BackupRef?): Boolean {
-        handle.extinguishFire()
-        val output = ref?.let { restoreQuietly(handle, it) }
-        val restored = output != null
-        if (!restored) {
-            stripQuietly(handle)
-            handle.clearPotionEffects()
-            displayPort.clearScoreboard(handle.id)
-            logger.severe(
-                "Could not restore the inventory for ${handle.name} (${handle.id}); " +
-                    "match items removed, any retained backup restores on next login",
-            )
-        }
-        recovery.teleportBack(handle, output?.returnState)
-        return restored
-    }
-
-    private fun restoreQuietly(handle: PlayerHandle, ref: BackupRef): RestoreOutput? = try {
-        recovery.restoreNow(handle, ref)
-    } catch (e: PersistenceException) {
-        logger.log(
-            Level.SEVERE,
-            "Could not restore the inventory for ${handle.name} (${handle.id}); backup retained",
-            e,
-        )
-        null
-    }
-
-    private fun stripQuietly(handle: PlayerHandle) {
-        try {
-            kitPort.stripKit(handle.id)
-        } catch (e: PersistenceException) {
-            logger.log(Level.SEVERE, "Could not remove match items for ${handle.name} (${handle.id})", e)
-        }
-    }
-
-    private fun pendingOrNull(playerId: Uuid): BackupRef? = try {
-        recovery.findPending(playerId)
-    } catch (e: PersistenceException) {
-        logger.log(Level.SEVERE, "Could not read the pending backup for $playerId; treating it as missing", e)
-        null
-    }
-
     @Suppress("TooGenericExceptionCaught")
     private fun stepSafely(description: String, block: () -> Unit) {
         try {
@@ -378,35 +300,6 @@ class MatchProgressionService(
         } catch (e: Exception) {
             logger.log(Level.SEVERE, "Could not $description; continuing cleanup", e)
         }
-    }
-
-    private fun releaseNowOrAfterRespawn(
-        playerId: Uuid,
-        ref: BackupRef?,
-        championFirework: Boolean = false,
-    ) {
-        val handle = playerPort.findHandle(playerId) ?: return
-        if (!handle.dead) {
-            release(handle, ref)
-            if (championFirework) presentationPort.championFirework(playerId)
-            return
-        }
-        if (championFirework) championFireworksAfterRespawn += playerId
-        deferReleaseUntilRespawn(playerId, ref)
-    }
-
-    private fun deferReleaseUntilRespawn(
-        playerId: Uuid,
-        ref: BackupRef?,
-        stripWhenMissing: Boolean = true,
-    ) {
-        val handle = playerPort.findHandle(playerId)
-        if (handle != null && ref == null && stripWhenMissing) {
-            stripQuietly(handle)
-            handle.clearPotionEffects()
-            displayPort.clearScoreboard(handle.id)
-        }
-        requestRespawn(playerId)
     }
 
     private fun scheduleDeferred(playerId: Uuid, valid: () -> Boolean, action: (PlayerHandle) -> Unit) {
@@ -418,30 +311,6 @@ class MatchProgressionService(
                 if (!valid()) return@schedule
             }
             action(h)
-        }
-    }
-
-    private fun releaseWinnerAfterDeath(
-        playerId: Uuid,
-        ref: BackupRef?,
-        championFirework: Boolean,
-    ) {
-        val handle = playerPort.findHandle(playerId) ?: return
-        if (handle.dead) {
-            if (championFirework) championFireworksAfterRespawn += playerId
-            deferReleaseUntilRespawn(playerId, ref)
-            return
-        }
-        schedulerPort.schedule(0) {
-            if (ref != null && recovery.findPending(playerId) != ref) return@schedule
-            val current = playerPort.findHandle(playerId)?.takeIf { it.online } ?: return@schedule
-            if (current.dead) {
-                if (championFirework) championFireworksAfterRespawn += playerId
-                deferReleaseUntilRespawn(playerId, ref)
-                return@schedule
-            }
-            release(current, ref)
-            if (championFirework) presentationPort.championFirework(playerId)
         }
     }
 
