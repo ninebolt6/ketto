@@ -25,7 +25,6 @@
     <ID>TooGenericExceptionCaught:PaperScheduler.kt:PaperScheduler$e: Exception</ID>
     <ID>TooGenericExceptionCaught:PaperScheduler.kt:PaperScheduler.&lt;no name provided&gt;$e: Exception</ID>
     <ID>TooGenericExceptionCaught:SqliteStore.kt:SqliteStore$e: Throwable</ID>
-    <ID>TooManyFunctions:ArenaGuardListener.kt:ArenaGuardListener : Listener</ID>
     <ID>TooManyFunctions:ArenaMatch.kt:ArenaMatch</ID>
     <ID>TooManyFunctions:ArenaSessions.kt:ArenaSessions</ID>
     <ID>TooManyFunctions:MatchProgressionService.kt:MatchProgressionService</ID>

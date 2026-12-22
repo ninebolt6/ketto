@@ -53,7 +53,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-class ArenaGuardListenerOwnershipTest {
+class ArenaGuardOwnershipTest {
 
     @TempDir
     lateinit var folder: File

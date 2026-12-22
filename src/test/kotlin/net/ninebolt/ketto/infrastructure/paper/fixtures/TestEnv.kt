@@ -17,8 +17,9 @@ import net.ninebolt.ketto.domain.Arena
 import net.ninebolt.ketto.domain.WorldPosition
 import net.ninebolt.ketto.domain.fixtures.arenaId
 import net.ninebolt.ketto.infrastructure.paper.ArenaBlockGuardListener
-import net.ninebolt.ketto.infrastructure.paper.ArenaGuardListener
+import net.ninebolt.ketto.infrastructure.paper.ArenaEntityGuardListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaInventoryGuardListener
+import net.ninebolt.ketto.infrastructure.paper.ArenaItemGuardListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaMatchListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaSignListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaTeleportListener
@@ -222,8 +223,9 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
             plugin,
         )
         server.pluginManager.registerEvents(ArenaBlockGuardListener(participation), plugin)
-        server.pluginManager.registerEvents(ArenaGuardListener(participation), plugin)
+        server.pluginManager.registerEvents(ArenaEntityGuardListener(participation), plugin)
         server.pluginManager.registerEvents(ArenaInventoryGuardListener(participation), plugin)
+        server.pluginManager.registerEvents(ArenaItemGuardListener(participation), plugin)
         server.pluginManager.registerEvents(ArenaTeleportListener(participation, lookup), plugin)
         server.pluginManager.registerEvents(ArenaSignListener(participation, signService, messenger), plugin)
     }
