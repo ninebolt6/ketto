@@ -19,7 +19,6 @@ class MatchParticipationService(
     private val presentationPort: PresentationPort,
     private val recovery: InventoryRecoveryService,
     private val progression: MatchProgressionService,
-    private val signService: ArenaSignService,
 ) {
 
     fun findMatchOf(playerId: Uuid): ArenaMatch? = sessions.findMatchOf(playerId)
@@ -43,7 +42,6 @@ class MatchParticipationService(
 
         sessions.putMatch(step.match)
         if (step.outcome == JoinOutcome.MatchReady) progression.startInitialCountdown(arenaId, step.match.epoch)
-        signService.refreshSign(step.match)
         return output
     }
 
@@ -64,7 +62,6 @@ class MatchParticipationService(
 
         sessions.putMatch(step.match)
         progression.startInitialCountdown(match.arenaId, step.match.epoch)
-        signService.refreshSign(step.match)
         return null
     }
 
@@ -74,14 +71,10 @@ class MatchParticipationService(
         return when (val outcome = step.outcome) {
             LeaveOutcome.NotParticipant -> LeaveOutput.NotJoined
 
-            is LeaveOutcome.Left -> {
-                signService.refreshSign(step.match)
-                LeaveOutput.Left
-            }
+            is LeaveOutcome.Left -> LeaveOutput.Left
 
             is LeaveOutcome.CountdownCancelled -> {
                 progression.cancelCountdown(step.match.arenaId)
-                signService.refreshSign(step.match)
                 presentationPort.countdownCancelled(
                     outcome.opponent.id,
                     outcome.leaver.name,
@@ -109,10 +102,7 @@ class MatchParticipationService(
             return
         }
         when (val outcome = step.outcome) {
-            is ForfeitOutcome.WaitingExit -> {
-                progression.cancelCountdown(step.match.arenaId)
-                signService.refreshSign(step.match)
-            }
+            is ForfeitOutcome.WaitingExit -> progression.cancelCountdown(step.match.arenaId)
 
             is ForfeitOutcome.MatchEnded -> {
                 progression.finishMatch(step.match, outcome.winner, outcome.loser, DefeatCause.FORFEIT)

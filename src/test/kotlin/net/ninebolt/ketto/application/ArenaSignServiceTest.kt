@@ -4,6 +4,7 @@ import net.ninebolt.ketto.application.fixtures.TestApp
 import net.ninebolt.ketto.domain.Arena
 import net.ninebolt.ketto.domain.ArenaState
 import net.ninebolt.ketto.domain.BlockPosition
+import net.ninebolt.ketto.domain.DefeatCause
 import net.ninebolt.ketto.domain.fixtures.arenaId
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
@@ -51,19 +52,41 @@ class ArenaSignServiceTest {
     }
 
     @Test
-    fun `refreshing with a superseded match does not write the sign`() {
+    fun `disabling an idle arena refreshes the sign with the disabled arena`() {
         val app = TestApp()
         app.newArena()
-        val sign = BlockPosition.new("world", 3, 64, 3)
-        app.signService.setSign(arenaId("arena1"), sign)
-        val stale = app.sessions.findMatch(arenaId("arena1"))!!
+        app.signService.setSign(arenaId("arena1"), BlockPosition.new("world", 3, 64, 3))
 
+        assertNull(app.administration.disable("arena1"))
+
+        assertIs<Arena.Disabled>(app.presentation.signUpdates.last().first)
+    }
+
+    @Test
+    fun `the sign follows every match state change`() {
+        val app = TestApp(requiredWins = 2)
+        app.newArena()
+        app.signService.setSign(arenaId("arena1"), BlockPosition.new("world", 3, 64, 3))
         val p1 = app.players.add("Alice")
+        val p2 = app.players.add("Bob")
         app.participation.join(p1.id, p1.name, arenaId("arena1"))
-        val writes = app.presentation.signUpdates.size
+        app.participation.join(p2.id, p2.name, arenaId("arena1"))
+        app.scheduler.tick(6)
+        app.participation.defeat(p2.id, DefeatCause.FALL)
+        app.scheduler.tick(8)
+        app.participation.defeat(p2.id, DefeatCause.FALL)
 
-        app.signService.refreshSign(stale)
-
-        assertEquals(writes, app.presentation.signUpdates.size)
+        assertEquals(
+            listOf(
+                ArenaState.Kind.WAITING,
+                ArenaState.Kind.ONEMORE,
+                ArenaState.Kind.COUNTDOWN,
+                ArenaState.Kind.INGAME,
+                ArenaState.Kind.ROUNDCOUNTDOWN,
+                ArenaState.Kind.INGAME,
+                ArenaState.Kind.WAITING,
+            ),
+            app.presentation.signUpdates.map { it.third },
+        )
     }
 }

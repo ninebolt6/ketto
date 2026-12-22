@@ -2,7 +2,6 @@ package net.ninebolt.ketto.application
 
 import net.ninebolt.ketto.application.port.ArenaRepository
 import net.ninebolt.ketto.application.port.PersistenceException
-import net.ninebolt.ketto.domain.ArenaState
 import java.util.logging.Level
 import java.util.logging.Logger
 
@@ -24,11 +23,7 @@ class ArenaLifecycleService(
         }
         loaded.forEach { arena ->
             sessions.installArena(arena)
-            try {
-                signService.refreshSign(arena.id, ArenaState.Waiting)
-            } catch (e: PersistenceException) {
-                logger.log(Level.WARNING, "Could not update sign for arena ${arena.id.name}; continuing startup", e)
-            }
+            signService.refreshSign(arena.id)
         }
         recovery.restoreAllOnline()
         recovery.reportRemaining()

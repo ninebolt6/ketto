@@ -3,14 +3,15 @@ package net.ninebolt.ketto.application
 import net.ninebolt.ketto.application.port.ArenaSignRepository
 import net.ninebolt.ketto.application.port.DisplayPort
 import net.ninebolt.ketto.domain.Arena
-import net.ninebolt.ketto.domain.ArenaMatch
-import net.ninebolt.ketto.domain.ArenaState
 import net.ninebolt.ketto.domain.BlockPosition
+import java.util.logging.Level
+import java.util.logging.Logger
 
 class ArenaSignService(
     private val sessions: ArenaSessions,
     private val signRepository: ArenaSignRepository,
     private val displayPort: DisplayPort,
+    private val logger: Logger,
 ) {
     fun findSignOwner(position: BlockPosition): Arena.Id? = signRepository.findSignOwner(position)
 
@@ -23,15 +24,15 @@ class ArenaSignService(
         return true
     }
 
-    fun refreshSign(arena: Arena.Id, state: ArenaState) {
-        val position = signRepository.findSignLocation(arena) ?: return
-        val resolved = sessions.findArena(arena) ?: return
-        displayPort.updateSign(resolved, position, state.kind)
-    }
-
-    // A superseded match snapshot must not overwrite the live sign
-    fun refreshSign(match: ArenaMatch) {
-        if (sessions.findMatch(match.arenaId) === match) refreshSign(match.arenaId, match.state)
+    @Suppress("TooGenericExceptionCaught")
+    fun refreshSign(id: Arena.Id) {
+        try {
+            val position = signRepository.findSignLocation(id) ?: return
+            val (arena, match) = sessions.findEntry(id) ?: return
+            displayPort.updateSign(arena, position, match.state.kind)
+        } catch (e: Exception) {
+            logger.log(Level.SEVERE, "Could not refresh the sign of arena ${id.name}", e)
+        }
     }
 
     fun clearSign(id: Arena.Id): Boolean {

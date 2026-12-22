@@ -43,6 +43,7 @@ class KettoServices(
         sessions = sessions,
         signRepository = repositories.sign,
         displayPort = runtime.display,
+        logger = logger,
     )
     val recovery = InventoryRecoveryService(
         backupPort = runtime.backup,
@@ -70,7 +71,6 @@ class KettoServices(
     )
     val progression = MatchProgressionService(
         sessions = sessions,
-        signService = signService,
         statsService = statsService,
         runtime = runtime,
         release = release,
@@ -82,7 +82,6 @@ class KettoServices(
         presentationPort = runtime.presentation,
         recovery = recovery,
         progression = progression,
-        signService = signService,
     )
     val challenges = ChallengeService(
         sessions = sessions,
@@ -118,4 +117,8 @@ class KettoServices(
         kitPort = runtime.kit,
     )
     val lobbyService = LobbyService(lobbyRepository = repositories.lobby)
+
+    init {
+        sessions.onMatchStateChanged { signService.refreshSign(it.arenaId) }
+    }
 }
