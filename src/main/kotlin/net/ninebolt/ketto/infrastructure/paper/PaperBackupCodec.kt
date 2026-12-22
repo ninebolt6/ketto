@@ -1,56 +1,30 @@
 package net.ninebolt.ketto.infrastructure.paper
 
 import net.ninebolt.ketto.application.port.BackupRef
-import net.ninebolt.ketto.application.port.InventoryBackupPort
-import net.ninebolt.ketto.application.port.KitPort
 import net.ninebolt.ketto.application.port.PersistenceException
 import net.ninebolt.ketto.application.port.ReturnState
-import net.ninebolt.ketto.application.port.StoredBackup
-import net.ninebolt.ketto.domain.Arena
 import net.ninebolt.ketto.domain.MatchId
 import net.ninebolt.ketto.domain.Participant
 import net.ninebolt.ketto.domain.PlayerMovement
 import net.ninebolt.ketto.domain.WorldPosition
-import net.ninebolt.ketto.infrastructure.persistence.InspectedBackup
 import net.ninebolt.ketto.infrastructure.persistence.PersistedBackup
 import net.ninebolt.ketto.infrastructure.persistence.PersistedPosition
 import net.ninebolt.ketto.infrastructure.persistence.PersistedPotionEffect
 import net.ninebolt.ketto.infrastructure.persistence.SqliteBackupStore
-import net.ninebolt.ketto.infrastructure.persistence.SqliteKitStore
-import org.bukkit.Server
 import org.bukkit.attribute.Attribute
-import org.bukkit.entity.Item
 import org.bukkit.entity.Player
-import org.bukkit.entity.Projectile
 import org.bukkit.potion.PotionEffectType
-import kotlin.uuid.Uuid
 
-class PaperEquipment(
+class PaperBackupCodec(
     private val backupStore: SqliteBackupStore,
-    private val kitStore: SqliteKitStore,
     private val lookup: PaperPlayerLookup,
-    private val server: Server,
-    private val backupClock: BackupGameClock,
+    backupClock: BackupGameClock,
     private val runNextTick: (() -> Unit) -> Unit,
-) : KitPort,
-    InventoryBackupPort {
+) {
 
     private val persistedPotionEffects = PaperPotionEffects(backupClock)
-    private val kits = mutableMapOf<Arena.Id, PaperInventorySnapshot>()
 
-    override fun forgetKit(arena: Arena.Id) {
-        kits.remove(arena)
-    }
-
-    override fun backupBeforeMatch(match: MatchId, participants: List<Participant>): List<BackupRef> {
-        val clockTick = backupClock.snapshot()
-        val captured = participants.map { captureBackup(match, it, clockTick.restoreTick) }
-        backupStore.saveBackups(captured, clockTick)
-        backupClock.trackPendingBackups()
-        return captured.map { it.ref }
-    }
-
-    private fun captureBackup(match: MatchId, participant: Participant, capturedAtTick: Long): PersistedBackup {
+    fun capture(match: MatchId, participant: Participant, capturedAtTick: Long): PersistedBackup {
         val player = lookup.find(participant.id)
             ?: throw PersistenceException(
                 "Player ${participant.name} (${participant.id}) is not available for inventory backup",
@@ -113,7 +87,7 @@ class PaperEquipment(
         pitch = player.location.pitch,
     )
 
-    override fun restore(backup: BackupRef): ReturnState {
+    fun restore(backup: BackupRef): ReturnState {
         val persisted = backupStore.backupFor(backup)
             ?: throw PersistenceException("No stored backup ${backup.backupId} for ${backup.playerName}")
         val player = lookup.find(backup.playerId)
@@ -129,6 +103,11 @@ class PaperEquipment(
         restoreCappedState(player, persisted, restoredEffectTypes)
         restoreVitals(player, persisted)
         return returnState
+    }
+
+    fun validate(persisted: PersistedBackup) {
+        persistedPotionEffects.restorable(persisted, persisted.ref)
+        restoredReturnState(persisted, persisted.ref)
     }
 
     private fun restoreEquipment(player: Player, persisted: PersistedBackup) {
@@ -209,75 +188,5 @@ class PaperEquipment(
         )
     } catch (e: IllegalArgumentException) {
         throw PersistenceException("Invalid return position in backup ${backup.backupId}", e)
-    }
-
-    override fun discard(backup: BackupRef) {
-        backupStore.deleteBackup(backup)
-    }
-
-    override fun findPending(playerId: Uuid): BackupRef? = backupStore.findPending(playerId)
-
-    override fun pendingRefs(): List<BackupRef> = backupStore.pendingRefs()
-
-    override fun inspectPending(): List<StoredBackup> = backupStore.inspectBackups().map { entry ->
-        when (entry) {
-            is InspectedBackup.Unreadable -> StoredBackup.Unreadable(
-                backupId = entry.backupId,
-                playerId = entry.playerId,
-                playerName = entry.playerName,
-            )
-
-            is InspectedBackup.Decoded -> validateStored(entry.backup)
-        }
-    }
-
-    private fun validateStored(persisted: PersistedBackup): StoredBackup = try {
-        persistedPotionEffects.restorable(persisted, persisted.ref)
-        restoredReturnState(persisted, persisted.ref)
-        StoredBackup.Valid(persisted.ref)
-    } catch (_: PersistenceException) {
-        StoredBackup.Unreadable(
-            backupId = persisted.ref.backupId.toString(),
-            playerId = persisted.ref.playerId,
-            playerName = persisted.ref.playerName,
-        )
-    }
-
-    override fun hasKit(arena: Arena.Id): Boolean = kitStore.hasArenaKit(arena.name)
-
-    override fun applyKit(arena: Arena.Id, playerId: Uuid) {
-        val player = lookup.find(playerId)
-            ?: throw PersistenceException("Player $playerId is not available for kit apply")
-        PaperTransientItems.discard(player)
-        val kit = kits.getOrPut(arena) { kitStore.loadArenaKit(arena.name) }
-        KitOwnership.tag(kit, arena).apply(player.inventory)
-    }
-
-    override fun discardArenaKitResidue(arena: Arena.Id) {
-        server.worlds.forEach { world ->
-            world.entities.forEach { entity ->
-                val matches = when (entity) {
-                    is Item -> KitOwnership.matches(entity.itemStack, arena)
-                    is Projectile -> KitOwnership.matches(entity, arena)
-                    else -> false
-                }
-                if (matches) entity.remove()
-            }
-        }
-    }
-
-    override fun saveKit(arena: Arena.Id, playerId: Uuid) {
-        val player = lookup.find(playerId)
-            ?: throw PersistenceException("Player $playerId is not available for kit capture")
-        val kit = PaperInventorySnapshot.capture(player.inventory)
-        kitStore.saveArenaKit(arena.name, kit)
-        kits[arena] = kit
-    }
-
-    override fun stripKit(playerId: Uuid) {
-        val player = lookup.find(playerId)
-            ?: throw PersistenceException("Player $playerId is not available for kit strip")
-        PaperTransientItems.discard(player)
-        player.inventory.clear()
     }
 }

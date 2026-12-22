@@ -12,8 +12,10 @@ import net.ninebolt.ketto.infrastructure.paper.ArenaMatchListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaSignListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaTeleportListener
 import net.ninebolt.ketto.infrastructure.paper.BackupGameClock
+import net.ninebolt.ketto.infrastructure.paper.PaperBackupCodec
 import net.ninebolt.ketto.infrastructure.paper.PaperDisplay
-import net.ninebolt.ketto.infrastructure.paper.PaperEquipment
+import net.ninebolt.ketto.infrastructure.paper.PaperInventoryBackup
+import net.ninebolt.ketto.infrastructure.paper.PaperKits
 import net.ninebolt.ketto.infrastructure.paper.PaperPlayerLookup
 import net.ninebolt.ketto.infrastructure.paper.PaperPlayers
 import net.ninebolt.ketto.infrastructure.paper.PaperPresentation
@@ -95,18 +97,25 @@ private class PluginModule(
         { plugin.server.worlds.first().gameTime },
         scheduler,
     )
-    private val equipment = PaperEquipment(
+    private val equipmentBackup = PaperInventoryBackup(
         backupStore = equipmentBackupStore,
+        backupClock = backupClock,
+        codec = PaperBackupCodec(
+            backupStore = equipmentBackupStore,
+            lookup = lookup,
+            backupClock = backupClock,
+            runNextTick = { task ->
+                // Paper rejects new tasks once the plugin is disabled
+                if (plugin.isEnabled) {
+                    plugin.server.scheduler.runTaskLater(plugin, Runnable { task() }, 1)
+                }
+            },
+        ),
+    )
+    private val equipmentKits = PaperKits(
         kitStore = SqliteKitStore(store),
         lookup = lookup,
         server = plugin.server,
-        backupClock = backupClock,
-        runNextTick = { task ->
-            // Paper rejects new tasks once the plugin is disabled
-            if (plugin.isEnabled) {
-                plugin.server.scheduler.runTaskLater(plugin, Runnable { task() }, 1)
-            }
-        },
     )
     private val presentation = PaperPresentation(server = plugin.server, messenger = messenger)
     private val display = PaperDisplay(server = plugin.server, messenger = messenger, logger = plugin.logger)
@@ -121,8 +130,8 @@ private class PluginModule(
             stats = statsRepository,
         ),
         runtime = RuntimePorts(
-            backup = equipment,
-            kit = equipment,
+            backup = equipmentBackup,
+            kit = equipmentKits,
             player = players,
             world = PaperWorlds(plugin.server),
             scheduler = scheduler,
