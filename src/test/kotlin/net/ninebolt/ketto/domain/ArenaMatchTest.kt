@@ -7,6 +7,7 @@ import net.ninebolt.ketto.domain.fixtures.carol
 import net.ninebolt.ketto.domain.fixtures.match
 import net.ninebolt.ketto.domain.fixtures.matchForKind
 import net.ninebolt.ketto.domain.fixtures.startedMatch
+import net.ninebolt.ketto.domain.fixtures.testRequiredWins
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -21,10 +22,10 @@ class ArenaMatchTest {
     fun `join transitions WAITING to ONEMORE to COUNTDOWN`() {
         val m0 = match()
         assertEquals(ArenaState.Kind.WAITING, m0.state.kind)
-        val s1 = m0.join(alice)
+        val s1 = m0.join(alice, testRequiredWins)
         assertEquals(JoinOutcome.FirstJoined, s1.outcome)
         assertEquals(ArenaState.Kind.ONEMORE, s1.match.state.kind)
-        val s2 = s1.match.join(bob)
+        val s2 = s1.match.join(bob, testRequiredWins)
         assertEquals(JoinOutcome.MatchReady, s2.outcome)
         assertEquals(ArenaState.Kind.COUNTDOWN, s2.match.state.kind)
     }
@@ -32,17 +33,17 @@ class ArenaMatchTest {
     @Test
     fun `join rejects third player and duplicate`() {
         var m = match()
-        m = m.join(alice).match
-        m = m.join(bob).match
-        assertEquals(JoinOutcome.Rejected, m.join(carol).outcome)
-        assertEquals(JoinOutcome.Rejected, m.join(alice).outcome)
+        m = m.join(alice, testRequiredWins).match
+        m = m.join(bob, testRequiredWins).match
+        assertEquals(JoinOutcome.Rejected, m.join(carol, testRequiredWins).outcome)
+        assertEquals(JoinOutcome.Rejected, m.join(alice, testRequiredWins).outcome)
         assertEquals(2, m.participants.size)
     }
 
     @Test
     fun `rejected join returns the same instance`() {
-        val m = match().join(alice).match
-        val dup = m.join(alice)
+        val m = match().join(alice, testRequiredWins).match
+        val dup = m.join(alice, testRequiredWins)
         assertEquals(JoinOutcome.Rejected, dup.outcome)
         assertSame(m, dup.match)
     }
@@ -50,19 +51,19 @@ class ArenaMatchTest {
     @Test
     fun `join rejected while ingame`() {
         val m = startedMatch()
-        assertEquals(JoinOutcome.Rejected, m.join(carol).outcome)
+        assertEquals(JoinOutcome.Rejected, m.join(carol, testRequiredWins).outcome)
     }
 
     @Test
     fun `winsOf is zero for a foreign id and before the match starts`() {
-        val m = match().join(alice).match.join(bob).match
+        val m = match().join(alice, testRequiredWins).match.join(bob, testRequiredWins).match
         assertEquals(0, m.winsOf(alice.id))
         assertEquals(0, startedMatch().winsOf(carol.id))
     }
 
     @Test
     fun `leave while onemore resets to waiting`() {
-        val waiting = match().join(alice).match
+        val waiting = match().join(alice, testRequiredWins).match
         val step = waiting.leave(alice.id)
         assertEquals(LeaveOutcome.Left(alice), step.outcome)
         assertEquals(ArenaState.Kind.WAITING, step.match.state.kind)
@@ -71,7 +72,7 @@ class ArenaMatchTest {
 
     @Test
     fun `leave during countdown cancels countdown and returns opponent to waiting`() {
-        val countdown = match().join(alice).match.join(bob).match
+        val countdown = match().join(alice, testRequiredWins).match.join(bob, testRequiredWins).match
         val step = countdown.leave(alice.id)
         assertEquals(
             LeaveOutcome.CountdownCancelled(alice, bob, opponentReturnedToWaiting = true),
@@ -123,7 +124,7 @@ class ArenaMatchTest {
     @Test
     fun `leave is rejected for a non participant`() {
         assertEquals(LeaveOutcome.NotParticipant, match().leave(alice.id).outcome)
-        val countdown = match().join(alice).match.join(bob).match
+        val countdown = match().join(alice, testRequiredWins).match.join(bob, testRequiredWins).match
         assertEquals(LeaveOutcome.NotParticipant, countdown.leave(carol.id).outcome)
         val ingame = startedMatch()
         assertEquals(LeaveOutcome.NotParticipant, ingame.leave(carol.id).outcome)
@@ -134,9 +135,9 @@ class ArenaMatchTest {
     fun `beginMatch requires COUNTDOWN with two participants`() {
         var m = match()
         assertFalse(m.beginMatch().outcome)
-        m = m.join(alice).match
+        m = m.join(alice, testRequiredWins).match
         assertFalse(m.beginMatch().outcome)
-        m = m.join(bob).match
+        m = m.join(bob, testRequiredWins).match
         val began = m.beginMatch()
         assertTrue(began.outcome)
         assertEquals(ArenaState.Kind.INGAME, began.match.state.kind)
@@ -146,7 +147,7 @@ class ArenaMatchTest {
     @Test
     fun `forfeit while waiting exits without match end`() {
         var m = match()
-        m = m.join(alice).match
+        m = m.join(alice, testRequiredWins).match
         val step = m.forfeit(alice.id)
         assertTrue(step.outcome is ForfeitOutcome.WaitingExit)
         assertEquals(ArenaState.Kind.WAITING, step.match.state.kind)
@@ -157,8 +158,8 @@ class ArenaMatchTest {
     @Test
     fun `forfeit during initial countdown unregisters and keeps opponent waiting`() {
         var countdown = match()
-        countdown = countdown.join(alice).match
-        countdown = countdown.join(bob).match
+        countdown = countdown.join(alice, testRequiredWins).match
+        countdown = countdown.join(bob, testRequiredWins).match
         val step = countdown.forfeit(alice.id)
         assertTrue(step.outcome is ForfeitOutcome.WaitingExit)
         assertEquals(alice, step.outcome.participant)
@@ -170,8 +171,8 @@ class ArenaMatchTest {
     @Test
     fun `forfeit by second participant during countdown keeps first waiting`() {
         var countdown = match()
-        countdown = countdown.join(alice).match
-        countdown = countdown.join(bob).match
+        countdown = countdown.join(alice, testRequiredWins).match
+        countdown = countdown.join(bob, testRequiredWins).match
         val step = countdown.forfeit(bob.id)
         assertTrue(step.outcome is ForfeitOutcome.WaitingExit)
         assertEquals(bob, step.outcome.participant)
@@ -207,9 +208,9 @@ class ArenaMatchTest {
             previousEpoch = m.epoch
         }
 
-        m = m.join(alice).match
+        m = m.join(alice, testRequiredWins).match
         assertAdvanced()
-        m = m.join(bob).match
+        m = m.join(bob, testRequiredWins).match
         assertAdvanced()
         m = m.beginMatch().match
         assertAdvanced()
@@ -221,9 +222,9 @@ class ArenaMatchTest {
 
     @Test
     fun `epoch advances when resuming a round`() {
-        val waiting = ArenaMatch.new(arenaId("a1"), defaultRequiredWins = RequiredWins.of(3))
-        val roundCountdown = waiting.join(alice).match
-            .join(bob).match
+        val waiting = ArenaMatch.new(arenaId("a1"))
+        val roundCountdown = waiting.join(alice, testRequiredWins).match
+            .join(bob, testRequiredWins).match
             .beginMatch().match
             .recordDefeat(bob.id, DefeatCause.FALL).match
 
@@ -247,8 +248,8 @@ class ArenaMatchTest {
     @Test
     fun `participant lookup and roster ordering follow join order`() {
         var m = match()
-        m = m.join(alice).match
-        m = m.join(bob).match
+        m = m.join(alice, testRequiredWins).match
+        m = m.join(bob, testRequiredWins).match
 
         assertEquals(alice, m.participant(alice.id))
         assertNull(m.participant(carol.id))
@@ -260,8 +261,8 @@ class ArenaMatchTest {
     fun `paired exposes slot-mapped participants`() {
         var m = match()
         assertNull(m.paired)
-        m = m.join(alice).match
-        m = m.join(bob).match
+        m = m.join(alice, testRequiredWins).match
+        m = m.join(bob, testRequiredWins).match
         val (first, second) = m.paired!!.slotted
 
         assertEquals(alice, first.participant)
@@ -293,7 +294,7 @@ class ArenaMatchTest {
 
     @Test
     fun `leave rejects a non participant while onemore`() {
-        val onemore = match().join(alice).match
+        val onemore = match().join(alice, testRequiredWins).match
         assertEquals(LeaveOutcome.NotParticipant, onemore.leave(bob.id).outcome)
         assertEquals(1, onemore.participants.size)
     }

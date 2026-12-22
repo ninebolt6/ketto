@@ -32,7 +32,7 @@ class MatchParticipationService(
         if (arena !is Arena.Enabled) return JoinOutput.NotEnabled
         val participant = Participant.new(playerId, playerName)
 
-        val step = match.join(participant)
+        val step = match.join(participant, sessions.defaultRequiredWins)
         val output = when (step.outcome) {
             JoinOutcome.FirstJoined -> JoinOutput.JoinedWaiting
             JoinOutcome.MatchReady -> JoinOutput.JoinedStarting

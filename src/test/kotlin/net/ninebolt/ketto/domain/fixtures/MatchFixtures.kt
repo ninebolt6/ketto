@@ -17,12 +17,15 @@ internal val dave = newParticipant("Dave")
 
 internal fun arenaId(name: String): Arena.Id = Arena.Id.of(name) ?: error("invalid arena name: '$name'")
 
-internal fun match(requiredWins: Int = 3) = ArenaMatch.new(arenaId("arena1"), RequiredWins.of(requiredWins))
+internal val testRequiredWins = RequiredWins.of(3)
+
+internal fun match() = ArenaMatch.new(arenaId("arena1"))
 
 internal fun startedMatch(requiredWins: Int = 3): ArenaMatch {
-    var m = match(requiredWins)
-    m = m.join(alice).match
-    m = m.join(bob).match
+    val wins = RequiredWins.of(requiredWins)
+    var m = match()
+    m = m.join(alice, wins).match
+    m = m.join(bob, wins).match
     val began = m.beginMatch()
     check(began.outcome)
     return began.match
@@ -30,8 +33,8 @@ internal fun startedMatch(requiredWins: Int = 3): ArenaMatch {
 
 internal fun matchForKind(kind: ArenaState.Kind): ArenaMatch = when (kind) {
     ArenaState.Kind.WAITING -> match()
-    ArenaState.Kind.ONEMORE -> match().join(alice).match
-    ArenaState.Kind.COUNTDOWN -> match().join(alice).match.join(bob).match
+    ArenaState.Kind.ONEMORE -> match().join(alice, testRequiredWins).match
+    ArenaState.Kind.COUNTDOWN -> match().join(alice, testRequiredWins).match.join(bob, testRequiredWins).match
     ArenaState.Kind.ROUNDCOUNTDOWN -> startedMatch().recordDefeat(bob.id, DefeatCause.FALL).match
     ArenaState.Kind.INGAME -> startedMatch()
 }

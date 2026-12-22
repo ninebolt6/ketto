@@ -6,15 +6,11 @@ import kotlin.uuid.Uuid
 @Suppress("TooManyFunctions")
 data class ArenaMatch private constructor(
     val arenaId: Arena.Id,
-    val defaultRequiredWins: RequiredWins,
     val state: ArenaState = ArenaState.Waiting,
     val epoch: Long = 0L,
 ) {
     companion object {
-        fun new(
-            arenaId: Arena.Id,
-            defaultRequiredWins: RequiredWins,
-        ): ArenaMatch = ArenaMatch(arenaId, defaultRequiredWins)
+        fun new(arenaId: Arena.Id): ArenaMatch = ArenaMatch(arenaId)
     }
 
     val participants: List<Participant> get() = state.participants
@@ -34,7 +30,7 @@ data class ArenaMatch private constructor(
     // Advancing the epoch invalidates running countdowns and pending resolution callbacks.
     private fun advance(next: ArenaState) = copy(state = next, epoch = epoch + 1)
 
-    fun join(participant: Participant): Transition<JoinOutcome> = when (val s = state) {
+    fun join(participant: Participant, requiredWins: RequiredWins): Transition<JoinOutcome> = when (val s = state) {
         ArenaState.Waiting ->
             Transition(advance(ArenaState.OneMore(participant)), JoinOutcome.FirstJoined)
 
@@ -43,7 +39,7 @@ data class ArenaMatch private constructor(
                 Transition(this, JoinOutcome.Rejected)
             } else {
                 Transition(
-                    advance(ArenaState.Countdown.of(s.participant, participant, defaultRequiredWins)),
+                    advance(ArenaState.Countdown.of(s.participant, participant, requiredWins)),
                     JoinOutcome.MatchReady,
                 )
             }

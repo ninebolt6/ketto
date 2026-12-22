@@ -8,7 +8,7 @@ import kotlin.uuid.Uuid
 
 // A registry of one-line accessors over the slot map; there is no cohesion gain in splitting it
 @Suppress("TooManyFunctions")
-class ArenaSessions(private val defaultRequiredWins: RequiredWins) {
+class ArenaSessions(val defaultRequiredWins: RequiredWins) {
 
     private data class Slot(val arena: Arena, val match: ArenaMatch)
 
@@ -27,7 +27,7 @@ class ArenaSessions(private val defaultRequiredWins: RequiredWins) {
     fun arenaIds(): List<Arena.Id> = slots.keys.toList()
 
     fun installArena(arena: Arena): ArenaMatch {
-        val match = ArenaMatch.new(arena.id, defaultRequiredWins)
+        val match = ArenaMatch.new(arena.id)
         slots[arena.id] = Slot(arena, match)
         return match
     }

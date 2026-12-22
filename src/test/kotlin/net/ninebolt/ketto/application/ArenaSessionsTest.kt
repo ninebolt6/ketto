@@ -8,6 +8,7 @@ import net.ninebolt.ketto.domain.RequiredWins
 import net.ninebolt.ketto.domain.WorldPosition
 import net.ninebolt.ketto.domain.fixtures.arenaId
 import net.ninebolt.ketto.domain.fixtures.newParticipant
+import net.ninebolt.ketto.domain.fixtures.testRequiredWins
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -27,10 +28,10 @@ class ArenaSessionsTest {
     )
 
     private fun match(name: String, state: ArenaState): ArenaMatch {
-        val created = ArenaMatch.new(arenaId(name), RequiredWins.of(3))
+        val created = ArenaMatch.new(arenaId(name))
         return when (state) {
             ArenaState.Waiting -> created
-            is ArenaState.OneMore -> created.join(state.participant).match
+            is ArenaState.OneMore -> created.join(state.participant, testRequiredWins).match
             else -> error("unsupported fixture state: $state")
         }
     }
@@ -57,7 +58,7 @@ class ArenaSessionsTest {
         val p = newParticipant("Alice")
         sessions.putMatch(match("a1", ArenaState.OneMore(p)))
 
-        val rejected = sessions.transact(arenaId("a1")) { it.join(p) }
+        val rejected = sessions.transact(arenaId("a1")) { it.join(p, testRequiredWins) }
         assertEquals(JoinOutcome.Rejected, rejected?.outcome)
         assertEquals(listOf(p), sessions.findMatch(arenaId("a1"))!!.participants)
     }

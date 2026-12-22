@@ -49,7 +49,7 @@ class ChallengeService(
             is ArenaResolution.Missing -> return resolution.output
         }
 
-        val requiredWins = requestedWins?.let(RequiredWins::of) ?: match.defaultRequiredWins
+        val requiredWins = requestedWins?.let(RequiredWins::of) ?: sessions.defaultRequiredWins
         val hasKit = ports.kit.hasKit(match.arenaId)
         val expiry = ports.scheduler.schedule(timeoutSeconds * TICKS_PER_SECOND) {
             val current = byTarget.remove(target.id) ?: return@schedule
