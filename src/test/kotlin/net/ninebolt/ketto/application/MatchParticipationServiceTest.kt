@@ -3,6 +3,7 @@ package net.ninebolt.ketto.application
 import net.ninebolt.ketto.application.fixtures.TestApp
 import net.ninebolt.ketto.application.port.BackupRef
 import net.ninebolt.ketto.domain.ArenaState
+import net.ninebolt.ketto.domain.BlockPosition
 import net.ninebolt.ketto.domain.DefeatCause
 import net.ninebolt.ketto.domain.MatchId
 import net.ninebolt.ketto.domain.fixtures.arenaId
@@ -363,6 +364,50 @@ class MatchParticipationServiceTest {
         assertEquals(p1.name, notice.leaverName)
         assertFalse(notice.opponentReturnedToWaiting)
         assertTrue(app.statsRepository.stats.isEmpty())
+    }
+
+    @Test
+    fun `death during countdown aborts the countdown notifies both and releases both players`() {
+        val app = TestApp()
+        val (p1, p2) = app.joinedTwo()
+        app.signService.setSign(arenaId("arena1"), BlockPosition.new("world", 3, 64, 3))
+        assertEquals(ArenaState.Kind.COUNTDOWN, app.state())
+
+        assertTrue(app.participation.defeat(p1.id, DefeatCause.DEATH))
+
+        assertEquals(ArenaState.Kind.WAITING, app.state())
+        assertNull(app.sessions.findArenaIdOf(p1.id))
+        assertNull(app.sessions.findArenaIdOf(p2.id))
+        assertTrue(app.scheduler.timers.single().cancelled)
+        assertEquals(ArenaState.Kind.WAITING, app.presentation.signUpdates.last().third)
+        val notice = app.presentation.countdownAborts.single()
+        assertEquals(listOf(p1.id, p2.id), notice.ids)
+        assertEquals(p1.name, notice.deadName)
+        assertTrue(app.presentation.countdownCancellations.isEmpty())
+        assertTrue(app.statsRepository.stats.isEmpty())
+        assertTrue(app.equipment.restored.isEmpty())
+        app.scheduler.tick(6)
+        assertEquals(ArenaState.Kind.WAITING, app.state())
+        assertTrue(app.presentation.matchStarts.isEmpty())
+    }
+
+    @Test
+    fun `death during consent-locked countdown also releases both players`() {
+        val app = TestApp()
+        app.newArena()
+        val p1 = app.players.add("Alice")
+        val p2 = app.players.add("Bob")
+        assertNull(app.participation.joinConsentedPair(p1.id, p1.name, p2.id, p2.name, arenaId("arena1")))
+
+        assertTrue(app.participation.defeat(p2.id, DefeatCause.DEATH))
+
+        assertEquals(ArenaState.Kind.WAITING, app.state())
+        assertNull(app.sessions.findArenaIdOf(p1.id))
+        assertNull(app.sessions.findArenaIdOf(p2.id))
+        assertTrue(app.scheduler.timers.single().cancelled)
+        val notice = app.presentation.countdownAborts.single()
+        assertEquals(listOf(p2.id, p1.id), notice.ids)
+        assertEquals(p2.name, notice.deadName)
     }
 
     @Test

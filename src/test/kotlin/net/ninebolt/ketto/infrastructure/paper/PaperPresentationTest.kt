@@ -160,4 +160,25 @@ class PaperPresentationTest {
         env.disconnectWithoutQuitHandler(p2)
         env.presentation.countdownCancelled(p2.uuid, p1.name, opponentReturnedToWaiting = true)
     }
+
+    @Test
+    fun `countdownAborted notifies both online participants and ignores offline ones`() {
+        val p1 = env.player("Alice")
+        val p2 = env.player("Bob")
+        p1.drainMessages()
+        p2.drainMessages()
+
+        env.presentation.countdownAborted(listOf(p1.uuid, p2.uuid), p1.name)
+        listOf(p1, p2).forEach { player ->
+            assertTrue(
+                player.drainMessages().any {
+                    it.contains("Alice died during the countdown") && it.contains("The match was cancelled")
+                },
+                player.name,
+            )
+        }
+
+        env.disconnectWithoutQuitHandler(p2)
+        env.presentation.countdownAborted(listOf(p1.uuid, p2.uuid), p1.name)
+    }
 }

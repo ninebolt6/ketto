@@ -8,4 +8,5 @@ sealed interface DefeatOutcome {
         val loser: SlottedParticipant,
     ) : DefeatOutcome
     data class MatchEnded(val winner: Participant, val loser: Participant) : DefeatOutcome
+    data class CountdownAborted(val dead: Participant, val opponent: Participant) : DefeatOutcome
 }

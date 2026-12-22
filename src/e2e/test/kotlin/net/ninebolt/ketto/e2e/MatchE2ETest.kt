@@ -10,6 +10,7 @@ import net.ninebolt.ketto.e2e.fixtures.awaitFoodState
 import net.ninebolt.ketto.e2e.fixtures.awaitGameMode
 import net.ninebolt.ketto.e2e.fixtures.awaitHealth
 import net.ninebolt.ketto.e2e.fixtures.awaitHealthAbove
+import net.ninebolt.ketto.e2e.fixtures.awaitItem
 import net.ninebolt.ketto.e2e.fixtures.awaitMaxHealth
 import net.ninebolt.ketto.e2e.fixtures.awaitNoPotionEffect
 import net.ninebolt.ketto.e2e.fixtures.awaitPosition
@@ -271,6 +272,49 @@ class MatchE2ETest {
         duel.awaitRestored(duel.bob, "minecraft:apple", count = 5)
         server.awaitMaxHealth(duel.alice, 30.0)
         server.awaitHealthAbove(duel.alice, 20.0)
+    }
+
+    @Test
+    fun `death during the countdown aborts the match and lifts restrictions`(server: PaperServer) {
+        val duel = DuelScenario(server)
+        server.command("give Alice minecraft:diamond_sword")
+        server.awaitItem(duel.alice, "hotbar.1", "minecraft:diamond_sword")
+        duel.alice.selectHotbar(1)
+        server.awaitSelectedSlot(duel.alice, 1)
+
+        duel.joinAlice()
+        val bobJoined = duel.bob.markMessages()
+        duel.bob.useBlock(duel.sign.x, duel.sign.y, duel.sign.z, Direction.SOUTH)
+        duel.bob.awaitMessage(after = bobJoined) { it.contains("Joined arena: e2e") }
+        server.awaitSign(duel.sign, "Countdown", "Cannot join")
+
+        val aliceNotice = duel.alice.markMessages()
+        val bobNotice = duel.bob.markMessages()
+        var noticed = false
+        repeat(8) {
+            if (!noticed) {
+                duel.alice.attack(duel.bob)
+                server.waitTicks(12)
+                noticed = duel.alice.messagesSince(aliceNotice).any { message ->
+                    message.contains("died during the countdown")
+                }
+            }
+        }
+        check(noticed) { "Bob did not die during the countdown: ${duel.alice.messages}\n${server.logTail()}" }
+
+        duel.alice.awaitMessage(after = aliceNotice) {
+            it.contains("Bob died during the countdown") && it.contains("The match was cancelled")
+        }
+        duel.bob.awaitMessage(after = bobNotice) {
+            it.contains("Bob died during the countdown") && it.contains("The match was cancelled")
+        }
+        server.awaitSign(duel.sign, "Join", "Waiting")
+        server.awaitPosition(duel.alice, duel.lobby)
+        server.awaitItem(duel.alice, "hotbar.0", "minecraft:bread[count=3]")
+        server.awaitItem(duel.alice, "hotbar.1", "minecraft:diamond_sword")
+        duel.alice.commandExpect("ketto stats", "No stats found")
+        duel.bob.commandExpect("ketto stats", "No stats found")
+        duel.assertJoinableAgain()
     }
 
     @Test

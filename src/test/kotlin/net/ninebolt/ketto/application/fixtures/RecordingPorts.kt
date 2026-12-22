@@ -21,6 +21,7 @@ class RecordingPresentation :
         val leaverName: String,
         val opponentReturnedToWaiting: Boolean,
     )
+    data class CountdownAbort(val ids: List<Uuid>, val deadName: String)
     data class ExpiredChallenge(
         val challengerId: Uuid,
         val challengerName: String,
@@ -30,6 +31,7 @@ class RecordingPresentation :
 
     val countdownTicks = mutableListOf<Countdown>()
     val countdownCancellations = mutableListOf<CountdownCancellation>()
+    val countdownAborts = mutableListOf<CountdownAbort>()
     val roundCountdownTicks = mutableListOf<Countdown>()
     val matchStarts = mutableListOf<List<Uuid>>()
     val roundStarts = mutableListOf<List<Uuid>>()
@@ -48,6 +50,10 @@ class RecordingPresentation :
 
     override fun countdownCancelled(opponentId: Uuid, leaverName: String, opponentReturnedToWaiting: Boolean) {
         countdownCancellations += CountdownCancellation(opponentId, leaverName, opponentReturnedToWaiting)
+    }
+
+    override fun countdownAborted(participantIds: List<Uuid>, deadName: String) {
+        countdownAborts += CountdownAbort(participantIds, deadName)
     }
 
     override fun roundCountdownTick(participantIds: List<Uuid>, secondsLeft: Int) {

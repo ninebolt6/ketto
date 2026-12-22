@@ -136,6 +136,16 @@ class MatchParticipationService(
                 progression.finishMatch(step.match, outcome.winner, outcome.loser, cause)
                 true
             }
+
+            is DefeatOutcome.CountdownAborted -> {
+                progression.cancelCountdown(step.match.arenaId)
+                signService.refreshSign(step.match)
+                presentationPort.countdownAborted(
+                    listOf(outcome.dead.id, outcome.opponent.id),
+                    outcome.dead.name,
+                )
+                true
+            }
         }
     }
 }

@@ -7,6 +7,7 @@ import kotlin.uuid.Uuid
 interface PresentationPort {
     fun countdownTick(participantIds: List<Uuid>, secondsLeft: Int)
     fun countdownCancelled(opponentId: Uuid, leaverName: String, opponentReturnedToWaiting: Boolean)
+    fun countdownAborted(participantIds: List<Uuid>, deadName: String)
     fun roundCountdownTick(participantIds: List<Uuid>, secondsLeft: Int)
     fun matchStart(participantIds: List<Uuid>)
     fun roundStart(participantIds: List<Uuid>)

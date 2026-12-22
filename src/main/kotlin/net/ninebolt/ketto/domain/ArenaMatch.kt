@@ -112,7 +112,22 @@ data class ArenaMatch private constructor(
                 Transition(this, DefeatOutcome.Rejected)
             }
 
+        is ArenaState.Countdown ->
+            if (cause == DefeatCause.DEATH) {
+                countdownDeath(id, s)
+            } else {
+                Transition(this, DefeatOutcome.Rejected)
+            }
+
         else -> Transition(this, DefeatOutcome.Rejected)
+    }
+
+    // COUNTDOWN is still pre-match, so a death aborts instead of scoring: both participants return to waiting.
+    private fun countdownDeath(id: Uuid, state: ArenaState.Countdown): Transition<DefeatOutcome> {
+        val dead = state.participants.firstOrNull { it.id == id }
+            ?: return Transition(this, DefeatOutcome.Rejected)
+        val opponent = state.participants.first { it.id != id }
+        return Transition(advance(ArenaState.Waiting), DefeatOutcome.CountdownAborted(dead, opponent))
     }
 
     private fun defeat(id: Uuid, state: ArenaState.Active): Transition<DefeatOutcome> {
