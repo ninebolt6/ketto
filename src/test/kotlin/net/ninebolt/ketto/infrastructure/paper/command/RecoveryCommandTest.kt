@@ -213,6 +213,39 @@ class RecoveryCommandTest {
     }
 
     @Test
+    fun `discard accepts a quoted corrupt id containing symbols and suggests it quoted`() {
+        val op = env.opPlayer("Op")
+        env.store.exec(
+            "INSERT INTO backups(backup_id, match_id, player_uuid, player_name, payload) VALUES (?, ?, ?, ?, ?)",
+            "corrupt:id",
+            Uuid.random().toString(),
+            "not-a-uuid",
+            "CorruptCharlie",
+            "not: [valid",
+        )
+
+        assertEquals(listOf("\"corrupt:id\""), env.tabComplete(op, "recovery", "discard", ""))
+
+        env.runCommand(op, "recovery", "discard", "\"corrupt:id\"")
+
+        assertTrue(op.drainMessages().any { it.contains("Discarded recovery backup corrupt:id") })
+        assertEquals(0, countRows(env.store, "backups"))
+    }
+
+    @Test
+    fun `discard matches an uppercase stored id typed in lowercase`() {
+        val op = env.opPlayer("Op")
+        val ref = BackupRef.new(MatchId.new(), Uuid.random(), "UppercaseAlice")
+        env.backupStore.saveBackups(listOf(persistedBackup(ref, PaperInventorySnapshot())))
+        env.store.exec("UPDATE backups SET backup_id = ?", ref.backupId.toString().uppercase())
+
+        env.runCommand(op, "recovery", "discard", ref.backupId.toString())
+
+        assertTrue(op.drainMessages().any { it.contains("Discarded recovery backup ${ref.backupId}") })
+        assertEquals(0, countRows(env.store, "backups"))
+    }
+
+    @Test
     fun `discard rejects an unknown backup id`() {
         val op = env.opPlayer("Op")
         val unknown = Uuid.random().toString()

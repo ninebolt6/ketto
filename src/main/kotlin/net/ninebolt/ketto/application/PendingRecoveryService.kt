@@ -57,8 +57,8 @@ class PendingRecoveryService(
     }
 
     private fun StoredBackup.matchesId(backupId: String): Boolean = when (this) {
-        is StoredBackup.Valid -> ref.backupId.toString() == backupId
-        is StoredBackup.Unreadable -> this.backupId == backupId
+        is StoredBackup.Valid -> ref.backupId.toString().equals(backupId, ignoreCase = true)
+        is StoredBackup.Unreadable -> this.backupId.equals(backupId, ignoreCase = true)
     }
 
     private val StoredBackup.storedPlayerName: String
