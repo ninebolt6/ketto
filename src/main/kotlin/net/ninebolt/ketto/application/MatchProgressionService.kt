@@ -17,6 +17,9 @@ import kotlin.uuid.Uuid
 
 // ArenaMatch is immutable: never capture it inside a deferred callback — re-read via sessions.findMatch(arenaId)
 // and validate by epoch
+// One function per match-lifecycle transition; abort, countdown and resolution call each other, so the class
+// cannot split without circular dependencies
+@Suppress("TooManyFunctions")
 class MatchProgressionService(
     private val sessions: ArenaSessions,
     private val signService: ArenaSignService,
