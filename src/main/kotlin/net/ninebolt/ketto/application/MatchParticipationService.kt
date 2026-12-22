@@ -129,9 +129,9 @@ class MatchParticipationService(
         val handle = playerPort.findHandle(playerId) ?: return
         if (handle.dead) {
             progression.requestRespawn(playerId)
-            return
+        } else {
+            recovery.restoreNow(handle, ref)?.let { recovery.teleportBack(handle, it.returnState) }
         }
-        recovery.restoreNow(handle, ref)?.let { recovery.teleportBack(handle, it.returnState) }
     }
 
     fun respawned(playerId: Uuid) {
