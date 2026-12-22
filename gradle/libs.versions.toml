@@ -12,7 +12,7 @@ mockk = "1.14.13"
 archunit = "1.5.1"
 ktlint-engine = "1.8.0"
 ktlint-gradle = "14.2.0"
-detekt = "2.0.0-alpha.7"
+detekt = "2.0.0-alpha.8"
 kover = "0.9.11"
 run-paper = "3.1.0"
 
