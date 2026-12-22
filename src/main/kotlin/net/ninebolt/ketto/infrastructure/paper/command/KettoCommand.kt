@@ -50,7 +50,7 @@ class KettoCommand(
         run: (CommandContext<CommandSourceStack>, String) -> Unit,
     ) = Commands.literal(name)
         .then(
-            Commands.argument("backupId", StringArgumentType.word())
+            Commands.argument("backupId", StringArgumentType.string())
                 .suggests { _, builder ->
                     recovery.suggestIds(builder)
                     builder.buildFuture()

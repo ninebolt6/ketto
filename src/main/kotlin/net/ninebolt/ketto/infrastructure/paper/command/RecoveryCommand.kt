@@ -67,6 +67,13 @@ class RecoveryCommand(
         output.entries
             .map { it.backupId }
             .filter { it.startsWith(builder.remaining, ignoreCase = true) }
-            .forEach(builder::suggest)
+            .forEach { builder.suggest(quotable(it)) }
+    }
+
+    // brigadier accepts only [0-9A-Za-z_-.+] unquoted, so corrupt ids with other characters need quoting
+    private fun quotable(id: String): String {
+        val plain = id.all { it in '0'..'9' || it in 'A'..'Z' || it in 'a'..'z' || it in "_-.+" }
+        if (plain) return id
+        return "\"" + id.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
     }
 }
