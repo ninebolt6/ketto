@@ -1,9 +1,9 @@
 package net.ninebolt.ketto.domain
 
 import net.ninebolt.ketto.domain.fixtures.alice
-import net.ninebolt.ketto.domain.fixtures.arenaId
 import net.ninebolt.ketto.domain.fixtures.bob
 import net.ninebolt.ketto.domain.fixtures.carol
+import net.ninebolt.ketto.domain.fixtures.dave
 import net.ninebolt.ketto.domain.fixtures.match
 import net.ninebolt.ketto.domain.fixtures.matchForKind
 import net.ninebolt.ketto.domain.fixtures.startedMatch
@@ -31,27 +31,34 @@ class ArenaMatchTest {
     }
 
     @Test
-    fun `join rejects third player and duplicate`() {
-        var m = match()
-        m = m.join(alice, testRequiredWins).match
-        m = m.join(bob, testRequiredWins).match
-        assertEquals(JoinOutcome.Rejected, m.join(carol, testRequiredWins).outcome)
-        assertEquals(JoinOutcome.Rejected, m.join(alice, testRequiredWins).outcome)
-        assertEquals(2, m.participants.size)
+    fun `join rejects a duplicate while onemore and everyone once paired`() {
+        val onemore = matchForKind(ArenaState.Kind.ONEMORE)
+        val rejections = listOf(onemore to alice) +
+            listOf(ArenaState.Kind.COUNTDOWN, ArenaState.Kind.INGAME, ArenaState.Kind.ROUNDCOUNTDOWN)
+                .map(::matchForKind)
+                .flatMap { listOf(it to alice, it to carol) }
+
+        rejections.forEach { (match, joiner) ->
+            val step = match.join(joiner, testRequiredWins)
+            assertEquals(JoinOutcome.Rejected, step.outcome, "${match.state.kind} ${joiner.name}")
+            assertSame(match, step.match)
+        }
     }
 
     @Test
-    fun `rejected join returns the same instance`() {
-        val m = match().join(alice, testRequiredWins).match
-        val dup = m.join(alice, testRequiredWins)
-        assertEquals(JoinOutcome.Rejected, dup.outcome)
-        assertSame(m, dup.match)
-    }
-
-    @Test
-    fun `join rejected while ingame`() {
-        val m = startedMatch()
-        assertEquals(JoinOutcome.Rejected, m.join(carol, testRequiredWins).outcome)
+    fun `consented pair joins only a waiting match`() {
+        ArenaState.Kind.entries.forEach { kind ->
+            val match = matchForKind(kind)
+            val step = match.joinConsentedPair(carol, dave, testRequiredWins)
+            if (kind == ArenaState.Kind.WAITING) {
+                assertEquals(JoinOutcome.MatchReady, step.outcome)
+                assertEquals(ArenaState.Kind.COUNTDOWN, step.match.state.kind)
+                assertEquals(listOf(carol, dave), step.match.participants)
+            } else {
+                assertEquals(JoinOutcome.Rejected, step.outcome, kind.name)
+                assertSame(match, step.match)
+            }
+        }
     }
 
     @Test
@@ -102,6 +109,11 @@ class ArenaMatchTest {
         assertEquals(ArenaState.Kind.WAITING, step.match.state.kind)
         assertTrue(step.match.participants.isEmpty())
         assertTrue(step.match.epoch > countdown.epoch)
+
+        assertEquals(
+            LeaveOutcome.CountdownCancelled(bob, alice, opponentReturnedToWaiting = false),
+            countdown.leave(bob.id).outcome,
+        )
     }
 
     @Test
@@ -122,13 +134,16 @@ class ArenaMatchTest {
     }
 
     @Test
-    fun `leave is rejected for a non participant`() {
-        assertEquals(LeaveOutcome.NotParticipant, match().leave(alice.id).outcome)
-        val countdown = match().join(alice, testRequiredWins).match.join(bob, testRequiredWins).match
-        assertEquals(LeaveOutcome.NotParticipant, countdown.leave(carol.id).outcome)
-        val ingame = startedMatch()
-        assertEquals(LeaveOutcome.NotParticipant, ingame.leave(carol.id).outcome)
-        assertEquals(2, ingame.participants.size)
+    fun `leave and forfeit are rejected for a non participant in every state`() {
+        ArenaState.Kind.entries.forEach { kind ->
+            val match = matchForKind(kind)
+            val leave = match.leave(carol.id)
+            assertEquals(LeaveOutcome.NotParticipant, leave.outcome, kind.name)
+            assertSame(match, leave.match)
+            val forfeit = match.forfeit(carol.id)
+            assertEquals(ForfeitOutcome.NotParticipant, forfeit.outcome, kind.name)
+            assertSame(match, forfeit.match)
+        }
     }
 
     @Test
@@ -152,7 +167,6 @@ class ArenaMatchTest {
         assertTrue(step.outcome is ForfeitOutcome.WaitingExit)
         assertEquals(ArenaState.Kind.WAITING, step.match.state.kind)
         assertEquals(0, step.match.participants.size)
-        assertEquals(ForfeitOutcome.NotParticipant, step.match.forfeit(alice.id).outcome)
     }
 
     @Test
@@ -181,13 +195,24 @@ class ArenaMatchTest {
     }
 
     @Test
-    fun `forfeit during ingame ends match for opponent`() {
-        val ingame = startedMatch()
-        val finished = ingame.forfeit(alice.id)
-        assertTrue(finished.outcome is ForfeitOutcome.MatchEnded)
-        assertEquals(bob, finished.outcome.winner)
-        assertEquals(0, finished.match.participants.size)
-        assertEquals(ArenaState.Kind.WAITING, finished.match.state.kind)
+    fun `forfeit during consent-locked countdown releases both sides`() {
+        val countdown = match().joinConsentedPair(alice, bob, testRequiredWins).match
+        val step = countdown.forfeit(alice.id)
+        assertEquals(ForfeitOutcome.WaitingExit(alice), step.outcome)
+        assertEquals(ArenaState.Kind.WAITING, step.match.state.kind)
+        assertTrue(step.match.participants.isEmpty())
+        assertTrue(step.match.epoch > countdown.epoch)
+    }
+
+    @Test
+    fun `forfeit during an active match ends it for the opponent`() {
+        listOf(ArenaState.Kind.INGAME, ArenaState.Kind.ROUNDCOUNTDOWN).map(::matchForKind).forEach { active ->
+            val finished = active.forfeit(alice.id)
+            assertEquals(ForfeitOutcome.MatchEnded(bob, alice), finished.outcome)
+            assertTrue(finished.match.participants.isEmpty())
+            assertEquals(ArenaState.Kind.WAITING, finished.match.state.kind)
+            assertTrue(finished.match.epoch > active.epoch)
+        }
     }
 
     @Test
@@ -216,22 +241,10 @@ class ArenaMatchTest {
         assertAdvanced()
         m = m.recordDefeat(bob.id, DefeatCause.FALL).match
         assertAdvanced()
+        m = m.resumeRound().match
+        assertAdvanced()
         m = m.abort().match
         assertAdvanced()
-    }
-
-    @Test
-    fun `epoch advances when resuming a round`() {
-        val waiting = ArenaMatch.new(arenaId("a1"))
-        val roundCountdown = waiting.join(alice, testRequiredWins).match
-            .join(bob, testRequiredWins).match
-            .beginMatch().match
-            .recordDefeat(bob.id, DefeatCause.FALL).match
-
-        val resumed = roundCountdown.resumeRound()
-
-        assertTrue(resumed.outcome)
-        assertTrue(resumed.match.epoch > roundCountdown.epoch)
     }
 
     @Test
@@ -282,16 +295,12 @@ class ArenaMatchTest {
     }
 
     @Test
-    fun `leave rejects a non participant while onemore`() {
-        val onemore = match().join(alice, testRequiredWins).match
-        assertEquals(LeaveOutcome.NotParticipant, onemore.leave(bob.id).outcome)
-        assertEquals(1, onemore.participants.size)
-    }
-
-    @Test
     fun `factories reject invalid construction`() {
         assertFailsWith<IllegalArgumentException> {
             ArenaState.Countdown.of(alice, alice, RequiredWins.of(3))
+        }
+        assertFailsWith<IllegalArgumentException> {
+            ArenaState.Countdown.consented(alice, alice, RequiredWins.of(3))
         }
         assertFailsWith<IllegalArgumentException> {
             ArenaState.InGame.of(alice, alice, 0, 0, RequiredWins.of(3))
