@@ -12,6 +12,7 @@ import net.ninebolt.ketto.domain.WorldPosition
 import net.ninebolt.ketto.domain.fixtures.arenaId
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -225,23 +226,29 @@ class InventoryRecoveryServiceTest {
     }
 
     @Test
-    fun `backup record is retained until exact restore completes`() {
+    fun `custody tracks the open backup record`() {
         val app = TestApp()
         val p = app.players.add("Alice")
-        val ref = backupRef(p.id, "Alice")
-        app.equipment.seedBackup(ref)
-        app.equipment.deferExactRestore = true
+
+        assertFalse(app.recovery.custodyOutstanding(p.id))
+
+        app.recovery.backupBeforeMatch(listOf(Participant.new(p.id, p.name)))
+        assertTrue(app.recovery.custodyOutstanding(p.id))
 
         app.participation.restorePending(p.id)
 
-        assertEquals(1, app.equipment.restored.size)
-        assertNotNull(app.recovery.findPending(p.id))
-        assertTrue(app.equipment.storedBackups.containsKey(ref.backupId))
+        assertFalse(app.recovery.custodyOutstanding(p.id))
+    }
 
-        app.equipment.exactRestoreCallbacks.single()()
+    @Test
+    fun `custody treats a store read failure as free`() {
+        val app = TestApp()
+        val p = app.players.add("Alice")
+        app.equipment.seedBackup(backupRef(p.id, p.name))
+        app.equipment.failOnFindPending = PersistenceException("read failed")
 
-        assertNull(app.recovery.findPending(p.id))
-        assertTrue(app.equipment.storedBackups.isEmpty())
+        assertFalse(app.recovery.custodyOutstanding(p.id))
+        assertTrue(app.logger.warnings.any { it.contains("Could not check custody") })
     }
 
     @Test

@@ -10,6 +10,7 @@ import java.util.logging.Level
 // Bukkit scheduler types are confined to this class
 class PaperScheduler(private val plugin: JavaPlugin) : SchedulerPort {
 
+    @Suppress("TooGenericExceptionCaught")
     override fun schedule(delayTicks: Long, action: () -> Unit): Cancellation {
         val task = Bukkit.getScheduler().runTaskLater(
             plugin,
@@ -30,6 +31,7 @@ class PaperScheduler(private val plugin: JavaPlugin) : SchedulerPort {
             private val self = Cancellation { this.cancel() }
             private var runs = 0
 
+            @Suppress("TooGenericExceptionCaught")
             override fun run() {
                 try {
                     action(self, runs++)

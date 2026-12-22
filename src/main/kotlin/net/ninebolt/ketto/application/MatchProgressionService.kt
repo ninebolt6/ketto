@@ -2,14 +2,8 @@ package net.ninebolt.ketto.application
 
 import net.ninebolt.ketto.application.port.BackupRef
 import net.ninebolt.ketto.application.port.Cancellation
-import net.ninebolt.ketto.application.port.DisplayPort
-import net.ninebolt.ketto.application.port.KitPort
 import net.ninebolt.ketto.application.port.PersistenceException
 import net.ninebolt.ketto.application.port.PlayerHandle
-import net.ninebolt.ketto.application.port.PlayerPort
-import net.ninebolt.ketto.application.port.PresentationPort
-import net.ninebolt.ketto.application.port.SchedulerPort
-import net.ninebolt.ketto.application.port.WorldPort
 import net.ninebolt.ketto.domain.Arena
 import net.ninebolt.ketto.domain.ArenaMatch
 import net.ninebolt.ketto.domain.ArenaState
@@ -23,19 +17,24 @@ import kotlin.uuid.Uuid
 
 // ArenaMatch is immutable: never capture it inside a deferred callback — re-read via sessions.findMatch(arenaId)
 // and validate by epoch
+// One function per match-lifecycle transition; abort, countdown and resolution call each other, so the class
+// cannot split without circular dependencies
+@Suppress("TooManyFunctions")
 class MatchProgressionService(
     private val sessions: ArenaSessions,
     private val signService: ArenaSignService,
     private val statsService: PlayerStatsService,
-    private val kitPort: KitPort,
-    private val playerPort: PlayerPort,
-    private val worldPort: WorldPort,
-    private val schedulerPort: SchedulerPort,
-    private val presentationPort: PresentationPort,
-    private val displayPort: DisplayPort,
+    runtime: RuntimePorts,
     private val recovery: InventoryRecoveryService,
     private val logger: Logger,
 ) {
+    private val kitPort = runtime.kit
+    private val playerPort = runtime.player
+    private val worldPort = runtime.world
+    private val schedulerPort = runtime.scheduler
+    private val presentationPort = runtime.presentation
+    private val displayPort = runtime.display
+
     private val timers = mutableMapOf<Arena.Id, Cancellation>()
     private val championFireworksAfterRespawn = mutableSetOf<Uuid>()
     private val hardcoreSpectatorOverrides = mutableSetOf<Uuid>()
@@ -70,6 +69,7 @@ class MatchProgressionService(
         timers.remove(arenaId)?.cancel()
     }
 
+    @Suppress("TooGenericExceptionCaught")
     internal fun endRound(match: ArenaMatch, outcome: DefeatOutcome.RoundWon, death: Boolean) {
         val arenaId = match.arenaId
         cancelCountdown(arenaId)
@@ -203,6 +203,7 @@ class MatchProgressionService(
         }
     }
 
+    @Suppress("TooGenericExceptionCaught")
     internal fun startInitialCountdown(arenaId: Arena.Id, epoch: Long) {
         runCountdown(arenaId, epoch, ticks = 5) {
             if (abortIfSpawnWorldsMissing(arenaId)) return@runCountdown true
@@ -273,6 +274,7 @@ class MatchProgressionService(
         }
     }
 
+    @Suppress("TooGenericExceptionCaught")
     private fun runCountdown(
         arenaId: Arena.Id,
         epoch: Long,
@@ -369,6 +371,7 @@ class MatchProgressionService(
         null
     }
 
+    @Suppress("TooGenericExceptionCaught")
     private fun stepSafely(description: String, block: () -> Unit) {
         try {
             block()
