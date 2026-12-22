@@ -12,6 +12,7 @@ import net.ninebolt.ketto.infrastructure.paper.fixtures.simulation
 import net.ninebolt.ketto.infrastructure.paper.fixtures.spawn
 import net.ninebolt.ketto.infrastructure.paper.fixtures.twoPlayerIngame
 import net.ninebolt.ketto.infrastructure.paper.fixtures.uuid
+import org.bukkit.GameMode
 import org.bukkit.Location
 import org.bukkit.Material
 import org.bukkit.block.Biome
@@ -20,6 +21,7 @@ import org.bukkit.entity.EntityType
 import org.bukkit.event.entity.EntityDamageByEntityEvent
 import org.bukkit.event.entity.PlayerDeathEvent
 import org.bukkit.event.player.PlayerCommandPreprocessEvent
+import org.bukkit.event.player.PlayerGameModeChangeEvent
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -136,6 +138,27 @@ class ArenaMatchListenerTest {
         env.fire(gapDeath)
         assertTrue(gapDeath.keepInventory)
         assertTrue(gapDeath.keepLevel)
+    }
+
+    @Test
+    fun `hardcore spectator switch is cancelled only right after a respawn restore`() {
+        env.close()
+        env = TestEnv(folder, requiredWins = 1)
+        val (_, p2) = env.twoPlayerIngame()
+        fun switch(cause: PlayerGameModeChangeEvent.Cause): PlayerGameModeChangeEvent {
+            val event = PlayerGameModeChangeEvent(p2, GameMode.SPECTATOR, cause, null)
+            env.fire(event)
+            return event
+        }
+
+        assertFalse(switch(PlayerGameModeChangeEvent.Cause.HARDCORE_DEATH).isCancelled)
+
+        p2.simulateDamage(100.0, genericDamage())
+        p2.respawn()
+
+        assertFalse(switch(PlayerGameModeChangeEvent.Cause.COMMAND).isCancelled)
+        assertTrue(switch(PlayerGameModeChangeEvent.Cause.HARDCORE_DEATH).isCancelled)
+        assertFalse(switch(PlayerGameModeChangeEvent.Cause.HARDCORE_DEATH).isCancelled)
     }
 
     @Test
@@ -295,7 +318,7 @@ class ArenaMatchListenerTest {
             assertFalse(allowed.isCancelled, raw)
         }
 
-        listOf("/ketto leave extra", "/ketto stats", "/spawn").forEach { raw ->
+        listOf("/ketto leave extra", "/ketto stats", "/other leave", "/spawn").forEach { raw ->
             val blocked = PlayerCommandPreprocessEvent(p1, raw)
             env.fire(blocked)
             assertTrue(blocked.isCancelled, raw)
@@ -312,7 +335,7 @@ class ArenaMatchListenerTest {
                 env.fire(allowed)
                 assertFalse(allowed.isCancelled, raw)
             }
-            listOf("/ketto leave extra", "/ketto stats", "/spawn").forEach { raw ->
+            listOf("/ketto leave extra", "/ketto stats", "/other leave", "/spawn").forEach { raw ->
                 val blocked = PlayerCommandPreprocessEvent(p1, raw)
                 env.fire(blocked)
                 assertTrue(blocked.isCancelled, raw)
