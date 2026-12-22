@@ -246,6 +246,29 @@ class RecoveryCommandTest {
     }
 
     @Test
+    fun `discard deletes only the exact row when case variants of the same id exist`() {
+        val op = env.opPlayer("Op")
+        fun insertCorrupt(id: String) = env.store.exec(
+            "INSERT INTO backups(backup_id, match_id, player_uuid, player_name, payload) VALUES (?, ?, ?, ?, ?)",
+            id,
+            Uuid.random().toString(),
+            Uuid.random().toString(),
+            "CorruptCharlie",
+            "not: [valid",
+        )
+        insertCorrupt("corrupt-id")
+        insertCorrupt("CORRUPT-ID")
+
+        env.runCommand(op, "recovery", "discard", "Corrupt-Id")
+        assertTrue(op.drainMessages().any { it.contains("No pending recovery backup with id Corrupt-Id") })
+        assertEquals(2, countRows(env.store, "backups"))
+
+        env.runCommand(op, "recovery", "discard", "corrupt-id")
+        assertTrue(op.drainMessages().any { it.contains("Discarded recovery backup corrupt-id") })
+        assertEquals(1, countRows(env.store, "backups"))
+    }
+
+    @Test
     fun `discard rejects an unknown backup id`() {
         val op = env.opPlayer("Op")
         val unknown = Uuid.random().toString()
