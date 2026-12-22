@@ -4,6 +4,7 @@ import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.minimessage.MiniMessage
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import net.ninebolt.ketto.domain.ArenaState
+import net.ninebolt.ketto.domain.RequiredWins
 import net.ninebolt.ketto.infrastructure.paper.LanguageCode
 import net.ninebolt.ketto.infrastructure.paper.LanguageSetting
 import net.ninebolt.ketto.infrastructure.paper.fixtures.RecordingLogger
@@ -64,16 +65,48 @@ class MessengerTest {
     }
 
     @Test
-    fun `challenge received message shows first-to count in both languages`() {
+    fun `challenge received message shows first-to count and kit presence in both languages`() {
         val messenger = load()
 
         assertEquals(
-            "Alice has challenged you in arena arena1 (first to 3)! Type /ketto accept or /ketto deny (expires in 60s)",
-            plain.serialize(messenger.render(Message.ChallengeReceived("Alice", "arena1", 3, 60), "en")),
+            "Alice has challenged you in arena arena1 (first to 3, kit included)! " +
+                "Type /ketto accept or /ketto deny (expires in 60s)",
+            plain.serialize(
+                messenger.render(
+                    Message.ChallengeReceived("Alice", "arena1", RequiredWins.of(3), true, 60),
+                    "en",
+                ),
+            ),
         )
         assertEquals(
-            "Aliceがアリーナ: arena1で対戦を申し込みました(3本先取)!/ketto acceptまたは/ketto denyを入力してください(60秒で期限切れ)",
-            plain.serialize(messenger.render(Message.ChallengeReceived("Alice", "arena1", 3, 60), "ja")),
+            "Aliceがアリーナ: arena1で対戦を申し込みました(3本先取、キットあり)!" +
+                "/ketto acceptまたは/ketto denyを入力してください(60秒で期限切れ)",
+            plain.serialize(
+                messenger.render(
+                    Message.ChallengeReceived("Alice", "arena1", RequiredWins.of(3), true, 60),
+                    "ja",
+                ),
+            ),
+        )
+        assertEquals(
+            "Alice has challenged you in arena arena1 (first to 3, no kit)! " +
+                "Type /ketto accept or /ketto deny (expires in 60s)",
+            plain.serialize(
+                messenger.render(
+                    Message.ChallengeReceived("Alice", "arena1", RequiredWins.of(3), false, 60),
+                    "en",
+                ),
+            ),
+        )
+        assertEquals(
+            "Aliceがアリーナ: arena1で対戦を申し込みました(3本先取、キットなし)!" +
+                "/ketto acceptまたは/ketto denyを入力してください(60秒で期限切れ)",
+            plain.serialize(
+                messenger.render(
+                    Message.ChallengeReceived("Alice", "arena1", RequiredWins.of(3), false, 60),
+                    "ja",
+                ),
+            ),
         )
     }
 

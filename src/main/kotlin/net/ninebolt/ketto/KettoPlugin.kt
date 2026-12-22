@@ -4,6 +4,7 @@ import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents
 import net.ninebolt.ketto.application.KettoServices
 import net.ninebolt.ketto.application.RepositoryPorts
 import net.ninebolt.ketto.application.RuntimePorts
+import net.ninebolt.ketto.domain.RequiredWins
 import net.ninebolt.ketto.infrastructure.paper.ArenaBlockGuardListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaEntityGuardListener
 import net.ninebolt.ketto.infrastructure.paper.ArenaInventoryGuardListener
@@ -81,7 +82,7 @@ open class KettoPlugin : JavaPlugin() {
 private class PluginModule(
     private val plugin: KettoPlugin,
     val store: SqliteStore,
-    requiredWins: Int,
+    requiredWins: RequiredWins,
     challengeTimeoutSeconds: Long,
     private val messenger: Messenger,
 ) {

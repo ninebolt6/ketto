@@ -30,6 +30,7 @@ sealed interface ArenaState {
     sealed interface Paired : ArenaState {
         val first: Participant
         val second: Participant
+        val requiredWins: RequiredWins
 
         val slotted: Pair<SlottedParticipant, SlottedParticipant>
             get() = SlottedParticipant(first, SpawnSlot.FIRST) to SlottedParticipant(second, SpawnSlot.SECOND)
@@ -39,19 +40,20 @@ sealed interface ArenaState {
     data class Countdown private constructor(
         override val first: Participant,
         override val second: Participant,
+        override val requiredWins: RequiredWins,
         val consentLocked: Boolean,
     ) : Paired {
         override val kind = Kind.COUNTDOWN
 
         companion object {
-            fun of(first: Participant, second: Participant): Countdown {
+            fun of(first: Participant, second: Participant, requiredWins: RequiredWins): Countdown {
                 require(first.id != second.id) { "duplicate participant ids" }
-                return Countdown(first, second, consentLocked = false)
+                return Countdown(first, second, requiredWins, consentLocked = false)
             }
 
-            fun consented(first: Participant, second: Participant): Countdown {
+            fun consented(first: Participant, second: Participant, requiredWins: RequiredWins): Countdown {
                 require(first.id != second.id) { "duplicate participant ids" }
-                return Countdown(first, second, consentLocked = true)
+                return Countdown(first, second, requiredWins, consentLocked = true)
             }
         }
     }
@@ -72,6 +74,7 @@ sealed interface ArenaState {
         override val second: Participant,
         override val firstWins: Int,
         override val secondWins: Int,
+        override val requiredWins: RequiredWins,
     ) : Active {
         override val kind = Kind.ROUNDCOUNTDOWN
 
@@ -81,12 +84,13 @@ sealed interface ArenaState {
                 second: Participant,
                 firstWins: Int,
                 secondWins: Int,
+                requiredWins: RequiredWins,
             ): RoundCountdown {
                 require(first.id != second.id) { "duplicate participant ids" }
                 require(firstWins >= 0 && secondWins >= 0) {
                     "wins must be >= 0 (was $firstWins, $secondWins)"
                 }
-                return RoundCountdown(first, second, firstWins, secondWins)
+                return RoundCountdown(first, second, firstWins, secondWins, requiredWins)
             }
         }
     }
@@ -96,6 +100,7 @@ sealed interface ArenaState {
         override val second: Participant,
         override val firstWins: Int,
         override val secondWins: Int,
+        override val requiredWins: RequiredWins,
     ) : Active {
         override val kind = Kind.INGAME
 
@@ -105,12 +110,13 @@ sealed interface ArenaState {
                 second: Participant,
                 firstWins: Int,
                 secondWins: Int,
+                requiredWins: RequiredWins,
             ): InGame {
                 require(first.id != second.id) { "duplicate participant ids" }
                 require(firstWins >= 0 && secondWins >= 0) {
                     "wins must be >= 0 (was $firstWins, $secondWins)"
                 }
-                return InGame(first, second, firstWins, secondWins)
+                return InGame(first, second, firstWins, secondWins, requiredWins)
             }
         }
     }

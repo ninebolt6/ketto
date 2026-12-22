@@ -6,11 +6,13 @@ import net.ninebolt.ketto.application.RepositoryPorts
 import net.ninebolt.ketto.application.RuntimePorts
 import net.ninebolt.ketto.domain.Arena
 import net.ninebolt.ketto.domain.ArenaState
+import net.ninebolt.ketto.domain.RequiredWins
 import net.ninebolt.ketto.domain.WorldPosition
 import net.ninebolt.ketto.domain.fixtures.arenaId
 import kotlin.test.assertEquals
 
-class TestApp(val requiredWins: Int = 3, val challengeTimeoutSeconds: Long = 60) {
+class TestApp(requiredWins: Int = 3, val challengeTimeoutSeconds: Long = 60) {
+    val requiredWins = RequiredWins.of(requiredWins)
     val logger = RecordingLogger()
     val arenaRepository = InMemoryArenaRepository()
     val statsRepository = InMemoryPlayerStatsRepository()
@@ -20,7 +22,7 @@ class TestApp(val requiredWins: Int = 3, val challengeTimeoutSeconds: Long = 60)
     val scheduler = FakeScheduler()
     val presentation = RecordingPresentation()
     private val services = KettoServices(
-        requiredWins = requiredWins,
+        requiredWins = this.requiredWins,
         challengeTimeoutSeconds = challengeTimeoutSeconds,
         repositories = RepositoryPorts(
             arena = arenaRepository,

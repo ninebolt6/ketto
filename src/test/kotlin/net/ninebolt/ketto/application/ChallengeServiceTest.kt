@@ -3,7 +3,9 @@ package net.ninebolt.ketto.application
 import net.ninebolt.ketto.application.fixtures.TestApp
 import net.ninebolt.ketto.application.port.BackupRef
 import net.ninebolt.ketto.domain.ArenaState
+import net.ninebolt.ketto.domain.DefeatCause
 import net.ninebolt.ketto.domain.MatchId
+import net.ninebolt.ketto.domain.RequiredWins
 import net.ninebolt.ketto.domain.fixtures.arenaId
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
@@ -20,9 +22,74 @@ class ChallengeServiceTest {
         app.players.add("Bob")
 
         val output = app.challenges.challenge(alice.id, alice.name, "Bob", "arena1")
-        assertEquals(ChallengeOutput.Sent("Bob", "arena1", 5, app.challengeTimeoutSeconds), output)
+        assertEquals(
+            ChallengeOutput.Sent("Bob", "arena1", app.requiredWins, false, app.challengeTimeoutSeconds),
+            output,
+        )
         assertEquals(1, app.scheduler.oneShots.size)
         assertTrue(app.scheduler.oneShots.none { it.cancelled })
+    }
+
+    @Test
+    fun `challenge reports whether the arena has a kit`() {
+        val app = TestApp()
+        val id = app.newArena()
+        app.equipment.configuredKits += id
+        val alice = app.players.add("Alice")
+        app.players.add("Bob")
+
+        val output = app.challenges.challenge(alice.id, alice.name, "Bob", "arena1")
+
+        assertEquals(ChallengeOutput.Sent("Bob", "arena1", app.requiredWins, true, app.challengeTimeoutSeconds), output)
+    }
+
+    @Test
+    fun `challenge rejects a nonpositive first-to count`() {
+        val app = TestApp()
+        app.newArena()
+        val alice = app.players.add("Alice")
+        val bob = app.players.add("Bob")
+
+        listOf(0, -1).forEach { wins ->
+            assertEquals(
+                ChallengeOutput.InvalidWins,
+                app.challenges.challenge(alice.id, alice.name, "Bob", "arena1", wins),
+            )
+        }
+        assertTrue(app.scheduler.oneShots.isEmpty())
+        assertEquals(AcceptOutput.NoChallenge, app.challenges.accept(bob.id, bob.name))
+    }
+
+    @Test
+    fun `challenge first-to count decides the accepted match`() {
+        val app = TestApp(requiredWins = 3)
+        app.newArena()
+        val alice = app.players.add("Alice")
+        val bob = app.players.add("Bob")
+
+        val output = app.challenges.challenge(alice.id, alice.name, "Bob", "arena1", requestedWins = 2)
+        assertEquals(
+            ChallengeOutput.Sent("Bob", "arena1", RequiredWins.of(2), false, app.challengeTimeoutSeconds),
+            output,
+        )
+        assertIs<AcceptOutput.Started>(app.challenges.accept(bob.id, bob.name))
+        assertEquals(2, app.participation.findMatchIn("arena1")!!.paired!!.requiredWins.count)
+
+        app.scheduler.tick(6)
+        assertEquals(ArenaState.Kind.INGAME, app.state())
+        assertTrue(app.participation.defeat(bob.id, DefeatCause.FALL))
+        assertEquals(ArenaState.Kind.ROUNDCOUNTDOWN, app.state())
+
+        app.scheduler.tick(8)
+        assertEquals(ArenaState.Kind.INGAME, app.state())
+        assertTrue(app.participation.defeat(bob.id, DefeatCause.FALL))
+        assertEquals(ArenaState.Kind.WAITING, app.state())
+        assertEquals(1, app.statsRepository.stats[alice.id]?.wins)
+        assertEquals(1, app.statsRepository.stats[bob.id]?.losses)
+
+        assertEquals(JoinOutput.JoinedWaiting, app.participation.join(alice.id, alice.name, arenaId("arena1")))
+        assertEquals(JoinOutput.JoinedStarting, app.participation.join(bob.id, bob.name, arenaId("arena1")))
+        assertEquals(3, app.participation.findMatchIn("arena1")!!.paired!!.requiredWins.count)
     }
 
     @Test
@@ -33,7 +100,7 @@ class ChallengeServiceTest {
         app.players.add("Bob")
 
         assertEquals(
-            ChallengeOutput.Sent("Bob", "arena1", app.requiredWins, app.challengeTimeoutSeconds),
+            ChallengeOutput.Sent("Bob", "arena1", app.requiredWins, false, app.challengeTimeoutSeconds),
             app.challenges.challenge(alice.id, alice.name, "Bob", null),
         )
     }

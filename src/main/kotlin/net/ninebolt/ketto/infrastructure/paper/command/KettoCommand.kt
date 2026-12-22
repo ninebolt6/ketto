@@ -1,5 +1,6 @@
 package net.ninebolt.ketto.infrastructure.paper.command
 
+import com.mojang.brigadier.arguments.IntegerArgumentType
 import com.mojang.brigadier.arguments.StringArgumentType
 import com.mojang.brigadier.context.CommandContext
 import com.mojang.brigadier.suggestion.SuggestionsBuilder
@@ -63,7 +64,7 @@ class KettoCommand(
                 }
                 .executes(
                     playerOnly { player, ctx ->
-                        challenge.execute(player, StringArgumentType.getString(ctx, "player"), null)
+                        challenge.execute(player, StringArgumentType.getString(ctx, "player"), null, null)
                     },
                 )
                 .then(
@@ -74,8 +75,26 @@ class KettoCommand(
                         }
                         .executes(
                             playerOnly { player, ctx ->
-                                challenge.execute(player, StringArgumentType.getString(ctx, "player"), ctx.arenaName())
+                                challenge.execute(
+                                    player,
+                                    StringArgumentType.getString(ctx, "player"),
+                                    ctx.arenaName(),
+                                    null,
+                                )
                             },
+                        )
+                        .then(
+                            Commands.argument("wins", IntegerArgumentType.integer())
+                                .executes(
+                                    playerOnly { player, ctx ->
+                                        challenge.execute(
+                                            player,
+                                            StringArgumentType.getString(ctx, "player"),
+                                            ctx.arenaName(),
+                                            IntegerArgumentType.getInteger(ctx, "wins"),
+                                        )
+                                    },
+                                ),
                         ),
                 ),
         )

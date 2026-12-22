@@ -10,6 +10,7 @@ import net.ninebolt.ketto.domain.ForfeitOutcome
 import net.ninebolt.ketto.domain.JoinOutcome
 import net.ninebolt.ketto.domain.LeaveOutcome
 import net.ninebolt.ketto.domain.Participant
+import net.ninebolt.ketto.domain.RequiredWins
 import kotlin.uuid.Uuid
 
 class MatchParticipationService(
@@ -31,7 +32,7 @@ class MatchParticipationService(
         if (arena !is Arena.Enabled) return JoinOutput.NotEnabled
         val participant = Participant.new(playerId, playerName)
 
-        val step = match.join(participant)
+        val step = match.join(participant, sessions.defaultRequiredWins)
         val output = when (step.outcome) {
             JoinOutcome.FirstJoined -> JoinOutput.JoinedWaiting
             JoinOutcome.MatchReady -> JoinOutput.JoinedStarting
@@ -47,20 +48,19 @@ class MatchParticipationService(
     }
 
     fun joinConsentedPair(
-        firstId: Uuid,
-        firstName: String,
-        secondId: Uuid,
-        secondName: String,
+        first: Participant,
+        second: Participant,
         arenaId: Arena.Id,
+        requiredWins: RequiredWins,
     ): JoinPairError? {
-        if (sessions.isJoined(firstId) || sessions.isJoined(secondId)) return JoinPairError.AlreadyJoined
+        if (sessions.isJoined(first.id) || sessions.isJoined(second.id)) return JoinPairError.AlreadyJoined
         val (arena, match) = sessions.findEntry(arenaId) ?: return JoinPairError.NotFound
         if (arena !is Arena.Enabled) return JoinPairError.NotEnabled
 
-        val step = match.joinConsentedPair(Participant.new(firstId, firstName), Participant.new(secondId, secondName))
+        val step = match.joinConsentedPair(first, second, requiredWins)
         if (step.outcome != JoinOutcome.MatchReady) return JoinPairError.Busy
-        if (restoreIfPending(firstId, recovery, playerPort) != null) return JoinPairError.RestorePending
-        if (restoreIfPending(secondId, recovery, playerPort) != null) return JoinPairError.RestorePending
+        if (restoreIfPending(first.id, recovery, playerPort) != null) return JoinPairError.RestorePending
+        if (restoreIfPending(second.id, recovery, playerPort) != null) return JoinPairError.RestorePending
 
         sessions.putMatch(step.match)
         progression.startInitialCountdown(match.arenaId, step.match.epoch)

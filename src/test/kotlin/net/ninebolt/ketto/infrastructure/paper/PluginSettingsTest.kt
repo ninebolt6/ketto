@@ -1,5 +1,6 @@
 package net.ninebolt.ketto.infrastructure.paper
 
+import net.ninebolt.ketto.domain.RequiredWins
 import net.ninebolt.ketto.infrastructure.paper.fixtures.RecordingLogger
 import org.bukkit.configuration.file.YamlConfiguration
 import org.junit.jupiter.api.Test
@@ -19,7 +20,7 @@ class PluginSettingsTest {
     @Test
     fun `missing keys fall back to defaults without warnings`() {
         val settings = settings("")
-        assertEquals(3, settings.requiredWins)
+        assertEquals(RequiredWins.of(3), settings.requiredWins)
         assertEquals(LanguageCode.of("en"), settings.serverLanguage)
         assertEquals(LanguageSetting.Auto, settings.playerLanguage)
         assertTrue(logger.warnings.isEmpty())
@@ -34,7 +35,7 @@ class PluginSettingsTest {
             required-wins: 5
             """.trimIndent(),
         )
-        assertEquals(5, settings.requiredWins)
+        assertEquals(RequiredWins.of(5), settings.requiredWins)
         assertEquals(LanguageCode.of("ja"), settings.serverLanguage)
         assertEquals(LanguageSetting.Fixed(LanguageCode.of("ja")), settings.playerLanguage)
         assertTrue(logger.warnings.isEmpty())
@@ -68,7 +69,7 @@ class PluginSettingsTest {
             required-wins: lots
             """.trimIndent(),
         )
-        assertEquals(3, settings.requiredWins)
+        assertEquals(RequiredWins.of(3), settings.requiredWins)
         assertEquals(LanguageCode.of("en"), settings.serverLanguage)
         assertEquals(LanguageSetting.Auto, settings.playerLanguage)
         assertEquals(3, logger.warnings.size)
@@ -77,7 +78,7 @@ class PluginSettingsTest {
     @Test
     fun `out of range numbers fall back to defaults with a warning`() {
         val settings = settings("required-wins: 0\n")
-        assertEquals(3, settings.requiredWins)
+        assertEquals(RequiredWins.of(3), settings.requiredWins)
         assertEquals(1, logger.warnings.size)
     }
 }

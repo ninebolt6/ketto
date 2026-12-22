@@ -3,6 +3,7 @@ package net.ninebolt.ketto.infrastructure.paper.command
 import net.ninebolt.ketto.domain.ArenaState
 import net.ninebolt.ketto.domain.BlockPosition
 import net.ninebolt.ketto.domain.fixtures.arenaId
+import net.ninebolt.ketto.infrastructure.paper.PaperInventorySnapshot
 import net.ninebolt.ketto.infrastructure.paper.fixtures.TestEnv
 import net.ninebolt.ketto.infrastructure.paper.fixtures.drainMessages
 import net.ninebolt.ketto.infrastructure.paper.fixtures.interact
@@ -10,6 +11,7 @@ import net.ninebolt.ketto.infrastructure.paper.fixtures.runCommand
 import net.ninebolt.ketto.infrastructure.paper.fixtures.signBlock
 import net.ninebolt.ketto.infrastructure.paper.fixtures.tabComplete
 import net.ninebolt.ketto.infrastructure.paper.fixtures.uuid
+import org.bukkit.Material
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -40,7 +42,7 @@ class ChallengeCommandTest {
     fun `challenge without arguments shows usage`() {
         val p = env.player("Alice")
         env.runCommand(p, "challenge")
-        assertTrue(p.drainMessages().any { it.contains("/ketto challenge <player> [arena]") })
+        assertTrue(p.drainMessages().any { it.contains("/ketto challenge <player> [arena] [wins]") })
     }
 
     @Test
@@ -52,7 +54,11 @@ class ChallengeCommandTest {
         env.runCommand(alice, "challenge", "Bob", "arena1")
 
         assertTrue(alice.drainMessages().any { it.contains("Challenge sent to Bob in arena arena1") })
-        assertTrue(bob.drainMessages().any { it.contains("Alice has challenged you in arena arena1 (first to 3)!") })
+        assertTrue(
+            bob.drainMessages().any {
+                it.contains("Alice has challenged you in arena arena1 (first to 3, no kit)!")
+            },
+        )
     }
 
     @Test
@@ -65,7 +71,43 @@ class ChallengeCommandTest {
 
         env.runCommand(alice, "challenge", "Bob", "arena1")
 
-        assertTrue(bob.drainMessages().any { it.contains("Alice has challenged you in arena arena1 (first to 5)!") })
+        assertTrue(
+            bob.drainMessages().any {
+                it.contains("Alice has challenged you in arena arena1 (first to 5, no kit)!")
+            },
+        )
+    }
+
+    @Test
+    fun `challenge with wins shows kit presence and applies the count on accept`() {
+        val arena = env.newArena()
+        env.setKit(arena, PaperInventorySnapshot(items = listOf(env.item(Material.IRON_SWORD))))
+        val alice = env.player("Alice")
+        val bob = env.player("Bob")
+
+        env.runCommand(alice, "challenge", "Bob", "arena1", "2")
+
+        assertTrue(
+            bob.drainMessages().any {
+                it.contains("Alice has challenged you in arena arena1 (first to 2, kit included)!")
+            },
+        )
+        env.runCommand(bob, "accept")
+        assertEquals(2, env.sessions.findMatch(arena)!!.paired!!.requiredWins.count)
+        assertEquals(ArenaState.Kind.COUNTDOWN, env.state("arena1"))
+    }
+
+    @Test
+    fun `challenge rejects a nonpositive first-to count`() {
+        env.newArena()
+        val alice = env.player("Alice")
+        val bob = env.player("Bob")
+
+        env.runCommand(alice, "challenge", "Bob", "arena1", "0")
+
+        assertTrue(alice.drainMessages().any { it.contains("The first-to count must be at least 1") })
+        assertTrue(bob.drainMessages().isEmpty())
+        assertEquals(ArenaState.Kind.WAITING, env.state("arena1"))
     }
 
     @Test

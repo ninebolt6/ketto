@@ -12,44 +12,51 @@ internal class ChallengeCommand(
     private val messenger: Messenger,
 ) {
 
-    fun execute(player: Player, targetName: String, arenaName: String?) {
-        when (val output = challenges.challenge(player.uniqueId.toKotlinUuid(), player.name, targetName, arenaName)) {
-            is ChallengeOutput.Sent -> {
-                messenger.send(player, Message.ChallengeSent(output.targetName, output.arenaName, output.expirySeconds))
-                player.server.getPlayerExact(output.targetName)?.let {
-                    messenger.send(
-                        it,
-                        Message.ChallengeReceived(
-                            player.name,
-                            output.arenaName,
-                            output.requiredWins,
-                            output.expirySeconds,
-                        ),
-                    )
-                }
-            }
-
-            ChallengeOutput.ChallengerInMatch -> messenger.send(player, Message.MatchAlreadyJoined)
-
-            ChallengeOutput.TargetNotOnline -> messenger.send(player, Message.ChallengeTargetOffline)
-
-            ChallengeOutput.SelfChallenge -> messenger.send(player, Message.ChallengeSelf)
-
-            ChallengeOutput.TargetInMatch -> messenger.send(player, Message.ChallengeTargetInMatch)
-
-            ChallengeOutput.TargetAlreadyChallenged -> messenger.send(player, Message.ChallengeTargetAlreadyChallenged)
-
-            ChallengeOutput.ChallengerAlreadyPending -> messenger.send(player, Message.ChallengeAlreadyPending)
-
-            ChallengeOutput.ArenaNotFound -> messenger.send(player, Message.ArenaNotFound)
-
-            ChallengeOutput.ArenaNotEnabled -> messenger.send(player, Message.ArenaNotEnabled)
-
-            ChallengeOutput.ArenaBusy -> messenger.send(player, Message.ChallengeArenaBusy)
-
-            ChallengeOutput.ArenaUnspecified -> messenger.send(player, Message.ChallengeArenaUnspecified)
-
-            ChallengeOutput.NoArenaAvailable -> messenger.send(player, Message.ChallengeNoArena)
+    fun execute(player: Player, targetName: String, arenaName: String?, wins: Int?) {
+        val output = challenges.challenge(
+            player.uniqueId.toKotlinUuid(),
+            player.name,
+            targetName,
+            arenaName,
+            wins,
+        )
+        if (output is ChallengeOutput.Sent) {
+            sendChallenge(player, output)
+            return
         }
+        messenger.send(player, rejectionMessages.getValue(output))
+    }
+
+    private fun sendChallenge(player: Player, output: ChallengeOutput.Sent) {
+        messenger.send(player, Message.ChallengeSent(output.targetName, output.arenaName, output.expirySeconds))
+        player.server.getPlayerExact(output.targetName)?.let {
+            messenger.send(
+                it,
+                Message.ChallengeReceived(
+                    player.name,
+                    output.arenaName,
+                    output.requiredWins,
+                    output.hasKit,
+                    output.expirySeconds,
+                ),
+            )
+        }
+    }
+
+    private companion object {
+        val rejectionMessages: Map<ChallengeOutput, Message> = mapOf(
+            ChallengeOutput.ChallengerInMatch to Message.MatchAlreadyJoined,
+            ChallengeOutput.InvalidWins to Message.ChallengeInvalidWins,
+            ChallengeOutput.TargetNotOnline to Message.ChallengeTargetOffline,
+            ChallengeOutput.SelfChallenge to Message.ChallengeSelf,
+            ChallengeOutput.TargetInMatch to Message.ChallengeTargetInMatch,
+            ChallengeOutput.TargetAlreadyChallenged to Message.ChallengeTargetAlreadyChallenged,
+            ChallengeOutput.ChallengerAlreadyPending to Message.ChallengeAlreadyPending,
+            ChallengeOutput.ArenaNotFound to Message.ArenaNotFound,
+            ChallengeOutput.ArenaNotEnabled to Message.ArenaNotEnabled,
+            ChallengeOutput.ArenaBusy to Message.ChallengeArenaBusy,
+            ChallengeOutput.ArenaUnspecified to Message.ChallengeArenaUnspecified,
+            ChallengeOutput.NoArenaAvailable to Message.ChallengeNoArena,
+        )
     }
 }

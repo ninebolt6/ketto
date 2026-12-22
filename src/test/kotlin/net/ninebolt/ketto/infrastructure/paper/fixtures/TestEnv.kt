@@ -14,6 +14,7 @@ import net.ninebolt.ketto.application.RepositoryPorts
 import net.ninebolt.ketto.application.RuntimePorts
 import net.ninebolt.ketto.application.port.PlayerStatsRepository
 import net.ninebolt.ketto.domain.Arena
+import net.ninebolt.ketto.domain.RequiredWins
 import net.ninebolt.ketto.domain.WorldPosition
 import net.ninebolt.ketto.domain.fixtures.arenaId
 import net.ninebolt.ketto.infrastructure.paper.ArenaBlockGuardListener
@@ -150,7 +151,7 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
         val presentation = PaperPresentation(server, messenger)
         val display = PaperDisplay(server, messenger, logger)
         val services = KettoServices(
-            requiredWins = requiredWins,
+            requiredWins = RequiredWins.of(requiredWins),
             challengeTimeoutSeconds = CHALLENGE_TIMEOUT_TICKS,
             repositories = RepositoryPorts(
                 arena = arenaRepository,

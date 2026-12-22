@@ -2,12 +2,13 @@ package net.ninebolt.ketto.application
 
 import net.ninebolt.ketto.domain.Arena
 import net.ninebolt.ketto.domain.ArenaMatch
+import net.ninebolt.ketto.domain.RequiredWins
 import net.ninebolt.ketto.domain.Transition
 import kotlin.uuid.Uuid
 
 // A registry of one-line accessors over the slot map; there is no cohesion gain in splitting it
 @Suppress("TooManyFunctions")
-class ArenaSessions(private val requiredWins: Int) {
+class ArenaSessions(val defaultRequiredWins: RequiredWins) {
 
     private data class Slot(val arena: Arena, val match: ArenaMatch)
 
@@ -26,7 +27,7 @@ class ArenaSessions(private val requiredWins: Int) {
     fun arenaIds(): List<Arena.Id> = slots.keys.toList()
 
     fun installArena(arena: Arena): ArenaMatch {
-        val match = ArenaMatch.new(arena.id, requiredWins)
+        val match = ArenaMatch.new(arena.id)
         slots[arena.id] = Slot(arena, match)
         return match
     }

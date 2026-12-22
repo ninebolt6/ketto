@@ -6,16 +6,11 @@ import kotlin.uuid.Uuid
 @Suppress("TooManyFunctions")
 data class ArenaMatch private constructor(
     val arenaId: Arena.Id,
-    val requiredWins: Int,
     val state: ArenaState = ArenaState.Waiting,
     val epoch: Long = 0L,
 ) {
-    init {
-        require(requiredWins >= 1) { "requiredWins must be >= 1 (was $requiredWins)" }
-    }
-
     companion object {
-        fun new(arenaId: Arena.Id, requiredWins: Int): ArenaMatch = ArenaMatch(arenaId, requiredWins)
+        fun new(arenaId: Arena.Id): ArenaMatch = ArenaMatch(arenaId)
     }
 
     val participants: List<Participant> get() = state.participants
@@ -33,7 +28,7 @@ data class ArenaMatch private constructor(
     // Advancing the epoch invalidates running countdowns and pending resolution callbacks.
     private fun advance(next: ArenaState) = copy(state = next, epoch = epoch + 1)
 
-    fun join(participant: Participant): Transition<JoinOutcome> = when (val s = state) {
+    fun join(participant: Participant, requiredWins: RequiredWins): Transition<JoinOutcome> = when (val s = state) {
         ArenaState.Waiting ->
             Transition(advance(ArenaState.OneMore(participant)), JoinOutcome.FirstJoined)
 
@@ -42,7 +37,7 @@ data class ArenaMatch private constructor(
                 Transition(this, JoinOutcome.Rejected)
             } else {
                 Transition(
-                    advance(ArenaState.Countdown.of(s.participant, participant)),
+                    advance(ArenaState.Countdown.of(s.participant, participant, requiredWins)),
                     JoinOutcome.MatchReady,
                 )
             }
@@ -50,9 +45,13 @@ data class ArenaMatch private constructor(
         else -> Transition(this, JoinOutcome.Rejected)
     }
 
-    fun joinConsentedPair(first: Participant, second: Participant): Transition<JoinOutcome> {
+    fun joinConsentedPair(
+        first: Participant,
+        second: Participant,
+        requiredWins: RequiredWins,
+    ): Transition<JoinOutcome> {
         if (state !is ArenaState.Waiting) return Transition(this, JoinOutcome.Rejected)
-        return Transition(advance(ArenaState.Countdown.consented(first, second)), JoinOutcome.MatchReady)
+        return Transition(advance(ArenaState.Countdown.consented(first, second, requiredWins)), JoinOutcome.MatchReady)
     }
 
     fun leave(id: Uuid): Transition<LeaveOutcome> {
@@ -122,7 +121,7 @@ data class ArenaMatch private constructor(
             ?: return Transition(this, DefeatOutcome.Rejected)
         val winner = slotted.first { it.id != id }
         // End is judged on the win count before adding; the final kill is not added to the count.
-        if (state.winsOf(winner.id) >= requiredWins - 1) {
+        if (state.winsOf(winner.id) >= state.requiredWins.count - 1) {
             return Transition(finished(), DefeatOutcome.MatchEnded(winner.participant, loser.participant))
         }
         val next = ArenaState.RoundCountdown.of(
@@ -130,6 +129,7 @@ data class ArenaMatch private constructor(
             second = state.second,
             firstWins = state.firstWins + if (state.first.id == winner.id) 1 else 0,
             secondWins = state.secondWins + if (state.second.id == winner.id) 1 else 0,
+            requiredWins = state.requiredWins,
         )
         return Transition(
             advance(next),
@@ -143,14 +143,36 @@ data class ArenaMatch private constructor(
 
     fun beginMatch(): Transition<Boolean> = when (val s = state) {
         is ArenaState.Countdown ->
-            Transition(advance(ArenaState.InGame.of(s.first, s.second, 0, 0)), true)
+            Transition(
+                advance(
+                    ArenaState.InGame.of(
+                        first = s.first,
+                        second = s.second,
+                        firstWins = 0,
+                        secondWins = 0,
+                        requiredWins = s.requiredWins,
+                    ),
+                ),
+                true,
+            )
 
         else -> Transition(this, false)
     }
 
     fun resumeRound(): Transition<Boolean> = when (val s = state) {
         is ArenaState.RoundCountdown ->
-            Transition(advance(ArenaState.InGame.of(s.first, s.second, s.firstWins, s.secondWins)), true)
+            Transition(
+                advance(
+                    ArenaState.InGame.of(
+                        first = s.first,
+                        second = s.second,
+                        firstWins = s.firstWins,
+                        secondWins = s.secondWins,
+                        requiredWins = s.requiredWins,
+                    ),
+                ),
+                true,
+            )
 
         else -> Transition(this, false)
     }

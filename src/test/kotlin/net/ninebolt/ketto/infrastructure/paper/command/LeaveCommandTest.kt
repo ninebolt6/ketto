@@ -1,6 +1,8 @@
 package net.ninebolt.ketto.infrastructure.paper.command
 
 import net.ninebolt.ketto.domain.ArenaState
+import net.ninebolt.ketto.domain.Participant
+import net.ninebolt.ketto.domain.RequiredWins
 import net.ninebolt.ketto.infrastructure.paper.fixtures.TestEnv
 import net.ninebolt.ketto.infrastructure.paper.fixtures.drainMessages
 import net.ninebolt.ketto.infrastructure.paper.fixtures.fallIntoVoid
@@ -83,7 +85,14 @@ class LeaveCommandTest {
         val arena = env.newArena()
         val p1 = env.player("Alice")
         val p2 = env.player("Bob")
-        assertNull(env.participation.joinConsentedPair(p1.uuid, p1.name, p2.uuid, p2.name, arena))
+        assertNull(
+            env.participation.joinConsentedPair(
+                Participant.new(p1.uuid, p1.name),
+                Participant.new(p2.uuid, p2.name),
+                arena,
+                RequiredWins.of(env.requiredWins),
+            ),
+        )
         p1.drainMessages()
         p2.drainMessages()
 

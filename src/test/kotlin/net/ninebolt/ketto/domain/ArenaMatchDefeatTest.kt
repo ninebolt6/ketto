@@ -5,6 +5,7 @@ import net.ninebolt.ketto.domain.fixtures.bob
 import net.ninebolt.ketto.domain.fixtures.carol
 import net.ninebolt.ketto.domain.fixtures.match
 import net.ninebolt.ketto.domain.fixtures.startedMatch
+import net.ninebolt.ketto.domain.fixtures.testRequiredWins
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -115,9 +116,9 @@ class ArenaMatchDefeatTest {
     fun `defeat rejected when not ingame or alone`() {
         var m = match()
         assertEquals(DefeatOutcome.Rejected, m.recordDefeat(alice.id, DefeatCause.DEATH).outcome)
-        m = m.join(alice).match
+        m = m.join(alice, testRequiredWins).match
         assertEquals(DefeatOutcome.Rejected, m.recordDefeat(alice.id, DefeatCause.DEATH).outcome)
-        m = m.join(bob).match
+        m = m.join(bob, testRequiredWins).match
         assertEquals(DefeatOutcome.Rejected, m.recordDefeat(alice.id, DefeatCause.DEATH).outcome)
     }
 
