@@ -13,6 +13,8 @@ import net.ninebolt.ketto.infrastructure.persistence.PersistedPotionEffect
 import net.ninebolt.ketto.infrastructure.persistence.SqliteBackupStore
 import org.bukkit.entity.Player
 import org.bukkit.potion.PotionEffectType
+import org.bukkit.scoreboard.Scoreboard
+import kotlin.uuid.Uuid
 
 class PaperBackupCodec(
     private val backupStore: SqliteBackupStore,
@@ -23,12 +25,16 @@ class PaperBackupCodec(
 
     private val persistedPotionEffects = PaperPotionEffects(backupClock)
 
+    // Scoreboard instances are not serializable; after a restart the main scoreboard is the fallback
+    private val preMatchScoreboards = mutableMapOf<Uuid, Scoreboard>()
+
     fun capture(match: MatchId, participant: Participant, capturedAtTick: Long): PersistedBackup {
         val player = lookup.find(participant.id)
             ?: throw PersistenceException(
                 "Player ${participant.name} (${participant.id}) is not available for inventory backup",
             )
         PaperTransientItems.reclaim(player)
+        preMatchScoreboards[participant.id] = player.scoreboard
         val velocity = player.velocity
         return PersistedBackup(
             ref = BackupRef.new(
@@ -95,6 +101,7 @@ class PaperBackupCodec(
         val returnState = restoredReturnState(persisted, backup)
 
         PaperTransientItems.discard(player)
+        preMatchScoreboards.remove(backup.playerId)?.let { player.scoreboard = it }
         restoreEquipment(player, persisted)
         player.activePotionEffects.forEach { player.removePotionEffect(it.type) }
         potionEffects.forEach { player.addPotionEffect(it) }

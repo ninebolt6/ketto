@@ -138,6 +138,29 @@ class PaperMatchProgressionTest {
     }
 
     @Test
+    fun `finish restores the pre match scoreboard instance when it was not the main scoreboard`() {
+        env.close()
+        env = TestEnv(folder, requiredWins = 1)
+        val arena = env.newArena()
+        val p1 = env.player("Alice")
+        val p2 = env.player("Bob")
+        val customBoard = env.scoreboardManager.newScoreboard
+        p1.scoreboard = customBoard
+        env.join(p1, arena)
+        env.join(p2, arena)
+        env.tick(6)
+        assertEquals(ArenaState.Kind.INGAME, env.view().state.kind)
+        assertSame(env.boards.last(), p1.scoreboard)
+        assertSame(env.boards.last(), p2.scoreboard)
+
+        fallIntoVoid(p2)
+        assertEquals(ArenaState.Kind.WAITING, env.view().state.kind)
+
+        assertSame(customBoard, p1.scoreboard)
+        assertSame(env.mainBoard, p2.scoreboard)
+    }
+
+    @Test
     fun `match start clears potion effects brought into the arena`() {
         val arena = env.newArena()
         val p1 = env.player("Alice")
