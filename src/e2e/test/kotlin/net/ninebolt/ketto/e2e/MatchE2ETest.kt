@@ -255,7 +255,7 @@ class MatchE2ETest {
     }
 
     @Test
-    fun `players can leave during countdown without penalty`(server: PaperServer) {
+    fun `players can leave during countdown and mid-match`(server: PaperServer) {
         val duel = DuelScenario(server)
         duel.joinAlice()
         val bobJoined = duel.bob.markMessages()
@@ -280,6 +280,14 @@ class MatchE2ETest {
         duel.alice.awaitMessage { it.contains("Game start!") }
         duel.bob.awaitMessage(after = bobStart) { it.contains("Game start!") }
 
-        duel.bob.commandExpect("ketto leave", "You cannot use commands")
+        duel.bob.commandExpect("ketto stats", "You cannot use commands")
+        val aliceWin = duel.alice.markMessages()
+        duel.bob.commandExpect("ketto leave", "You left the match (counted as a loss)")
+        duel.alice.awaitMessage(after = aliceWin) { it.contains("Alice won the match") }
+        duel.awaitRestored(duel.alice, "minecraft:bread", count = 3)
+        duel.awaitRestored(duel.bob, "minecraft:apple", count = 5)
+        duel.assertStats(duel.alice, wins = 1, losses = 0)
+        duel.assertStats(duel.bob, wins = 0, losses = 1)
+        duel.assertJoinableAgain()
     }
 }

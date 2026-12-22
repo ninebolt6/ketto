@@ -103,23 +103,38 @@ class LeaveCommandTest {
     }
 
     @Test
-    fun `leave while ingame is intercepted by the command guard`() {
-        val (p1, _) = env.twoPlayerIngame()
+    fun `leave while ingame forfeits with loss notice awards win and restores both players`() {
+        val (p1, p2) = env.twoPlayerIngame()
+        p1.drainMessages()
+        p2.drainMessages()
+
         env.runCommand(p1, "leave")
-        assertTrue(p1.drainMessages().any { it.contains("You cannot use commands") })
-        assertEquals(ArenaState.Kind.INGAME, env.state("arena1"))
+
+        assertEquals(ArenaState.Kind.WAITING, env.state("arena1"))
+        assertNull(env.sessions.findArenaIdOf(p1.uuid))
+        assertNull(env.sessions.findArenaIdOf(p2.uuid))
+        assertTrue(p1.drainMessages().any { it.contains("You left the match (counted as a loss)") })
+        assertTrue(p2.drainMessages().any { it.contains("Bob won the match") })
+        assertEquals(1, env.statsRepository.find(p2.uuid)?.wins)
+        assertEquals(1, env.statsRepository.find(p1.uuid)?.losses)
     }
 
     @Test
-    fun `leave while in roundcountdown is intercepted by the command guard`() {
+    fun `leave while in roundcountdown cancels countdown forfeits with loss notice and restores both`() {
         val (p1, p2) = env.twoPlayerIngame()
         fallIntoVoid(p2)
         assertEquals(ArenaState.Kind.ROUNDCOUNTDOWN, env.state("arena1"))
         p1.drainMessages()
+        p2.drainMessages()
 
-        env.runCommand(p1, "leave")
+        env.runCommand(p2, "leave")
 
-        assertTrue(p1.drainMessages().any { it.contains("You cannot use commands") })
-        assertEquals(ArenaState.Kind.ROUNDCOUNTDOWN, env.state("arena1"))
+        assertEquals(ArenaState.Kind.WAITING, env.state("arena1"))
+        assertNull(env.sessions.findArenaIdOf(p1.uuid))
+        assertNull(env.sessions.findArenaIdOf(p2.uuid))
+        assertTrue(p2.drainMessages().any { it.contains("You left the match (counted as a loss)") })
+        assertTrue(p1.drainMessages().any { it.contains("Alice won the match") })
+        assertEquals(1, env.statsRepository.find(p1.uuid)?.wins)
+        assertEquals(1, env.statsRepository.find(p2.uuid)?.losses)
     }
 }

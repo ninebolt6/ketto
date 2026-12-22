@@ -268,19 +268,10 @@ class MatchParticipationServiceTest {
     }
 
     @Test
-    fun `leave while not joined or while active is rejected`() {
+    fun `leave while not joined is rejected`() {
         val app = TestApp()
         val outsider = app.players.add("Carol")
-        assertEquals(LeaveError.NotJoined, app.participation.leave(outsider.id))
-
-        val (p1, p2) = app.startMatch()
-        assertEquals(LeaveError.NotWaiting, app.participation.leave(p1.id))
-        assertEquals(arenaId("arena1"), app.sessions.findArenaIdOf(p1.id))
-
-        assertTrue(app.participation.defeat(p2.id, DefeatCause.FALL))
-        assertEquals(ArenaState.Kind.ROUNDCOUNTDOWN, app.state())
-        assertEquals(LeaveError.NotWaiting, app.participation.leave(p1.id))
-        assertEquals(arenaId("arena1"), app.sessions.findArenaIdOf(p1.id))
+        assertEquals(LeaveOutput.NotJoined, app.participation.leave(outsider.id))
     }
 
     @Test
@@ -289,7 +280,7 @@ class MatchParticipationServiceTest {
         app.newArena()
         val p1 = app.players.add("Alice")
         app.participation.join(p1.id, p1.name, arenaId("arena1"))
-        assertNull(app.participation.leave(p1.id))
+        assertEquals(LeaveOutput.Left, app.participation.leave(p1.id))
         assertEquals(ArenaState.Kind.WAITING, app.state())
         assertNull(app.sessions.findArenaIdOf(p1.id))
         assertTrue(app.equipment.restored.isEmpty())
@@ -301,7 +292,7 @@ class MatchParticipationServiceTest {
         val (p1, p2) = app.joinedTwo()
         assertEquals(ArenaState.Kind.COUNTDOWN, app.state())
 
-        assertNull(app.participation.leave(p1.id))
+        assertEquals(LeaveOutput.Left, app.participation.leave(p1.id))
 
         assertEquals(ArenaState.Kind.ONEMORE, app.state())
         assertNull(app.sessions.findArenaIdOf(p1.id))
@@ -326,7 +317,7 @@ class MatchParticipationServiceTest {
         val p2 = app.players.add("Bob")
         assertNull(app.participation.joinConsentedPair(p1.id, p1.name, p2.id, p2.name, arenaId("arena1")))
 
-        assertNull(app.participation.leave(p1.id))
+        assertEquals(LeaveOutput.Left, app.participation.leave(p1.id))
 
         assertEquals(ArenaState.Kind.WAITING, app.state())
         assertNull(app.sessions.findArenaIdOf(p1.id))
@@ -337,6 +328,42 @@ class MatchParticipationServiceTest {
         assertEquals(p1.name, notice.leaverName)
         assertFalse(notice.opponentReturnedToWaiting)
         assertTrue(app.statsRepository.stats.isEmpty())
+    }
+
+    @Test
+    fun `leave during ingame forfeits awards win to opponent and restores both players`() {
+        val app = TestApp()
+        val (p1, p2) = app.startMatch()
+
+        assertEquals(LeaveOutput.Forfeited, app.participation.leave(p1.id))
+
+        assertEquals(ArenaState.Kind.WAITING, app.state())
+        assertNull(app.sessions.findArenaIdOf(p1.id))
+        assertNull(app.sessions.findArenaIdOf(p2.id))
+        assertEquals(listOf(arenaId("arena1") to "Bob"), app.presentation.champions)
+        assertTrue(app.presentation.fireworks.isEmpty())
+        assertEquals(1, app.statsRepository.stats[p2.id]?.wins)
+        assertEquals(1, app.statsRepository.stats[p1.id]?.losses)
+        assertEquals(2, app.equipment.restored.size)
+        assertTrue(app.equipment.storedBackups.isEmpty())
+    }
+
+    @Test
+    fun `leave during roundcountdown cancels countdown forfeits awards win and restores both players`() {
+        val app = TestApp()
+        val (p1, p2) = app.startMatch()
+        assertTrue(app.participation.defeat(p2.id, DefeatCause.FALL))
+        assertEquals(ArenaState.Kind.ROUNDCOUNTDOWN, app.state())
+
+        assertEquals(LeaveOutput.Forfeited, app.participation.leave(p2.id))
+
+        assertEquals(ArenaState.Kind.WAITING, app.state())
+        assertTrue(app.scheduler.timers.last().cancelled)
+        assertEquals(listOf(arenaId("arena1") to "Alice"), app.presentation.champions)
+        assertEquals(1, app.statsRepository.stats[p1.id]?.wins)
+        assertEquals(1, app.statsRepository.stats[p2.id]?.losses)
+        assertEquals(2, app.equipment.restored.size)
+        assertTrue(app.equipment.storedBackups.isEmpty())
     }
 
     @Test

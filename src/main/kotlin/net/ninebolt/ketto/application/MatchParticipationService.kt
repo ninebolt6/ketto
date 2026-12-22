@@ -68,15 +68,15 @@ class MatchParticipationService(
         return null
     }
 
-    fun leave(playerId: Uuid): LeaveError? {
+    fun leave(playerId: Uuid): LeaveOutput {
         val step = sessions.transactFor(playerId) { it.leave(playerId) }
-            ?: return LeaveError.NotJoined
+            ?: return LeaveOutput.NotJoined
         return when (val outcome = step.outcome) {
-            LeaveOutcome.NotWaiting -> LeaveError.NotWaiting
+            LeaveOutcome.NotParticipant -> LeaveOutput.NotJoined
 
             is LeaveOutcome.Left -> {
                 signService.refreshSign(step.match)
-                null
+                LeaveOutput.Left
             }
 
             is LeaveOutcome.CountdownCancelled -> {
@@ -87,7 +87,12 @@ class MatchParticipationService(
                     outcome.leaver.name,
                     outcome.opponentReturnedToWaiting,
                 )
-                null
+                LeaveOutput.Left
+            }
+
+            is LeaveOutcome.Forfeited -> {
+                progression.finishMatch(step.match, outcome.winner, outcome.loser, DefeatCause.FORFEIT)
+                LeaveOutput.Forfeited
             }
         }
     }
@@ -186,7 +191,8 @@ sealed interface JoinPairError {
     data object Busy : JoinPairError
 }
 
-sealed interface LeaveError {
-    data object NotWaiting : LeaveError
-    data object NotJoined : LeaveError
+sealed interface LeaveOutput {
+    data object Left : LeaveOutput
+    data object Forfeited : LeaveOutput
+    data object NotJoined : LeaveOutput
 }
