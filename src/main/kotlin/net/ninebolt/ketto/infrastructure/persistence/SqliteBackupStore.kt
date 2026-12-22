@@ -2,6 +2,7 @@ package net.ninebolt.ketto.infrastructure.persistence
 
 import net.ninebolt.ketto.application.port.BackupRef
 import net.ninebolt.ketto.application.port.PersistenceException
+import net.ninebolt.ketto.application.port.VitalsCorrection
 import net.ninebolt.ketto.domain.MatchId
 import net.ninebolt.ketto.infrastructure.paper.PaperInventorySnapshot
 import org.bukkit.GameMode
@@ -14,6 +15,7 @@ class SqliteBackupStore(
     private val store: SqliteStore,
     private val logger: Logger = Logger.getLogger(SqliteBackupStore::class.java.name),
 ) {
+    private val clockStore = SqliteBackupClockStore(store)
 
     fun saveBackups(backups: List<PersistedBackup>, clockTick: BackupClockTick? = null) {
         store.atomic {
@@ -28,28 +30,28 @@ class SqliteBackupStore(
                     BackupPayloadCodec.encode(backup),
                 )
             }
-            clockTick?.let { upsertClockTick(it) }
+            clockTick?.let { clockStore.recordClockTick(it) }
         }
     }
 
-    fun recordClockTick(clockTick: BackupClockTick) {
-        upsertClockTick(clockTick)
-    }
-
-    private fun upsertClockTick(clockTick: BackupClockTick) {
+    fun saveVitalsCorrection(playerId: Uuid, correction: VitalsCorrection) {
         store.exec(
-            "INSERT INTO backup_clock(id, game_tick, restore_tick) VALUES(1, ?, ?) " +
-                "ON CONFLICT(id) DO UPDATE SET " +
-                "game_tick = excluded.game_tick, restore_tick = MAX(restore_tick, excluded.restore_tick)",
-            clockTick.gameTick,
-            clockTick.restoreTick,
+            "INSERT OR REPLACE INTO vitals_corrections(player_uuid, health, absorption) VALUES(?, ?, ?)",
+            playerId.toString(),
+            correction.health,
+            correction.absorption,
         )
     }
 
-    fun backupClockTick(): BackupClockTick? = store.queryOne(
-        "SELECT game_tick, restore_tick FROM backup_clock WHERE id = 1",
+    fun vitalsCorrectionFor(playerId: Uuid): VitalsCorrection? = store.queryOne(
+        "SELECT health, absorption FROM vitals_corrections WHERE player_uuid = ?",
+        playerId.toString(),
     ) {
-        BackupClockTick(gameTick = it.getLong("game_tick"), restoreTick = it.getLong("restore_tick"))
+        VitalsCorrection(health = it.getDouble("health"), absorption = it.getDouble("absorption"))
+    }
+
+    fun deleteVitalsCorrection(playerId: Uuid) {
+        store.exec("DELETE FROM vitals_corrections WHERE player_uuid = ?", playerId.toString())
     }
 
     fun hasPending(): Boolean = store.queryOne(

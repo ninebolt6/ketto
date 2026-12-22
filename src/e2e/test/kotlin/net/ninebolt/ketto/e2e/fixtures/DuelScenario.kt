@@ -112,6 +112,10 @@ class DuelScenario(
         bot.awaitMessage(description = "loss count $losses") { it.contains("Lose: $losses") }
     }
 
+    fun reconnectAlice() {
+        alice = alice.reconnect()
+    }
+
     fun reconnectBob() {
         bob = bob.reconnect()
     }

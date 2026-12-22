@@ -13,6 +13,9 @@ interface InventoryBackupPort {
 
     fun discard(backup: BackupRef)
 
+    // Re-applies vitals still owed from a restore whose attribute settling never completed
+    fun restoreVitalsCorrection(playerId: Uuid)
+
     fun findPending(playerId: Uuid): BackupRef?
 
     fun pendingRefs(): List<BackupRef>

@@ -36,6 +36,14 @@ class InventoryRecoveryService(
 
     fun findPending(playerId: Uuid): BackupRef? = backupPort.findPending(playerId)
 
+    fun restoreVitalsCorrection(playerId: Uuid) {
+        try {
+            backupPort.restoreVitalsCorrection(playerId)
+        } catch (e: PersistenceException) {
+            logger.warning("Failed to resume vitals correction for $playerId: ${e.message}")
+        }
+    }
+
     fun restoreNow(handle: PlayerHandle, ref: BackupRef): RestoreOutput? {
         if (handle.dead || backupPort.findPending(handle.id) != ref) return null
         val returnState = restorePayload(handle, ref) ?: return null

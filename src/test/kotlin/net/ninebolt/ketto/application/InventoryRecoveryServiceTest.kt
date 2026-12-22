@@ -288,6 +288,20 @@ class InventoryRecoveryServiceTest {
     }
 
     @Test
+    fun `vitals correction failure is logged without breaking the rejoin flow`() {
+        val app = TestApp()
+        val p = app.players.add("Alice")
+        val ref = backupRef(p.id, "Alice")
+        app.equipment.seedBackup(ref)
+        app.equipment.failOnRestoreVitalsCorrection = true
+
+        app.participation.restorePending(p.id)
+
+        assertEquals(1, app.equipment.restored.size)
+        assertNull(app.recovery.findPending(p.id))
+    }
+
+    @Test
     fun `stale deferred callback after abort cannot reapply`() {
         val app = TestApp()
         val (_, p2) = app.startMatch()

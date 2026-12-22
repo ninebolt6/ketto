@@ -408,6 +408,7 @@ class MatchParticipationServiceTest {
         app.participation.restorePending(p.id)
 
         assertTrue(app.equipment.restored.isEmpty())
+        assertTrue(app.equipment.resumedCorrections.isEmpty())
         assertNotNull(app.recovery.findPending(p.id))
     }
 
@@ -418,6 +419,14 @@ class MatchParticipationServiceTest {
         app.participation.restorePending(p.id)
         assertTrue(app.equipment.restored.isEmpty())
         assertTrue(p.events.isEmpty())
+    }
+
+    @Test
+    fun `restorePending resumes a vitals correction even without a pending backup`() {
+        val app = TestApp()
+        val p = app.players.add("Alice")
+        app.participation.restorePending(p.id)
+        assertEquals(listOf(p.id), app.equipment.resumedCorrections)
     }
 
     @Test

@@ -29,6 +29,7 @@ import net.ninebolt.ketto.infrastructure.paper.message.LanguageFiles
 import net.ninebolt.ketto.infrastructure.paper.message.Messenger
 import net.ninebolt.ketto.infrastructure.persistence.SqliteArenaRepository
 import net.ninebolt.ketto.infrastructure.persistence.SqliteArenaSignRepository
+import net.ninebolt.ketto.infrastructure.persistence.SqliteBackupClockStore
 import net.ninebolt.ketto.infrastructure.persistence.SqliteBackupStore
 import net.ninebolt.ketto.infrastructure.persistence.SqliteKitStore
 import net.ninebolt.ketto.infrastructure.persistence.SqliteLobbyRepository
@@ -95,6 +96,7 @@ private class PluginModule(
     private val equipmentBackupStore = SqliteBackupStore(store, plugin.logger)
     private val backupClock = BackupGameClock(
         equipmentBackupStore,
+        SqliteBackupClockStore(store),
         { plugin.server.worlds.first().gameTime },
         scheduler,
     )

@@ -68,6 +68,6 @@ internal class SqliteMigrations(private val connection: Connection) {
     }
 
     private companion object {
-        const val LATEST_VERSION = 2
+        const val LATEST_VERSION = 3
     }
 }

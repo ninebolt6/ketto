@@ -116,6 +116,25 @@ class MatchE2ETest {
     }
 
     @Test
+    fun `vitals clamped by unsettled gear at a disconnect restore complete after reconnect`(server: PaperServer) {
+        val duel = DuelScenario(server)
+        server.equipMaxHealthChestplate(duel.alice)
+        server.awaitMaxHealth(duel.alice, 30.0)
+        server.command("effect give Alice minecraft:instant_health 1 1")
+        server.awaitHealthAbove(duel.alice, 20.0)
+
+        duel.joinAndStart()
+        server.awaitHealth(duel.alice, 20.0)
+
+        duel.alice.disconnect()
+        duel.reconnectAlice()
+
+        server.awaitMaxHealth(duel.alice, 30.0)
+        server.awaitHealthAbove(duel.alice, 20.0)
+        duel.awaitRestored(duel.alice, "minecraft:bread", count = 3)
+    }
+
+    @Test
     fun `a low health winner survives the champion firework`(server: PaperServer) {
         val duel = DuelScenario(server)
         server.command("damage Alice 19 minecraft:generic")

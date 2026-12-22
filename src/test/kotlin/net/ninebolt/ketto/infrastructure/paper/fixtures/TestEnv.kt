@@ -42,6 +42,7 @@ import net.ninebolt.ketto.infrastructure.paper.command.KettoCommand
 import net.ninebolt.ketto.infrastructure.paper.message.Messenger
 import net.ninebolt.ketto.infrastructure.persistence.SqliteArenaRepository
 import net.ninebolt.ketto.infrastructure.persistence.SqliteArenaSignRepository
+import net.ninebolt.ketto.infrastructure.persistence.SqliteBackupClockStore
 import net.ninebolt.ketto.infrastructure.persistence.SqliteBackupStore
 import net.ninebolt.ketto.infrastructure.persistence.SqliteKitStore
 import net.ninebolt.ketto.infrastructure.persistence.SqliteLobbyRepository
@@ -137,7 +138,7 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
         val arenaRepository = SqliteArenaRepository(store)
         val lobbyRepository = SqliteLobbyRepository(store)
         val signRepository = SqliteArenaSignRepository(store)
-        val backupClock = BackupGameClock(backupStore, { gameTimeTicks }, schedulerPort)
+        val backupClock = BackupGameClock(backupStore, SqliteBackupClockStore(store), { gameTimeTicks }, schedulerPort)
         val equipment = PaperInventoryBackup(
             backupStore,
             backupClock,
