@@ -17,9 +17,11 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.uuid.Uuid
 
 class ChallengeCommandTest {
 
@@ -210,21 +212,68 @@ class ChallengeCommandTest {
     }
 
     @Test
-    fun `accept failure discards the pending challenge`() {
-        env.newArena()
+    fun `accept failure reports its cause`() {
+        val arena = env.newArena("a1")
+        val other = env.newArena("a2")
         val alice = env.player("Alice")
         val bob = env.player("Bob")
         val carol = env.player("Carol")
+
+        fun assertAcceptReports(expected: String, block: () -> Unit) {
+            env.runCommand(alice, "challenge", "Bob", "a1")
+            block()
+            bob.drainMessages()
+            env.runCommand(bob, "accept")
+            assertContains(bob.drainMessages().single(), expected)
+        }
+
+        assertAcceptReports("That arena is busy right now") { env.join(carol, arena) }
+        env.runCommand(carol, "leave")
+
+        assertAcceptReports("You are already in another arena") { env.join(bob, other) }
+        env.runCommand(bob, "leave")
+
+        assertAcceptReports("That arena is not enabled") { env.administration.disable("a1") }
+        env.administration.enable("a1")
+
+        assertAcceptReports("That arena does not exist") { env.administration.remove("a1") }
+    }
+
+    @Test
+    fun `accept reports a pending restore of the challenger`() {
+        env.newArena()
+        val alice = env.player("Alice")
+        val bob = env.player("Bob")
         env.runCommand(alice, "challenge", "Bob", "arena1")
-        env.join(carol)
+        // A pending row whose payload cannot decode fails the restore, which reports RestorePending
+        env.store.exec(
+            "INSERT INTO backups(backup_id, match_id, player_uuid, player_name, payload) VALUES (?, ?, ?, ?, ?)",
+            Uuid.random().toString(),
+            Uuid.random().toString(),
+            alice.uuid.toString(),
+            "Alice",
+            "not: [valid",
+        )
         bob.drainMessages()
 
         env.runCommand(bob, "accept")
-        assertTrue(bob.drainMessages().any { it.contains("That arena is busy right now") })
 
-        env.runCommand(carol, "leave")
-        env.runCommand(bob, "accept")
-        assertTrue(bob.drainMessages().any { it.contains("You have no pending challenge") })
+        assertContains(bob.drainMessages().single(), "previous inventory has been restored")
+    }
+
+    @Test
+    fun `an unanswered challenge expires and notifies both players`() {
+        env.newArena()
+        val alice = env.player("Alice")
+        val bob = env.player("Bob")
+        env.runCommand(alice, "challenge", "Bob", "arena1")
+        alice.drainMessages()
+        bob.drainMessages()
+
+        env.tick(TestEnv.CHALLENGE_TIMEOUT_TICKS.toInt() + 1)
+
+        assertContains(alice.drainMessages().single(), "Your challenge to Bob expired")
+        assertContains(bob.drainMessages().single(), "Alice's challenge to you expired")
     }
 
     @Test
