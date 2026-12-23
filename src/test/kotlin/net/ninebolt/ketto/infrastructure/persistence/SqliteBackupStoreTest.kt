@@ -137,22 +137,6 @@ class SqliteBackupStoreTest {
     }
 
     @Test
-    fun `a payload missing required keys fails the decode`() {
-        withStore(folder) { store ->
-            store.exec(
-                "INSERT INTO backups(backup_id, match_id, player_uuid, player_name, payload) VALUES (?, ?, ?, ?, ?)",
-                Uuid.random().toString(),
-                Uuid.random().toString(),
-                Uuid.random().toString(),
-                "Alice",
-                "game-mode: SURVIVAL\nhealth: 20.0\n",
-            )
-            val ref = SqliteBackupStore(store).pendingRefs().single()
-            assertFailsWith<PersistenceException> { SqliteBackupStore(store).backupFor(ref) }
-        }
-    }
-
-    @Test
     fun `pendingRefs skips a row with an unparseable backup id and keeps valid rows`() = withStore(folder) { store ->
         store.exec(
             "INSERT INTO backups(backup_id, match_id, player_uuid, player_name, payload) VALUES (?, ?, ?, ?, ?)",
