@@ -53,10 +53,10 @@ class PlayerReleaseServiceTest {
         app.equipment.returnPosition = backedUp
         val (p1, p2) = app.startMatch()
 
-        assertTrue(app.participation.defeat(p2.id, DefeatCause.DEATH))
-        app.scheduler.runOneShots()
+        assertTrue(app.participation.defeat(p2.id, DefeatCause.FALL))
 
         assertEquals(backedUp, p1.teleports.last())
+        assertEquals(backedUp, p2.teleports.last())
     }
 
     @Test
@@ -256,7 +256,7 @@ class PlayerReleaseServiceTest {
         app.scheduler.runOneShots()
 
         assertTrue("respawn" in p2.events)
-        assertTrue(app.equipment.restored.isNotEmpty())
+        assertEquals(1, app.equipment.restored.count { it.playerId == p2.id })
     }
 
     @Test

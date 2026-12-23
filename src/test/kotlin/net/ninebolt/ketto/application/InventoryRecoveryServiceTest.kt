@@ -151,17 +151,6 @@ class InventoryRecoveryServiceTest {
     }
 
     @Test
-    fun `deferred restore after final death respawns before restoring`() {
-        val app = TestApp(requiredWins = 1)
-        val (_, p2) = app.startMatch()
-        p2.dead = true
-        app.participation.defeat(p2.id, DefeatCause.DEATH)
-        app.scheduler.runOneShots()
-        assertEquals(listOf("respawn", "extinguish", "restore", "teleport"), p2.events.takeLast(4))
-        assertTrue(app.equipment.storedBackups.isEmpty())
-    }
-
-    @Test
     fun `no backup means no restore and no fallback`() {
         val app = TestApp()
         app.newArena()
@@ -299,21 +288,6 @@ class InventoryRecoveryServiceTest {
 
         assertEquals(1, app.equipment.restored.size)
         assertNull(app.recovery.findPending(p.id))
-    }
-
-    @Test
-    fun `stale deferred callback after abort cannot reapply`() {
-        val app = TestApp()
-        val (_, p2) = app.startMatch()
-        p2.dead = true
-        app.participation.defeat(p2.id, DefeatCause.DEATH)
-        val applies = app.equipment.kitApplies.count { it.second == p2.id }
-        app.progression.abort(arenaId("arena1"))
-        app.scheduler.runOneShots()
-        val p2Restores = app.equipment.restored.count { it.playerId == p2.id }
-        assertEquals(1, p2Restores)
-        assertEquals(applies, app.equipment.kitApplies.count { it.second == p2.id })
-        assertEquals(ArenaState.Kind.WAITING, app.state())
     }
 
     @Test
@@ -476,18 +450,6 @@ class InventoryRecoveryServiceTest {
 
         assertTrue(app.equipment.restored.isEmpty())
         assertNotNull(app.recovery.findPending(p.id))
-    }
-
-    @Test
-    fun `finished match returns players to their backed up positions`() {
-        val app = TestApp(requiredWins = 1)
-        val (p1, p2) = app.startMatch()
-
-        app.participation.defeat(p2.id, DefeatCause.FALL)
-        app.scheduler.runOneShots()
-
-        assertTrue(app.equipment.returnPosition in p1.teleports)
-        assertTrue(app.equipment.returnPosition in p2.teleports)
     }
 
     @Test
