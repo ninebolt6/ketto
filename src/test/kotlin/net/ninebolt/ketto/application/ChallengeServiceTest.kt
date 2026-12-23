@@ -5,6 +5,7 @@ import net.ninebolt.ketto.application.port.BackupRef
 import net.ninebolt.ketto.domain.ArenaState
 import net.ninebolt.ketto.domain.DefeatCause
 import net.ninebolt.ketto.domain.MatchId
+import net.ninebolt.ketto.domain.Participant
 import net.ninebolt.ketto.domain.RequiredWins
 import net.ninebolt.ketto.domain.fixtures.arenaId
 import org.junit.jupiter.api.Test
@@ -290,21 +291,27 @@ class ChallengeServiceTest {
     }
 
     @Test
-    fun `accept preserves the challenge when restore is pending`() {
-        val app = TestApp()
-        app.newArena()
-        val alice = app.players.add("Alice")
-        val bob = app.players.add("Bob")
-        app.challenges.challenge(alice.id, alice.name, "Bob", "arena1")
-        app.equipment.seedBackup(BackupRef.new(MatchId.new(), bob.id, bob.name))
-        app.equipment.failOnRestore = true
+    fun `accept names the participant whose restore is pending and preserves the challenge`() {
+        listOf("Alice", "Bob").forEach { pendingName ->
+            val app = TestApp()
+            app.newArena()
+            val alice = app.players.add("Alice")
+            val bob = app.players.add("Bob")
+            app.challenges.challenge(alice.id, alice.name, "Bob", "arena1")
+            val pending = listOf(alice, bob).single { it.name == pendingName }
+            app.equipment.seedBackup(BackupRef.new(MatchId.new(), pending.id, pending.name))
+            app.equipment.failOnRestore = true
 
-        assertEquals(AcceptOutput.Failed(JoinPairError.RestorePending), app.challenges.accept(bob.id, bob.name))
-        assertTrue(app.scheduler.oneShots.none { it.cancelled })
+            assertEquals(
+                AcceptOutput.Failed(JoinPairError.RestorePending(Participant.new(pending.id, pending.name))),
+                app.challenges.accept(bob.id, bob.name),
+            )
+            assertTrue(app.scheduler.oneShots.none { it.cancelled })
 
-        app.equipment.failOnRestore = false
-        assertIs<AcceptOutput.Started>(app.challenges.accept(bob.id, bob.name))
-        assertEquals(ArenaState.Kind.COUNTDOWN, app.state())
+            app.equipment.failOnRestore = false
+            assertIs<AcceptOutput.Started>(app.challenges.accept(bob.id, bob.name))
+            assertEquals(ArenaState.Kind.COUNTDOWN, app.state())
+        }
     }
 
     @Test

@@ -59,8 +59,8 @@ class MatchParticipationService(
 
         val step = match.joinConsentedPair(first, second, requiredWins)
         if (step.outcome != JoinOutcome.MatchReady) return JoinPairError.Busy
-        if (restoreIfPending(first.id, recovery, playerPort) != null) return JoinPairError.RestorePending
-        if (restoreIfPending(second.id, recovery, playerPort) != null) return JoinPairError.RestorePending
+        if (restoreIfPending(first.id, recovery, playerPort) != null) return JoinPairError.RestorePending(first)
+        if (restoreIfPending(second.id, recovery, playerPort) != null) return JoinPairError.RestorePending(second)
 
         sessions.putMatch(step.match)
         progression.startInitialCountdown(match.arenaId, step.match.epoch)
@@ -179,7 +179,7 @@ sealed interface JoinPairError {
     data object AlreadyJoined : JoinPairError
     data object NotFound : JoinPairError
     data object NotEnabled : JoinPairError
-    data object RestorePending : JoinPairError
+    data class RestorePending(val participant: Participant) : JoinPairError
     data object Busy : JoinPairError
 }
 

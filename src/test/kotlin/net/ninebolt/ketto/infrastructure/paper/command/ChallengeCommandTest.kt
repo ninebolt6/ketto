@@ -240,7 +240,7 @@ class ChallengeCommandTest {
     }
 
     @Test
-    fun `accept reports a pending restore of the challenger`() {
+    fun `accept names the challenger whose restore is pending`() {
         env.newArena()
         val alice = env.player("Alice")
         val bob = env.player("Bob")
@@ -258,7 +258,10 @@ class ChallengeCommandTest {
 
         env.runCommand(bob, "accept")
 
-        assertContains(bob.drainMessages().single(), "previous inventory has been restored")
+        assertContains(
+            bob.drainMessages().single(),
+            "Alice cannot join until their previous inventory has been restored",
+        )
     }
 
     @Test

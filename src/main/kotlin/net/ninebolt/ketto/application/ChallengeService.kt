@@ -92,7 +92,7 @@ class ChallengeService(
                 JoinPairError.Busy,
                 -> discard(pending)
 
-                JoinPairError.RestorePending -> Unit
+                is JoinPairError.RestorePending -> Unit
             }
             return AcceptOutput.Failed(error)
         }
