@@ -77,6 +77,7 @@ CHALLENGE_TARGET_IN_MATCH: "<red>そのプレイヤーはすでに試合中で�
 CHALLENGE_ALREADY_PENDING: "<red>すでに申し込み中の対戦があります"
 CHALLENGE_TARGET_ALREADY_CHALLENGED: "<red>そのプレイヤーにはすでに対戦申し込みがあります"
 CHALLENGE_ARENA_BUSY: "<red>そのアリーナは現在使用中です"
+CHALLENGE_RESTORE_PENDING: "<red><name> の前回のインベントリ復元が完了していないため、試合を開始できません。解消しない場合は管理者に連絡してください。"
 CHALLENGE_ARENA_UNSPECIFIED: "<red>アリーナを指定してください: /ketto challenge <player> <arena>"
 CHALLENGE_NO_ARENA: "<red>現在利用できるアリーナがありません"
 

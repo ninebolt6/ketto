@@ -164,6 +164,7 @@ sealed class Message(val key: MessageKey, vararg val args: Arg) {
 
     class ChallengeAcceptedBy(name: String) : Message(MessageKey.CHALLENGE_ACCEPTED_BY, Str("name", name))
     class ChallengeAcceptedOf(name: String) : Message(MessageKey.CHALLENGE_ACCEPTED_OF, Str("name", name))
+    class ChallengeRestorePending(name: String) : Message(MessageKey.CHALLENGE_RESTORE_PENDING, Str("name", name))
     class ChallengeDeniedBy(name: String) : Message(MessageKey.CHALLENGE_DENIED_BY, Str("name", name))
     class ChallengeDeniedOf(name: String) : Message(MessageKey.CHALLENGE_DENIED_OF, Str("name", name))
     class ChallengeCancelledTo(name: String) : Message(MessageKey.CHALLENGE_CANCELLED_TO, Str("name", name))
@@ -332,6 +333,7 @@ enum class MessageKey {
     CHALLENGE_ALREADY_PENDING,
     CHALLENGE_TARGET_ALREADY_CHALLENGED,
     CHALLENGE_ARENA_BUSY,
+    CHALLENGE_RESTORE_PENDING,
     CHALLENGE_ARENA_UNSPECIFIED,
     CHALLENGE_NO_ARENA,
 

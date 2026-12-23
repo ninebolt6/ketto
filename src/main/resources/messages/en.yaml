@@ -77,6 +77,7 @@ CHALLENGE_TARGET_IN_MATCH: "<red>That player is already in a match"
 CHALLENGE_ALREADY_PENDING: "<red>You already have an outgoing challenge"
 CHALLENGE_TARGET_ALREADY_CHALLENGED: "<red>That player already has a pending challenge"
 CHALLENGE_ARENA_BUSY: "<red>That arena is busy right now"
+CHALLENGE_RESTORE_PENDING: "<red><name> cannot join until their previous inventory has been restored. Contact an administrator if this continues."
 CHALLENGE_ARENA_UNSPECIFIED: "<red>Specify an arena: /ketto challenge <player> <arena>"
 CHALLENGE_NO_ARENA: "<red>No arena is available right now"
 

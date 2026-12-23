@@ -26,15 +26,21 @@ internal class AcceptCommand(
             }
 
             is AcceptOutput.Failed ->
-                when (output.cause) {
+                when (val cause = output.cause) {
                     JoinPairError.AlreadyJoined -> messenger.send(player, Message.MatchAlreadyJoined)
                     JoinPairError.NotFound -> messenger.send(player, Message.ArenaNotFound)
                     JoinPairError.NotEnabled -> messenger.send(player, Message.ArenaNotEnabled)
-                    JoinPairError.RestorePending -> messenger.send(player, Message.MatchRestorePending)
+                    is JoinPairError.RestorePending -> messenger.send(player, restorePendingMessage(player, cause))
                     JoinPairError.Busy -> messenger.send(player, Message.ChallengeArenaBusy)
                 }
 
             AcceptOutput.NoChallenge -> messenger.send(player, Message.ChallengeNone)
         }
+    }
+
+    private fun restorePendingMessage(player: Player, cause: JoinPairError.RestorePending): Message {
+        val pending = cause.participant
+        if (pending.id == player.uniqueId.toKotlinUuid()) return Message.MatchRestorePending
+        return Message.ChallengeRestorePending(pending.name)
     }
 }
