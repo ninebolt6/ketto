@@ -96,6 +96,8 @@ any unset items.
 | `/ketto arena <arena> sign remove`      | `ketto.admin` | Unregister the arena's join sign                   |
 | `/ketto arena <arena> enable\|disable`  | `ketto.admin` | Enable/disable joins (disable aborts a match)      |
 | `/ketto recovery list`                  | `ketto.admin` | List pending pre-match state recoveries            |
+| `/ketto recovery apply <backupId>`      | `ketto.admin` | Restore a pending backup and teleport the player back (requires the player online and alive) |
+| `/ketto recovery discard <backupId>`    | `ketto.admin` | Delete a pending backup, lifting the returning-player restriction |
 
 Admin commands require the `ketto.admin` permission (default: server operators).
 `create` is a reserved word and cannot be used as an arena name.

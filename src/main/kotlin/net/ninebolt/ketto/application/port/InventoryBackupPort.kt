@@ -16,6 +16,9 @@ interface InventoryBackupPort {
     // Re-applies vitals still owed from a restore whose attribute settling never completed
     fun restoreVitalsCorrection(playerId: Uuid)
 
+    // Deletes by the raw stored id so unreadable rows can be dropped; false when no row matches
+    fun discardById(backupId: String): Boolean
+
     fun findPending(playerId: Uuid): BackupRef?
 
     fun pendingRefs(): List<BackupRef>

@@ -67,6 +67,15 @@ class FakeEquipment(var players: FakePlayers? = null) :
         resumedCorrections += playerId
     }
 
+    override fun discardById(backupId: String): Boolean {
+        val key = storedBackups.keys.firstOrNull { it.toString() == backupId }
+        val unreadable = unreadableBackups.firstOrNull { it.backupId == backupId }
+        if (key == null && unreadable == null) return false
+        key?.let { storedBackups.remove(it) }
+        unreadable?.let { unreadableBackups.remove(it) }
+        return true
+    }
+
     override fun findPending(playerId: Uuid): BackupRef? {
         failOnFindPending?.let { throw it }
         return storedBackups.values.firstOrNull { it.playerId == playerId }

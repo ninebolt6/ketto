@@ -82,11 +82,11 @@ class SqliteStore(folder: File, private val logger: Logger) : AutoCloseable {
 
     internal fun exec(sql: String, vararg params: Any?) = exec(sql, params.asIterable())
 
-    internal fun exec(sql: String, params: Iterable<Any?>) {
+    internal fun exec(sql: String, params: Iterable<Any?>): Int {
         try {
             connection.prepareStatement(sql).use { ps ->
                 bind(ps, params)
-                ps.executeUpdate()
+                return ps.executeUpdate()
             }
         } catch (e: SQLException) {
             throw PersistenceException("SQLite operation failed", e)

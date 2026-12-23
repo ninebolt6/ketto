@@ -83,6 +83,18 @@ class SqliteBackupStore(
         store.exec("DELETE FROM backups WHERE backup_id = ?", ref.backupId.toString())
     }
 
+    // keyed on the raw column so unreadable rows (whose id may not be a uuid) can be dropped; the
+    // case-insensitive fallback targets legacy rows stored in another case and refuses ambiguity
+    fun deleteBackupById(backupId: String): Boolean {
+        if (store.exec("DELETE FROM backups WHERE backup_id = ?", backupId) > 0) return true
+        val candidates = store.query(
+            "SELECT backup_id AS raw_id FROM backups WHERE backup_id COLLATE NOCASE = ?",
+            backupId,
+        ) { it.getString("raw_id") }
+        if (candidates.size != 1) return false
+        return store.exec("DELETE FROM backups WHERE backup_id = ?", candidates.single()) > 0
+    }
+
     fun backupFor(ref: BackupRef): PersistedBackup? = store.queryOne(
         "SELECT payload FROM backups WHERE backup_id = ?",
         ref.backupId.toString(),

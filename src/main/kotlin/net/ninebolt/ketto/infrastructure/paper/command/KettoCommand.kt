@@ -42,6 +42,21 @@ class KettoCommand(
     private fun recoveryNode() = Commands.literal("recovery").requires(adminOnly)
         .executes(send(Message.UsageRecovery))
         .then(Commands.literal("list").executes(exec { ctx -> recovery.list(ctx.source.sender) }))
+        .then(recoveryOpNode("apply") { ctx, id -> recovery.apply(ctx.source.sender, id) })
+        .then(recoveryOpNode("discard") { ctx, id -> recovery.discard(ctx.source.sender, id) })
+
+    private fun recoveryOpNode(
+        name: String,
+        run: (CommandContext<CommandSourceStack>, String) -> Unit,
+    ) = Commands.literal(name)
+        .then(
+            Commands.argument("backupId", StringArgumentType.string())
+                .suggests { _, builder ->
+                    recovery.suggestIds(builder)
+                    builder.buildFuture()
+                }
+                .executes(exec { ctx -> run(ctx, StringArgumentType.getString(ctx, "backupId")) }),
+        )
 
     private fun statsNode() = Commands.literal("stats")
         .executes(playerOnly { player, _ -> stats.execute(player, null) })
