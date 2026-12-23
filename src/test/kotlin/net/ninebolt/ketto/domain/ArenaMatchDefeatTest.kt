@@ -4,6 +4,7 @@ import net.ninebolt.ketto.domain.fixtures.alice
 import net.ninebolt.ketto.domain.fixtures.bob
 import net.ninebolt.ketto.domain.fixtures.carol
 import net.ninebolt.ketto.domain.fixtures.match
+import net.ninebolt.ketto.domain.fixtures.matchForKind
 import net.ninebolt.ketto.domain.fixtures.startedMatch
 import net.ninebolt.ketto.domain.fixtures.testRequiredWins
 import org.junit.jupiter.api.Test
@@ -107,9 +108,13 @@ class ArenaMatchDefeatTest {
     }
 
     @Test
-    fun `resumeRound only from ROUNDCOUNTDOWN`() {
-        val m = startedMatch()
-        assertFalse(m.resumeRound().outcome)
+    fun `resumeRound is rejected outside ROUNDCOUNTDOWN`() {
+        ArenaState.Kind.entries.filter { it != ArenaState.Kind.ROUNDCOUNTDOWN }.forEach { kind ->
+            val match = matchForKind(kind)
+            val step = match.resumeRound()
+            assertFalse(step.outcome, kind.name)
+            assertSame(match, step.match)
+        }
     }
 
     @Test
