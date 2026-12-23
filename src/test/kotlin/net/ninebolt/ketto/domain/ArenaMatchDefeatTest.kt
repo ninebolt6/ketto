@@ -118,13 +118,41 @@ class ArenaMatchDefeatTest {
     }
 
     @Test
-    fun `defeat rejected when not ingame or alone`() {
+    fun `defeat rejected when not paired`() {
         var m = match()
         assertEquals(DefeatOutcome.Rejected, m.recordDefeat(alice.id, DefeatCause.DEATH).outcome)
         m = m.join(alice, testRequiredWins).match
         assertEquals(DefeatOutcome.Rejected, m.recordDefeat(alice.id, DefeatCause.DEATH).outcome)
-        m = m.join(bob, testRequiredWins).match
-        assertEquals(DefeatOutcome.Rejected, m.recordDefeat(alice.id, DefeatCause.DEATH).outcome)
+    }
+
+    @Test
+    fun `death during countdown aborts the match back to waiting`() {
+        val m = match().join(alice, testRequiredWins).match.join(bob, testRequiredWins).match
+        val step = m.recordDefeat(alice.id, DefeatCause.DEATH)
+
+        val outcome = step.outcome
+        assertTrue(outcome is DefeatOutcome.CountdownAborted)
+        assertEquals(alice, outcome.dead)
+        assertEquals(bob, outcome.opponent)
+        assertEquals(m.epoch + 1, step.match.epoch)
+        assertEquals(ArenaState.Kind.WAITING, step.match.state.kind)
+        assertTrue(step.match.participants.isEmpty())
+    }
+
+    @Test
+    fun `death of a non participant during countdown is rejected`() {
+        val m = match().join(alice, testRequiredWins).match.join(bob, testRequiredWins).match
+        val step = m.recordDefeat(carol.id, DefeatCause.DEATH)
+        assertEquals(DefeatOutcome.Rejected, step.outcome)
+        assertSame(m, step.match)
+    }
+
+    @Test
+    fun `fall during countdown is rejected`() {
+        val m = match().join(alice, testRequiredWins).match.join(bob, testRequiredWins).match
+        val step = m.recordDefeat(alice.id, DefeatCause.FALL)
+        assertEquals(DefeatOutcome.Rejected, step.outcome)
+        assertSame(m, step.match)
     }
 
     @Test

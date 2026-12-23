@@ -37,6 +37,10 @@ class PaperPresentation(
         announcer.send(opponentId, message)
     }
 
+    override fun countdownAborted(participantIds: List<Uuid>, deadName: String) {
+        announcer.send(participantIds, Message.MatchCountdownAborted(deadName))
+    }
+
     override fun roundCountdownTick(participantIds: List<Uuid>, secondsLeft: Int) = announcer.announce(
         participantIds,
         Message.MatchStartIn(secondsLeft),

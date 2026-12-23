@@ -4,6 +4,7 @@ import net.ninebolt.ketto.domain.ArenaState
 import net.ninebolt.ketto.infrastructure.paper.fixtures.TestEnv
 import net.ninebolt.ketto.infrastructure.paper.fixtures.assertFired
 import net.ninebolt.ketto.infrastructure.paper.fixtures.attackDamage
+import net.ninebolt.ketto.infrastructure.paper.fixtures.drainMessages
 import net.ninebolt.ketto.infrastructure.paper.fixtures.fallIntoVoid
 import net.ninebolt.ketto.infrastructure.paper.fixtures.genericDamage
 import net.ninebolt.ketto.infrastructure.paper.fixtures.mob
@@ -100,7 +101,7 @@ class ArenaMatchListenerTest {
     }
 
     @Test
-    fun `participant death during countdown drops inventory and the match still starts`() {
+    fun `participant death during countdown aborts the match and lifts restrictions`() {
         val arena = env.newArena()
         val p1 = env.player("Alice")
         val p2 = env.player("Bob")
@@ -110,16 +111,42 @@ class ArenaMatchListenerTest {
 
         p1.simulateDamage(100.0, genericDamage())
         env.assertFired<PlayerDeathEvent> { event -> !event.keepInventory && !event.keepLevel }
-        assertEquals(ArenaState.Kind.COUNTDOWN, env.state())
-        assertEquals(arena, env.sessions.findArenaIdOf(p1.uuid))
+        assertEquals(ArenaState.Kind.WAITING, env.state())
+        assertNull(env.sessions.findArenaIdOf(p1.uuid))
+        assertNull(env.sessions.findArenaIdOf(p2.uuid))
 
         env.tick(6)
-        assertEquals(ArenaState.Kind.INGAME, env.state())
-        assertEquals(1, p1.respawnCount)
-        assertTrue(p1.hasTeleported())
-        assertTrue(p2.hasTeleported())
+        assertEquals(ArenaState.Kind.WAITING, env.state())
+        assertFalse(p1.hasTeleported())
+        assertFalse(p2.hasTeleported())
         assertNull(env.statsRepository.find(p1.uuid))
         assertNull(env.statsRepository.find(p2.uuid))
+
+        val afterAbort = PlayerCommandPreprocessEvent(p2, "/spawn")
+        env.fire(afterAbort)
+        assertFalse(afterAbort.isCancelled)
+    }
+
+    @Test
+    fun `death during countdown notifies both players with the reason`() {
+        val arena = env.newArena()
+        val p1 = env.player("Alice")
+        val p2 = env.player("Bob")
+        env.join(p1, arena)
+        env.join(p2, arena)
+        p1.drainMessages()
+        p2.drainMessages()
+
+        p1.simulateDamage(100.0, genericDamage())
+
+        listOf(p1, p2).forEach { player ->
+            assertTrue(
+                player.drainMessages().any {
+                    it.contains("Alice died during the countdown") && it.contains("The match was cancelled")
+                },
+                player.name,
+            )
+        }
     }
 
     @Test
