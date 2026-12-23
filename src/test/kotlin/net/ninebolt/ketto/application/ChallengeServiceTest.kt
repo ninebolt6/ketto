@@ -233,21 +233,41 @@ class ChallengeServiceTest {
     }
 
     @Test
-    fun `accept discards the challenge when a participant already joined or the arena is unavailable`() {
-        val alreadyJoined = TestApp()
-        alreadyJoined.newArena("a1")
-        alreadyJoined.newArena("a2")
-        val alice = alreadyJoined.players.add("Alice")
-        val bob = alreadyJoined.players.add("Bob")
-        alreadyJoined.challenges.challenge(alice.id, alice.name, "Bob", "a1")
-        assertEquals(JoinOutput.JoinedWaiting, alreadyJoined.participation.join(alice.id, alice.name, arenaId("a2")))
-        assertEquals(
-            AcceptOutput.Failed(JoinPairError.AlreadyJoined),
-            alreadyJoined.challenges.accept(bob.id, bob.name),
-        )
-        assertTrue(alreadyJoined.scheduler.oneShots.all { it.cancelled })
-        assertEquals(AcceptOutput.NoChallenge, alreadyJoined.challenges.accept(bob.id, bob.name))
+    fun `joining an arena cancels the pending challenge`() {
+        val app = TestApp()
+        app.newArena("a1")
+        app.newArena("a2")
+        val alice = app.players.add("Alice")
+        val bob = app.players.add("Bob")
+        app.challenges.challenge(alice.id, alice.name, "Bob", "a1")
 
+        assertEquals(JoinOutput.JoinedWaiting, app.participation.join(alice.id, alice.name, arenaId("a2")))
+
+        assertTrue(app.scheduler.oneShots.all { it.cancelled })
+        assertEquals(AcceptOutput.NoChallenge, app.challenges.accept(bob.id, bob.name))
+    }
+
+    @Test
+    fun `accept frees players who challenged either participant`() {
+        val app = TestApp()
+        app.newArena("a1")
+        app.newArena("a2")
+        val alice = app.players.add("Alice")
+        val bob = app.players.add("Bob")
+        val carol = app.players.add("Carol")
+        app.players.add("Dave")
+        app.challenges.challenge(carol.id, carol.name, "Alice", "a2")
+        app.challenges.challenge(alice.id, alice.name, "Bob", "a1")
+
+        assertIs<AcceptOutput.Started>(app.challenges.accept(bob.id, bob.name))
+
+        assertTrue(app.scheduler.oneShots.all { it.cancelled })
+        assertEquals(DenyOutput.NoChallenge, app.challenges.deny(alice.id))
+        assertIs<ChallengeOutput.Sent>(app.challenges.challenge(carol.id, carol.name, "Dave", "a2"))
+    }
+
+    @Test
+    fun `accept discards the challenge when the arena is unavailable`() {
         val disabled = TestApp()
         disabled.newArena("a1")
         val carol = disabled.players.add("Carol")

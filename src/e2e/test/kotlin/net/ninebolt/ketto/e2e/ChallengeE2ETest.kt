@@ -53,6 +53,18 @@ class ChallengeE2ETest {
     }
 
     @Test
+    fun `accepting a challenge drops other challenges to the accepted players`(server: PaperServer) {
+        val duel = DuelScenario(server)
+        val carol = server.bot("Carol")
+
+        carol.commandExpect("ketto challenge Alice e2e", "Challenge sent to Alice in arena e2e")
+        duel.alice.commandExpect("ketto challenge Bob e2e", "Challenge sent to Bob in arena e2e")
+        duel.bob.commandExpect("ketto accept", "You accepted Alice's challenge!")
+
+        carol.commandExpect("ketto cancel", "You have no pending challenge")
+    }
+
+    @Test
     fun `challenge deny leaves the arena open for sign joins`(server: PaperServer) {
         val duel = DuelScenario(server)
 

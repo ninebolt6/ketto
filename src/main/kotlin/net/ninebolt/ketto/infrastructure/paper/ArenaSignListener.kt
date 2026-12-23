@@ -2,7 +2,6 @@ package net.ninebolt.ketto.infrastructure.paper
 
 import com.destroystokyo.paper.event.block.BlockDestroyEvent
 import net.ninebolt.ketto.application.ArenaSignService
-import net.ninebolt.ketto.application.ChallengeService
 import net.ninebolt.ketto.application.JoinOutput
 import net.ninebolt.ketto.application.MatchParticipationService
 import net.ninebolt.ketto.infrastructure.paper.message.Message
@@ -24,7 +23,6 @@ import kotlin.uuid.toKotlinUuid
 class ArenaSignListener(
     private val participation: MatchParticipationService,
     private val signService: ArenaSignService,
-    private val challenges: ChallengeService,
     private val messenger: Messenger,
 ) : Listener {
 
@@ -39,9 +37,6 @@ class ArenaSignListener(
         event.denyUse()
         val playerId = event.player.uniqueId.toKotlinUuid()
         val output = participation.join(playerId, event.player.name, id)
-        if (output == JoinOutput.JoinedWaiting || output == JoinOutput.JoinedStarting) {
-            challenges.cancelInvolving(playerId)
-        }
         renderJoin(event.player, id.name, output)
     }
 

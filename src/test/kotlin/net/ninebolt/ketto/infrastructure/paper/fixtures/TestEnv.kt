@@ -245,7 +245,7 @@ class TestEnv(val folder: File, val requiredWins: Int = 3) {
         server.pluginManager.registerEvents(ArenaItemGuardListener(restrictions), plugin)
         server.pluginManager.registerEvents(ArenaTeleportListener(restrictions, lookup), plugin)
         server.pluginManager.registerEvents(
-            ArenaSignListener(participation, signService, deps.services.challenges, messenger),
+            ArenaSignListener(participation, signService, messenger),
             plugin,
         )
     }
