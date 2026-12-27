@@ -14,7 +14,7 @@ ktlint-engine = "1.8.0"
 ktlint-gradle = "14.2.0"
 detekt = "2.0.0-alpha.8"
 kover = "0.9.11"
-run-paper = "3.1.0"
+run-paper = "3.2.0"
 
 [libraries]
 paper-api = { module = "io.papermc.paper:paper-api", version.ref = "paper" }
